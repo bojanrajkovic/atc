@@ -7,7 +7,7 @@ catalog:
   '@sveltejs/vite-plugin-svelte': 7.3.2
   '@tailwindcss/vite': 4.3.5
   '@testing-library/svelte': 5.4.2
-  '@types/node': 26.6.6
+  '@types/node': 26.6.11
   '@typescript-eslint/parser': 8.74.0
   '@vitest/browser': 5.1.2
   '@vitest/browser-playwright': 5.1.2
