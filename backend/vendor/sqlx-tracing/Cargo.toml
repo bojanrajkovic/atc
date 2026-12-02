@@ -15,5 +15,5 @@ postgres = ["sqlx/postgres"]
 [dependencies]
 futures = "0.3"
 # `macros` enables SQLx's offline metadata API, including Executor::describe.
-sqlx = { version = "=0.9.0", default-features = false, features = ["macros"] }
+sqlx = { version = "=0.9.1", default-features = false, features = ["macros"] }
 tracing = "0.1"

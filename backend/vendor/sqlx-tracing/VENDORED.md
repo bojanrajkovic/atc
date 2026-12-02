@@ -15,7 +15,7 @@ the two versions differ and `TracedPool` fails to satisfy `sqlx::Executor`.
 Taken from the closed upstream PR jdrouet/sqlx-tracing#21 (commit `62978c0`),
 reviewed and trimmed:
 
-- `Cargo.toml`: `sqlx` `0.8` -> `=0.9.0` with the `macros` feature (needed for
+- `Cargo.toml`: `sqlx` `0.8` -> `=0.9.1` with the `macros` feature (needed for
   `Executor::describe`), `rust-version = "1.94"`. Dropped dev-dependencies and
   the Docker-based integration tests, plus the `mysql` and `sqlite` features
   (ATC only uses Postgres; this keeps `--all-features` builds and the lockfile
