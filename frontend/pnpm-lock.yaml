@@ -262,8 +262,8 @@ catalogs:
       specifier: 1.13.0
       version: 1.13.0
     tailwind-merge:
-      specifier: 3.7.2
-      version: 3.7.2
+      specifier: 3.7.3
+      version: 3.7.3
     tailwind-variants:
       specifier: 4.1.0
       version: 4.1.0
@@ -298,7 +298,7 @@ importers:
         version: 5.59.2(@typescript-eslint/types@8.74.0)
       tailwind-merge:
         specifier: 'catalog:'
-        version: 3.7.2
+        version: 3.7.3
     devDependencies:
       '@bgotink/playwright-coverage':
         specifier: 'catalog:'
@@ -1900,8 +1900,8 @@ packages:
     resolution: {integrity: sha512-yEFYrVhod+hdNyx7g5Bnkkb0G6si8HJurOoOEgC8B/O0uXLHlaey/65KRv6cuWBNhBgHKAROVpc7QyYqE5gFng==}
     engines: {node: '>=20'}
 
-  tailwind-merge@3.7.2:
-    resolution: {integrity: sha512-iChEpEKqfjoBSXyv5GskXgJ6KaXqRyeOTpnP2U+Kjj2JPEAp2w5VKaHtV2VziHdOvFJXnEpV0rTh/uMsZxBAgg==}
+  tailwind-merge@3.7.3:
+    resolution: {integrity: sha512-mso1nJGehpi+6B8vjy21KqSBRiH07O2gTohSaf7TjbNTYRtT8CHqKJ+6IykDEhfE8e1UpKX7Cx5WjL3QI7jbrQ==}
 
   tailwind-variants@4.1.0:
     resolution: {integrity: sha512-oAYpaB3eFFpitkhcaVD+q9Q+evW2L2AHC6uNuIMHqa8WZGVi17OanN4j5d1l99fGDYBWq9LYg0ew/458XVXWlQ==}
@@ -3564,7 +3564,7 @@ snapshots:
 
   tagged-tag@1.0.0: {}
 
-  tailwind-merge@3.7.2: {}
+  tailwind-merge@3.7.3: {}
 
   tailwind-variants@4.1.0: {}
 
