@@ -16,7 +16,7 @@ async-trait = { workspace = true }
 axum = { version = "=0.8.9", features = ["ws"] }
 axum-otel-metrics = { path = "../../vendor/axum-otel-metrics" }
 base64 = "=0.23.1"
-chrono = "=0.4.45"
+chrono = "=0.4.46"
 figment = { version = "=0.10.19", features = ["env", "toml", "yaml"] }
 getrandom = "=0.4.4"
 http = "=1.6.0"
@@ -49,7 +49,7 @@ atc-store-mem = { path = "../atc-store-mem", features = ["test-support"] }
 # integration test binary (PgStoreTestHooks, start_with_test_hooks, sync
 # tick / accessor methods on PgStore).
 atc-store-pg = { path = "../atc-store-pg", features = ["test-support"] }
-chrono = { version = "=0.4.45", features = ["serde"] }
+chrono = { version = "=0.4.46", features = ["serde"] }
 const-hex = "=1.20.0"
 futures-util = "=0.3.34"
 hmac = "=0.13.0"
