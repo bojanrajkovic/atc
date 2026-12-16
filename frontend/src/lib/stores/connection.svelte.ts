@@ -1,11 +1,7 @@
 import type { WhoamiResponse as Identity } from '$lib/types/generated/WhoamiResponse'
 
 type ConnectionStatus =
-  | 'connecting'
-  | 'connected'
-  | 'reconnecting'
-  | 'disconnected'
-  | 'unauthenticated'
+  'connecting' | 'connected' | 'reconnecting' | 'disconnected' | 'unauthenticated'
 
 export type AuthReason = 'auth_required' | 'stale_authorization'
 export type { Identity }
