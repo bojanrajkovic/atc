@@ -223,8 +223,8 @@ catalogs:
       specifier: 5.1.2
       version: 5.1.2
     bits-ui:
-      specifier: 2.24.1
-      version: 2.24.1
+      specifier: 2.24.2
+      version: 2.24.2
     clsx:
       specifier: 2.1.1
       version: 2.1.1
@@ -341,7 +341,7 @@ importers:
         version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
       bits-ui:
         specifier: 'catalog:'
-        version: 2.24.1(@internationalized/date@3.12.4)(svelte@5.61.1(@typescript-eslint/types@8.76.0))
+        version: 2.24.2(@internationalized/date@3.12.4)(svelte@5.61.1(@typescript-eslint/types@8.76.0))
       eslint:
         specifier: 'catalog:'
         version: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -1082,8 +1082,8 @@ packages:
   bcp-47@3.0.1:
     resolution: {integrity: sha512-yQfnwU37ZGoP8z+g4rKCp9JtsrFWlWxI3xJXo/M47HX5YBibBzFjlYUUho7gtaOdZ+mtEqEpbJbw68nI6WoKqA==}
 
-  bits-ui@2.24.1:
-    resolution: {integrity: sha512-K6ELwdhmiI3Xyk+hsOl1TjCLjxXYAyLihb2awDSk/proa88SPBJeXgfSiXrRwySbKnMEZVTWhihUVT0rjokC6A==}
+  bits-ui@2.24.2:
+    resolution: {integrity: sha512-vevgYZWHuhFCjAgvQS5KFL8OHIMzixTZDXFDp5p+abnZH+MfryjEZ5b9LH6/nizIkr9InOGt8yO50kIqv44oqA==}
     engines: {node: '>=20'}
     peerDependencies:
       '@internationalized/date': ^3.8.1
@@ -2784,7 +2784,7 @@ snapshots:
       is-alphanumerical: 2.0.1
       is-decimal: 2.0.1
 
-  bits-ui@2.24.1(@internationalized/date@3.12.4)(svelte@5.61.1(@typescript-eslint/types@8.76.0)):
+  bits-ui@2.24.2(@internationalized/date@3.12.4)(svelte@5.61.1(@typescript-eslint/types@8.76.0)):
     dependencies:
       '@floating-ui/core': 1.8.1
       '@floating-ui/dom': 1.8.1
