@@ -1275,7 +1275,7 @@
       "id": 18,
       "type": "timeseries",
       "title": "NOTIFY received vs drain passes per pod",
-      "description": "atc_pg_notify_received_total (every NOTIFY each replica's listener saw) overlaid with atc_pg_drain_passes_total (NOTIFY-driven drain passes that actually fired). A NOTIFY-vs-pass divergence on a single pod means the drain task is wedged on that replica.",
+      "description": "Compares atc_pg_notify_received_total (every NOTIFY that each replica's listener received) with atc_pg_drain_passes_total. The drain runs a pass on every NOTIFY and at least every 5 s. A pass rate of zero means the drain task is wedged on that replica.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1374,7 +1374,7 @@
       "id": 19,
       "type": "timeseries",
       "title": "Drain pass duration p99",
-      "description": "p99 of atc_pg_drain_pass_duration_seconds — wall time per NOTIFY-driven drain pass including paginated batches. Heartbeat-only ticks (5s readiness tick with no work) don't record observations.",
+      "description": "p99 of atc_pg_drain_pass_duration_seconds — wall time per drain pass including paginated batches. This includes passes from the 5 s poll, so p99 drops during quiet periods.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1925,7 +1925,7 @@
       "id": 25,
       "type": "timeseries",
       "title": "Listener recv errors",
-      "description": "atc_pg_listener_recv_errors_total — errors that escaped sqlx's silent listener-reconnect loop. Non-zero rate over more than one scrape = listener can't recover (likely DSN session-mode misconfig).",
+      "description": "atc_pg_listener_recv_errors_total — listener receive errors, failed connection probes, and failed reconnects. A nonzero rate over more than one scrape means the listener can't recover. The likely causes are a Postgres outage and a DSN that doesn't use session mode.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"

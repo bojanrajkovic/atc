@@ -15,7 +15,6 @@ use atc_core::types::RunId;
 use atc_persist::PersistentStore;
 use atc_store_mem::InMemoryStore;
 use atc_store_pg::PgStore;
-use atc_store_pg::listener;
 use tokio::time::timeout;
 use tokio_util::sync::CancellationToken;
 
@@ -113,15 +112,12 @@ async fn in_memory_shutdown_is_idempotent() {
 #[serial_test::serial]
 async fn pg_start_with_test_hooks_exposes_handles() {
     let (pool, _c, db_url) = common::start_pg().await;
-    let pg_listener = listener::connect_listener(&db_url)
-        .await
-        .expect("connect_listener");
     let shutdown = CancellationToken::new();
 
     let (store, handles) = PgStore::start_with_test_hooks(
         Arc::new(SystemClock),
         pool,
-        pg_listener,
+        &db_url,
         shutdown.clone(),
         Duration::from_secs(7 * 24 * 60 * 60),
         None,
@@ -174,14 +170,11 @@ async fn pg_start_with_test_hooks_exposes_handles() {
 #[serial_test::serial]
 async fn pg_shutdown_is_idempotent() {
     let (pool, _c, db_url) = common::start_pg().await;
-    let pg_listener = listener::connect_listener(&db_url)
-        .await
-        .expect("connect_listener");
     let shutdown = CancellationToken::new();
     let (store, _handles) = PgStore::start_with_test_hooks(
         Arc::new(SystemClock),
         pool,
-        pg_listener,
+        &db_url,
         shutdown.clone(),
         Duration::from_secs(7 * 24 * 60 * 60),
         None,
@@ -206,14 +199,11 @@ async fn pg_shutdown_is_idempotent() {
 #[serial_test::serial]
 async fn pg_shutdown_handles_aborted_drain_cleanly() {
     let (pool, _c, db_url) = common::start_pg().await;
-    let pg_listener = listener::connect_listener(&db_url)
-        .await
-        .expect("connect_listener");
     let shutdown = CancellationToken::new();
     let (store, handles) = PgStore::start_with_test_hooks(
         Arc::new(SystemClock),
         pool,
-        pg_listener,
+        &db_url,
         shutdown.clone(),
         Duration::from_secs(7 * 24 * 60 * 60),
         None,

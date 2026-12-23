@@ -1,7 +1,7 @@
 [profile.default]
 # Warn (don't terminate) when individual tests are slow. Some PG-backed tests
-# legitimately wait ~11s on the production HEARTBEAT_TICK constant; defaults
-# would otherwise mark them slow.
+# wait several seconds for the drain's poll (DRAIN_POLL_INTERVAL); the default
+# timeout would mark them slow.
 slow-timeout = { period = "30s", terminate-after = 10 }
 
 # Each test runs in its own subprocess. The PG-backed tests in `atc-server`

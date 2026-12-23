@@ -17,7 +17,6 @@ use std::time::Duration;
 
 use crate::TracedPool;
 use atc_core::Clock;
-use sqlx::postgres::PgListener;
 use tokio::sync::Notify;
 use tokio::task::AbortHandle;
 use tokio_util::sync::CancellationToken;
@@ -58,7 +57,7 @@ impl PgStore {
     pub async fn start_with_test_hooks(
         clock: Arc<dyn Clock>,
         pool: TracedPool,
-        listener_conn: PgListener,
+        listener_url: &str,
         shutdown: CancellationToken,
         outbox_retention: Duration,
         staleness_threshold: Option<Duration>,
@@ -67,7 +66,7 @@ impl PgStore {
         let store = Self::start_inner(
             clock,
             pool,
-            listener_conn,
+            listener_url,
             shutdown,
             outbox_retention,
             staleness_threshold,

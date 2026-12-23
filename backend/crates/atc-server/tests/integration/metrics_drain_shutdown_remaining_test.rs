@@ -30,10 +30,8 @@ async fn insert_stub_run(pool: &atc_store_pg::TracedPool, run_id: i64) {
 }
 
 /// Insert an outbox row directly. Critically, this does NOT call
-/// `pg_notify('atc_outbox', ...)`, so the drain task's NOTIFY-driven select
-/// arm never fires for these rows. Combined with the heartbeat-only arm not
-/// scanning the outbox, the drain leaves them undelivered until shutdown — at
-/// which point the shutdown count query observes them.
+/// `pg_notify('atc_outbox', ...)`, so the drain reads these rows only at its
+/// next 5 s poll.
 async fn insert_outbox_row_silent(pool: &atc_store_pg::TracedPool, run_id: i64) {
     sqlx::query("INSERT INTO outbox (kind, run_id, payload) VALUES ('run', $1, '{}'::jsonb)")
         .bind(run_id)
@@ -53,9 +51,9 @@ async fn drain_shutdown_records_remaining_rows_at_task_exit() {
     let (pool, _container, db_url) = common::start_pg().await;
     let fixture = common::build_app_with_pg_and_listener(pool.clone(), db_url).await;
 
-    // Insert three outbox rows without firing NOTIFY. The drain task's loop
-    // wakes only on NOTIFY (or 5 s heartbeat for `/readyz`, which does not
-    // scan), so these rows sit undrained until shutdown.
+    // Insert three outbox rows without firing NOTIFY. The startup pass has just
+    // finished, so the next poll is 5 s away and these rows stay undrained until
+    // shutdown.
     let run_ids: [i64; 3] = [80_001, 80_002, 80_003];
     for &run_id in &run_ids {
         insert_stub_run(&pool, run_id).await;

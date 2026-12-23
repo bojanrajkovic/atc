@@ -12,7 +12,6 @@ use atc_server::otel::exponential_histogram_view;
 use atc_server::state::AppState;
 use atc_store_mem::InMemoryStore;
 use atc_store_pg::PgStore;
-use atc_store_pg::listener;
 use atc_store_pg::store::PgStoreTestHooks;
 use opentelemetry::KeyValue;
 use opentelemetry::trace::TracerProvider as _;
@@ -945,11 +944,6 @@ async fn build_app_inner(
 ) -> AppFixture {
     ensure_recorder_installed();
 
-    // Connect the PgListener for the store's listener task.
-    let pg_listener = listener::connect_listener(&db_url)
-        .await
-        .expect("connect_listener failed");
-
     let observed_recv = Arc::new(AtomicU64::new(0));
     let observed_passes = Arc::new(AtomicU64::new(0));
     let drain_started = Arc::new(tokio::sync::Notify::new());
@@ -965,7 +959,7 @@ async fn build_app_inner(
     let (pg_store, handles) = PgStore::start_with_test_hooks(
         Arc::clone(&clock),
         pool.clone(),
-        pg_listener,
+        &db_url,
         shutdown.clone(),
         Duration::from_secs(7 * 24 * 60 * 60),
         None,
@@ -1058,13 +1052,10 @@ pub async fn start_pg_store_for_test_with_clock_and_retention(
     shutdown: CancellationToken,
     outbox_retention: Duration,
 ) -> Arc<atc_store_pg::PgStore> {
-    let pg_listener = listener::connect_listener(db_url)
-        .await
-        .expect("connect_listener failed");
     let (store, _handles) = atc_store_pg::PgStore::start_with_test_hooks(
         clock,
         pool,
-        pg_listener,
+        db_url,
         shutdown,
         outbox_retention,
         None,
@@ -1085,13 +1076,10 @@ pub async fn start_pg_store_for_test_with_clock_and_staleness(
     shutdown: CancellationToken,
     staleness_threshold: Duration,
 ) -> Arc<atc_store_pg::PgStore> {
-    let pg_listener = listener::connect_listener(db_url)
-        .await
-        .expect("connect_listener failed");
     let (store, _handles) = atc_store_pg::PgStore::start_with_test_hooks(
         clock,
         pool,
-        pg_listener,
+        db_url,
         shutdown,
         Duration::from_secs(7 * 24 * 60 * 60),
         Some(staleness_threshold),

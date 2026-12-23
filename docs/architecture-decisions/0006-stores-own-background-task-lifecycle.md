@@ -2,7 +2,7 @@
 
 **Status:** Accepted (issue #104, 2026-05-13)
 
-Last verified: 2026-05-23
+Last verified: 2026-12-23
 
 ```mermaid
 stateDiagram-v2
@@ -57,8 +57,10 @@ The result was that the storage-mode dispatch reappeared in `main.rs`
 
 ### 1. Each store owns its background tasks
 
-`PgStore::start(pool, listener_conn, shutdown)` constructs the store *and*
-spawns both the listener and the drain tasks. The `JoinHandle`s are stored
+`PgStore::start(pool, listener_url, shutdown)` constructs the store *and*
+spawns both the listener and the drain tasks. It takes the listener's URL
+rather than an open connection because the listener task must be able to
+replace a connection that stops replying. The `JoinHandle`s are stored
 on the returned `Arc<PgStore>` inside an internal
 `std::sync::Mutex<Option<PgStoreHandles>>`. The startup path runs `SELECT
 MAX(seq) FROM outbox` before spawning so the seed query is the last

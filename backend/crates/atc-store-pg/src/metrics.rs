@@ -82,8 +82,8 @@ pub struct PgMetrics {
 
     /// `atc_pg_notify_received_total` — incremented per NOTIFY by the listener.
     pub notify_received: Counter<u64>,
-    /// `atc_pg_listener_recv_errors_total` — listener `recv()` errors (sqlx
-    /// hides successful reconnects; this counts irrecoverable surfacings).
+    /// `atc_pg_listener_recv_errors_total` — listener receive errors, failed
+    /// probes, and failed reconnects. Reconnects inside sqlx aren't counted.
     pub listener_recv_errors: Counter<u64>,
     /// `atc_pg_wake_coalesced_total` — NOTIFYs observed while a drain pass
     /// was already in flight.
@@ -202,8 +202,8 @@ impl PgMetrics {
         let listener_recv_errors = meter
             .u64_counter("atc_pg_listener_recv_errors_total")
             .with_description(
-                "Listener task recv() error events (sqlx reconnects internally; \
-                 this counts irrecoverable surfacings)",
+                "Listener receive errors, failed connection probes, and failed reconnects \
+                 (reconnects inside sqlx are not counted)",
             )
             .build();
         let wake_coalesced = meter
@@ -238,10 +238,7 @@ impl PgMetrics {
             .build();
         let drain_pass_duration = meter
             .f64_histogram("atc_pg_drain_pass_duration_seconds")
-            .with_description(
-                "Wall time for one drain pass, including paginated batches; \
-                 heartbeat-only wakes excluded",
-            )
+            .with_description("Wall time for one drain pass, including paginated batches")
             .build();
         let drain_startup = meter
             .f64_histogram("atc_pg_drain_startup_seconds")
