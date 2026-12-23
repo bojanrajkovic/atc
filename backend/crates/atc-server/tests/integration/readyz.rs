@@ -348,9 +348,9 @@ async fn fresh_heartbeat_returns_200() {
 
 /// The drain heartbeat ticks even during quiet periods (no events).
 ///
-/// Sleeps past the 5 s HEARTBEAT_TICK so the real tokio tick fires; in
-/// between, we advance the TestClock by 1 s so the tick reads a strictly
-/// greater `clock.now()`. The heartbeat after the tick must equal that new
+/// Sleeps past the 5 s DRAIN_POLL_INTERVAL so a real poll runs; in
+/// between, we advance the TestClock by 1 s so the poll reads a strictly
+/// greater `clock.now()`. The heartbeat after the poll must equal that new
 /// time exactly — sharper than a wall-clock `>=` comparison.
 #[tokio::test]
 #[serial]
@@ -364,12 +364,12 @@ async fn heartbeat_ticks_during_quiet_period() {
     let before_ms = fixture.last_drain_pass_at.load(Ordering::Relaxed);
     assert_eq!(before_ms, clock.now().timestamp_millis());
 
-    // Move the clock forward by 1 s — the tick will read this advanced
+    // Move the clock forward by 1 s — the poll will read this advanced
     // value when it fires.
     clock.advance(TimeDelta::seconds(1));
     let expected_after_tick = clock.now().timestamp_millis();
 
-    // Wait 6 s real time (> HEARTBEAT_TICK = 5 s) for the tokio tick.
+    // Wait 6 s of real time (> DRAIN_POLL_INTERVAL = 5 s) for the poll.
     tokio::time::sleep(Duration::from_secs(6)).await;
 
     let last = fixture.last_drain_pass_at.load(Ordering::Relaxed);

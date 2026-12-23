@@ -9,8 +9,10 @@
 //! See `docs/architecture/backend-server.md` for the full design and
 //! gap-healing notes.
 //!
-//! sqlx's `PgListener` auto-reconnects internally and re-subscribes to all
-//! channels on reconnect; successful reconnects are transparent.
+//! sqlx's `PgListener` reconnects and re-subscribes on its own when the
+//! connection returns an I/O error. When a connection dies silently, `recv()`
+//! waits forever, so the listener task also probes an idle connection and replaces it
+//! when the probe fails.
 
 use std::collections::{HashSet, VecDeque};
 use std::sync::Arc;
@@ -19,6 +21,8 @@ use std::time::{Duration, Instant};
 
 use atc_core::Clock;
 use atc_github::WebhookEvent;
+use sqlx::Executor;
+use sqlx::postgres::{PgListener, PgNotification};
 use tokio::sync::{Notify, broadcast};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -35,10 +39,22 @@ pub const NOTIFY_CHANNEL: &str = "atc_outbox";
 /// listener outage; the drain loop continues until a partial page is returned.
 const DRAIN_BATCH_SIZE: i64 = 500;
 
-/// How often the drain task wakes itself even without a NOTIFY, to refresh the
-/// `last_drain_pass_at` heartbeat that `/readyz` checks. 5 seconds gives a
-/// 6× margin under the 30 s staleness threshold.
-const HEARTBEAT_TICK: Duration = Duration::from_secs(5);
+/// How often the drain task reads the outbox without a NOTIFY. This limits the
+/// delivery delay when the listener misses notifications. Each successful pass
+/// also refreshes `last_drain_pass_at`, the heartbeat that `/readyz` checks.
+/// 5 seconds is one sixth of the 30 s staleness threshold.
+const DRAIN_POLL_INTERVAL: Duration = Duration::from_secs(5);
+
+/// How long the listener waits for a NOTIFY before it probes the connection.
+pub(crate) const LISTENER_PROBE_IDLE: Duration = Duration::from_secs(30);
+
+/// Time limit for a listener probe, and for connecting and subscribing. sqlx
+/// never times out a `LISTEN`, so without this limit a server that stops
+/// replying would block the listener forever.
+const LISTENER_REPLY_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// The delay before each attempt to replace a failed listener connection.
+const LISTENER_RECONNECT_DELAY: Duration = Duration::from_secs(1);
 
 /// Bound on the post-shutdown `COUNT(*)` query that records
 /// `atc_pg_drain_shutdown_remaining_rows`. A hung database at shutdown must
@@ -56,12 +72,83 @@ const SHUTDOWN_REMAINING_QUERY_TIMEOUT: Duration = Duration::from_secs(1);
 const DEDUP_CAP: usize = 2048;
 
 /// Connect a `PgListener`, subscribe to [`NOTIFY_CHANNEL`], and return it.
-pub async fn connect_listener(
-    listener_url: &str,
-) -> Result<sqlx::postgres::PgListener, sqlx::Error> {
-    let mut listener = sqlx::postgres::PgListener::connect(listener_url).await?;
-    listener.listen(NOTIFY_CHANNEL).await?;
-    Ok(listener)
+/// Fails with a timed-out I/O error after [`LISTENER_REPLY_TIMEOUT`].
+#[tracing::instrument(
+    name = "listener.connect",
+    skip_all,
+    fields(listener.outcome = tracing::field::Empty),
+)]
+pub async fn connect_listener(listener_url: &str) -> Result<PgListener, sqlx::Error> {
+    with_reply_timeout(async {
+        let mut listener = PgListener::connect(listener_url).await?;
+        listener.listen(NOTIFY_CHANNEL).await?;
+        Ok(listener)
+    })
+    .await
+}
+
+/// Fail with a timed-out I/O error if Postgres doesn't answer within
+/// [`LISTENER_REPLY_TIMEOUT`]. Records `listener.outcome` on the current span.
+async fn with_reply_timeout<T>(
+    request: impl Future<Output = Result<T, sqlx::Error>>,
+) -> Result<T, sqlx::Error> {
+    let (outcome, result) = match tokio::time::timeout(LISTENER_REPLY_TIMEOUT, request).await {
+        Ok(Ok(value)) => ("ok", Ok(value)),
+        Ok(Err(e)) => ("error", Err(e)),
+        Err(_elapsed) => (
+            "timeout",
+            Err(sqlx::Error::Io(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                format!("no reply from Postgres within {LISTENER_REPLY_TIMEOUT:?}"),
+            ))),
+        ),
+    };
+    tracing::Span::current().record("listener.outcome", outcome);
+    result
+}
+
+/// Check that Postgres still replies on the listener's own connection.
+#[tracing::instrument(
+    name = "listener.probe",
+    skip_all,
+    fields(listener.outcome = tracing::field::Empty),
+)]
+async fn probe_listener(listener: &mut PgListener) -> Result<(), sqlx::Error> {
+    with_reply_timeout(listener.execute("SELECT 1")).await?;
+    Ok(())
+}
+
+/// Wait for the next notification, and probe the connection each time
+/// `probe_idle` passes before a notification arrives.
+///
+/// Returns an error when `recv()` or a probe fails. The caller must then
+/// replace the listener. Dropping `recv()` on timeout is safe because sqlx
+/// removes only complete messages from its buffer.
+async fn recv_or_probe(
+    listener: &mut PgListener,
+    probe_idle: Duration,
+) -> Result<PgNotification, sqlx::Error> {
+    loop {
+        if let Ok(received) = tokio::time::timeout(probe_idle, listener.recv()).await {
+            return received;
+        }
+        probe_listener(listener).await?;
+    }
+}
+
+/// Retry [`connect_listener`] until it succeeds, and count each failure in
+/// `listener_recv_errors`.
+async fn reconnect_listener(listener_url: &str, metrics: &PgMetrics) -> PgListener {
+    loop {
+        tokio::time::sleep(LISTENER_RECONNECT_DELAY).await;
+        match connect_listener(listener_url).await {
+            Ok(listener) => return listener,
+            Err(e) => {
+                metrics.listener_recv_errors.add(1, &[]);
+                tracing::warn!(error.message = %e, "pg listener reconnect failed");
+            }
+        }
+    }
 }
 
 /// Spawn the listener task that receives PG notifications and wakes the drain task.
@@ -72,8 +159,14 @@ pub async fn connect_listener(
 /// `Acquire` half of `swap(MAX, AcqRel)`, providing the synchronization that
 /// closes the concurrent-commits race (see `docs/architecture/backend-server.md`
 /// § Gap-healing backstop).
+///
+/// When the connection fails or stops replying, the task replaces it and wakes
+/// the drain to read the rows whose notifications were lost.
+#[allow(clippy::too_many_arguments)]
 pub fn spawn_listener_task(
-    mut listener: sqlx::postgres::PgListener,
+    mut listener: PgListener,
+    listener_url: String,
+    probe_idle: Duration,
     drain_notify: Arc<Notify>,
     min_pending_seq: Arc<AtomicI64>,
     drain_in_flight: Arc<AtomicBool>,
@@ -88,28 +181,33 @@ pub fn spawn_listener_task(
     // on SIGKILL/OOM. See `docs/architecture/metrics.md` § "Task-lifetime root
     // spans are an anti-pattern".
     tokio::spawn(async move {
-        loop {
-            tokio::select! {
-                () = cancel.cancelled() => break,
-                res = listener.recv() => match res {
-                    Ok(notification) => {
-                        handle_listener_notification(
-                            notification,
-                            drain_notify.as_ref(),
-                            min_pending_seq.as_ref(),
-                            drain_in_flight.as_ref(),
-                            received_counter.as_deref(),
-                            metrics.as_ref(),
-                        );
-                    }
+        let receive = async {
+            loop {
+                match recv_or_probe(&mut listener, probe_idle).await {
+                    Ok(notification) => handle_listener_notification(
+                        notification,
+                        drain_notify.as_ref(),
+                        min_pending_seq.as_ref(),
+                        drain_in_flight.as_ref(),
+                        received_counter.as_deref(),
+                        metrics.as_ref(),
+                    ),
                     Err(e) => {
                         metrics.listener_recv_errors.add(1, &[]);
-                        tracing::warn!(error.message = %e, "pg listener recv error");
-                        tokio::time::sleep(Duration::from_secs(1)).await;
+                        tracing::warn!(
+                            error.message = %e,
+                            "pg listener connection failed; reconnecting",
+                        );
+
+                        listener = reconnect_listener(&listener_url, &metrics).await;
+                        tracing::info!("pg listener reconnected");
+
+                        drain_notify.notify_one();
                     }
                 }
             }
-        }
+        };
+        cancel.run_until_cancelled(receive).await;
     })
 }
 
@@ -121,7 +219,7 @@ pub fn spawn_listener_task(
     fields(notify.payload.seq = tracing::field::Empty),
 )]
 fn handle_listener_notification(
-    notification: sqlx::postgres::PgNotification,
+    notification: PgNotification,
     drain_notify: &Notify,
     min_pending_seq: &AtomicI64,
     drain_in_flight: &AtomicBool,
@@ -167,16 +265,15 @@ fn handle_listener_notification(
 /// the drain.
 ///
 /// Loop body:
-/// 1. `tokio::select!` either NOTIFY arrives or 5 s heartbeat tick fires.
-/// 2. Heartbeat-only wake: refresh `last_drain_pass_at` and continue (the loop
-///    is alive, no DB work was attempted).
-/// 3. NOTIFY-driven wake: swap `min_pending_seq` to `MAX` to capture the
+/// 1. Wait for a NOTIFY or for [`DRAIN_POLL_INTERVAL`] to pass. Both run the
+///    same pass.
+/// 2. Swap `min_pending_seq` to `MAX` to capture the
 ///    gap-healing backstop, page through outbox rows from
 ///    `min(watermark, backstop - 1)` upward, decode payload, apply ring-buffer
 ///    dedup, broadcast on miss.
-/// 4. On success: advance `watermark` and `broadcast_watermark`, refresh the
+/// 3. On success: advance `watermark` and `broadcast_watermark`, refresh the
 ///    heartbeat, brief backoff before next iteration.
-/// 5. On failure: re-register the captured backstop (otherwise a transient
+/// 4. On failure: re-register the captured backstop (otherwise a transient
 ///    query error would permanently lose the rescan signal) and DO NOT refresh
 ///    the heartbeat (so `/readyz` reflects sustained drain failure).
 #[allow(clippy::too_many_arguments)]
@@ -219,25 +316,14 @@ pub fn spawn_drain_task(
         let mut startup_recorded = false;
 
         loop {
-            let woken_by_notify = if first_iter {
+            if first_iter {
                 first_iter = false;
-                true
             } else {
                 tokio::select! {
                     () = cancel.cancelled() => break,
-                    () = drain_notify.notified() => true,
-                    () = tokio::time::sleep(HEARTBEAT_TICK) => false,
+                    () = drain_notify.notified() => {}
+                    () = tokio::time::sleep(DRAIN_POLL_INTERVAL) => {}
                 }
-            };
-
-            if !woken_by_notify {
-                // Heartbeat-only wake: refresh /readyz and continue. No drain
-                // work was attempted, so this is not a "drain succeeded" signal
-                // — it's a "loop is alive". Updating the timestamp here is
-                // correct because the alternative (only refresh on successful
-                // drain) would 503 quiet replicas after 30 s.
-                last_drain_pass_at.store(clock.now().timestamp_millis(), Ordering::Relaxed);
-                continue;
             }
 
             // Capture the gap-healing backstop and reset the atomic. AcqRel
@@ -318,16 +404,8 @@ pub fn spawn_drain_task(
                 if backstop != i64::MAX {
                     min_pending_seq.fetch_min(backstop, Ordering::Release);
                 }
-                // Force the next iteration to attempt another drain pass.
-                // Without this, the loop would re-enter the `tokio::select!`
-                // and — if no new webhook arrives — wait on the 5 s heartbeat
-                // tick, take the heartbeat-only arm, refresh the timestamp,
-                // and `continue` without ever retrying the drain. A single
-                // committed row pending after a transient query failure could
-                // then sit undelivered indefinitely while `/readyz` stayed
-                // healthy via heartbeat ticks. `notify_one()` adds a permit
-                // so the next `drain_notify.notified()` resolves immediately
-                // and the next iteration runs as a NOTIFY-driven pass.
+                // Retry after the backoff below instead of waiting for the next
+                // poll or NOTIFY.
                 drain_notify.notify_one();
                 // Brief backoff before retry. Don't refresh heartbeat — that's
                 // the entire point of this branch.

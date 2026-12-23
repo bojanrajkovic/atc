@@ -24,7 +24,7 @@ use atc_server::routes;
 use atc_server::shutdown::run_shutdown_orchestration;
 use atc_server::state::AppState;
 use atc_store_mem::InMemoryStore;
-use atc_store_pg::{DbInitError, PgStore, SessionStore, db, listener};
+use atc_store_pg::{DbInitError, PgStore, SessionStore, db};
 use tokio::sync::{RwLock, broadcast};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
@@ -196,17 +196,11 @@ async fn main() {
             .database_listener_url
             .clone()
             .unwrap_or_else(|| db_url.clone());
-        let pg_listener = listener::connect_listener(&listener_url)
-            .await
-            .unwrap_or_else(|e| {
-                tracing::error!(error.message = %e, "failed to connect PG listener");
-                process::exit(1);
-            });
 
         PgStore::start(
             Arc::clone(&clock),
             pool,
-            pg_listener,
+            &listener_url,
             shutdown.clone(),
             cfg.outbox_retention,
             cfg.staleness_threshold,

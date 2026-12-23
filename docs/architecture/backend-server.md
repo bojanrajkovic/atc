@@ -1,6 +1,6 @@
 # Backend Server — Architecture
 
-Last verified: 2026-07-04
+Last verified: 2026-12-23
 
 `atc-server` is the single executable crate in the workspace. It wires the six library crates into a running Axum HTTP server: accepting GitHub webhook POST requests, verifying HMAC signatures, applying domain events to the active store, and delivering a real-time WebSocket stream plus a REST snapshot to the frontend. The persistence crate split is recorded in [ADR-0008](../architecture-decisions/0008-persistence-crate-split.md).
 
@@ -62,11 +62,35 @@ flowchart TD
     APPLY -->|in-memory mode| MEM["State mutation\nunder seq mutex\n→ direct broadcast"]
     TXN -->|COMMIT| NOTIFY["LISTEN/NOTIFY\ndelivered by PG"]
     NOTIFY --> LISTENER["Listener task\nregisters seq,\nwakes drain"]
+    POLL["5 s poll"] --> DRAIN
     LISTENER --> DRAIN["Drain task\nfetches outbox rows\nby seq, deduplicates"]
     DRAIN --> BCAST["Broadcast CommittedEvent\nto WS subscribers"]
     MEM --> BCAST
     BCAST --> WS["WebSocket handlers\n→ connected clients"]
 ```
+
+### Missed notifications
+
+The drain reads the outbox on every NOTIFY and at least every 5 seconds. If the listener misses a notification, the event arrives up to 5 seconds late.
+
+The listener also checks its own connection. If the connection dies without a TCP reset, `recv()` waits forever, just as it waits when there are no events. sqlx can't enable TCP keepalive, so the listener runs `SELECT 1` on the same connection after 30 seconds without a NOTIFY.
+
+```mermaid
+stateDiagram-v2
+    Listening --> Listening: NOTIFY received, wake drain
+    Listening --> Probing: 30 s without a NOTIFY
+    Probing --> Listening: reply
+    Probing --> Reconnecting: error, or no reply in 5 s
+    Listening --> Reconnecting: recv() error
+    Reconnecting --> Reconnecting: failed, retry after 1 s
+    Reconnecting --> Listening: LISTEN succeeded, wake drain
+```
+
+Behind a transaction-mode pooler, a connection can lose its `LISTEN` registration and still reply to queries. The probe succeeds on that connection, and the poll still delivers events. To detect the lost registration, compare `atc_pg_notify_received_total` with `atc_pg_notify_emitted_total`.
+
+The poll has one gap. Postgres assigns outbox sequence numbers before commit, so a transaction can commit a lower number after the drain has already read higher ones. The drain rereads lower numbers only when it receives that row's NOTIFY. If the NOTIFY is lost, connected clients miss the event until they reload the snapshot.
+
+A listener failure doesn't fail `/readyz`, because the replica still delivers events.
 
 `webhook_handler` reads the request body manually (`axum::body::to_bytes`) rather than via the `Bytes` extractor, so the read gets its own span (`webhook.body_read`) instead of disappearing into unattributed idle time on the blanket `http.request` span — see [metrics.md § Span inventory](metrics.md#span-inventory) for its attributes.
 
@@ -322,6 +346,7 @@ An invalid URL scheme (`ATC_DATABASE_URL` set to a non-`postgres://` / `postgres
 | `ATC_DATABASE_URL` unset | In-memory mode; no migration step |
 | Invalid URL scheme | Log + `process::exit(1)` before any DB call |
 | Connect fails | `tracing::error!` + `process::exit(1)` |
+| Listener connect fails | `tracing::error!` + `process::exit(1)` |
 | Connect succeeds, migrations fail | `tracing::error!` + `process::exit(1)` |
 | DB lost at runtime | Process stays up; `/readyz` returns 503 |
 

@@ -1,6 +1,6 @@
 # Observability — metric and span surface
 
-Last verified: 2026-05-23
+Last verified: 2026-12-23
 
 > **Persistence layering (ADR-0008).** The broadcast envelope `CommittedEvent` lives in `atc-wire`. The `PersistentStore` trait (which owns `subscribe()` and `shutdown()`) lives in `atc-persist`. `InMemoryStore` lives in `atc-store-mem`. `PgStore` and the entire `PgMetrics` surface live in `atc-store-pg`. Metric and span names did not change — only emit-site file paths did. See [ADR-0008](../architecture-decisions/0008-persistence-crate-split.md).
 
@@ -231,21 +231,21 @@ The blocks below are listed in roughly the order an event traverses the pipeline
 - **Name:** `atc_pg_notify_received_total`
 - **Type:** counter
 - **Attributes:** none emitted; `pod`, `instance` (injected).
-- **Measures:** NOTIFY payloads received by this replica's listener task on the `atc_outbox` channel. Every replica's listener receives every NOTIFY (PG fans out to all sessions holding `LISTEN atc_outbox`), so the per-replica rate should track parity across replicas.
+- **Measures:** NOTIFY payloads received by this replica's listener task on the `atc_outbox` channel. Every replica's listener receives every NOTIFY (PG fans out to all sessions holding `LISTEN atc_outbox`), so the per-replica rate should track parity across replicas. If a replica's count stays flat while `atc_pg_notify_emitted_total` rises, its listener is missing notifications. The drain's 5-second poll still delivers the events.
 
 ### `atc_pg_listener_recv_errors_total`
 
 - **Name:** `atc_pg_listener_recv_errors_total`
 - **Type:** counter
 - **Attributes:** none emitted; `pod`, `instance` (injected).
-- **Measures:** Receive errors surfaced by the listener task (e.g., connection drops that sqlx could not silently reconnect through). Sqlx attempts to reconnect transparently on most listener errors; this counter only fires when the error escapes that retry loop.
+- **Measures:** Listener connection failures: errors returned by `recv()`, failed connection probes, and failed reconnect attempts. After most I/O errors sqlx reconnects on its own, and this counter excludes those reconnects.
 
 ### `atc_pg_drain_passes_total`
 
 - **Name:** `atc_pg_drain_passes_total`
 - **Type:** counter
-- **Attributes:** none emitted; `pod`, `instance` (injected). Heartbeat-only wakes (the 5-second readiness tick) do NOT increment — only NOTIFY-driven passes count.
-- **Measures:** NOTIFY-driven drain passes completed by this replica.
+- **Attributes:** none emitted; `pod`, `instance` (injected).
+- **Measures:** Drain passes run by this replica, on a NOTIFY or on the 5-second poll.
 
 ### `atc_pg_drain_rows_total`
 
@@ -280,7 +280,7 @@ The blocks below are listed in roughly the order an event traverses the pipeline
 - **Name:** `atc_pg_drain_pass_duration_seconds`
 - **Type:** histogram (base-2 exponential aggregation)
 - **Attributes:** none emitted; `pod`, `instance` (injected)
-- **Measures:** Wall time from drain-pass start to drain-pass exit, including all paginated batches in the pass. NOT recorded for heartbeat-only wakes.
+- **Measures:** Wall time from drain-pass start to drain-pass exit, including all paginated batches in the pass. The histogram includes passes from the 5-second poll, which are short when the outbox has no new rows.
 
 ### `atc_pg_wake_coalesced_total`
 
@@ -435,6 +435,8 @@ flowchart TD
     SS["state.snapshot"]
     PRS["persist.read.snapshot"]
     LR["listener.recv\n(per-NOTIFY root)"]
+    LP["listener.probe\n(per-probe root)"]
+    LC["listener.connect\n(per-attempt root)"]
     DP["drain.pass\n(per-pass root)"]
     DB["drain.broadcast\n(per-row child)"]
     ES["eviction.sweep\n(per-tick root, in-memory only)"]
@@ -512,6 +514,8 @@ Inner transaction helpers carry explicit `name = "persist.…"` spans (`persist.
 | Span | Attributes |
 |---|---|
 | `listener.recv` — per-NOTIFY root span. The spawn site carries no task-lifetime wrapper; each notification's handler invocation emits its own root. | `notify.payload.seq` (i64; the seq carried by the NOTIFY payload). |
+| `listener.probe` — root span for one `SELECT 1` on the listener's connection, run after 30 s without a NOTIFY. | `listener.outcome` (`"ok"` / `"error"` / `"timeout"`; late-bound). |
+| `listener.connect` — one attempt to connect and `LISTEN`, at startup and whenever the listener replaces its connection. | `listener.outcome` (`"ok"` / `"error"` / `"timeout"`; late-bound). |
 
 ### Drain path
 

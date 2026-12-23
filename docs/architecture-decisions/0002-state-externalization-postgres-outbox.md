@@ -2,7 +2,7 @@
 
 **Status:** Accepted (2026-05-03)
 
-Last verified: 2026-05-23
+Last verified: 2026-12-23
 
 > **Geographic note (per ADR-0008):** This ADR's references to `atc-server::persist` reflect the layout that held through ADR-0005 and ADR-0006. The `upsert_*_in_txn` / `insert_outbox_*_in_txn` helpers have since moved into `atc-store-pg` per ADR-0008. The transactional outbox semantics described below are unchanged.
 
@@ -127,7 +127,7 @@ forever.
 
 > **Revised by ADR-0006:** The dedicated `PgListener` connection and the
 > listener / drain tasks that consume it are now owned by `PgStore`. Callers
-> pass `(pool, listener_conn)` into `PgStore::start` and receive an
+> pass `(pool, listener_url)` into `PgStore::start` and receive an
 > `Arc<PgStore>` that internally holds the spawned task handles. The
 > pool-compatibility analysis above is unchanged.
 

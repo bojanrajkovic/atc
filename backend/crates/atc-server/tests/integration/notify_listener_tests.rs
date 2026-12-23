@@ -7,13 +7,21 @@
 
 use crate::common;
 
-use std::sync::atomic::Ordering;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::time::Duration;
+
+use atc_store_pg::listener::{connect_listener, spawn_listener_task};
+use atc_store_pg::metrics::PgMetrics;
 
 use axum::http::StatusCode;
 use serial_test::serial;
 use sqlx::postgres::PgListener;
+use tokio::io::copy_bidirectional;
+use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::{Notify, watch};
 use tokio::time::timeout;
+use tokio_util::sync::CancellationToken;
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -421,4 +429,124 @@ async fn watermark_initialized_to_max_seq() {
     assert_eq!(total, 4, "expected 3 pre-seeded + 1 webhook row");
 
     fixture.shutdown.cancel();
+}
+
+// ─── recovery from missed notifications ─────────────────────────────────────
+
+/// Aborts the listener task and checks that the drain's poll still delivers the
+/// event.
+#[tokio::test]
+#[serial]
+async fn drain_delivers_events_without_notifications() {
+    let (pool, _container, db_url) = common::start_pg().await;
+    let mut fixture = common::build_app_with_pg_and_listener(pool, db_url).await;
+    fixture.listener_abort.abort();
+
+    assert_eq!(fire_run_webhook(&fixture).await, StatusCode::OK);
+
+    timeout(Duration::from_secs(10), fixture.broadcast_rx.recv())
+        .await
+        .expect("drain did not deliver the event without a NOTIFY")
+        .expect("broadcast channel closed");
+    assert_eq!(fixture.observed_recv.load(Ordering::Relaxed), 0);
+
+    fixture.shutdown.cancel();
+}
+
+/// Forward TCP connections to Postgres on `pg_port`. Sending on the returned
+/// channel stops forwarding on every open connection but leaves the sockets
+/// open, so reads on both sides wait instead of failing. Later connections work normally.
+async fn start_droppable_proxy(pg_port: u16) -> (u16, watch::Sender<()>) {
+    let server = TcpListener::bind("127.0.0.1:0").await.expect("bind proxy");
+    let proxy_port = server.local_addr().expect("proxy address").port();
+    let (drop_traffic, _) = watch::channel(());
+
+    let subscriptions = drop_traffic.clone();
+    tokio::spawn(async move {
+        loop {
+            let (mut client, _) = server.accept().await.expect("accept");
+            let mut dropped = subscriptions.subscribe();
+            tokio::spawn(async move {
+                let mut postgres = TcpStream::connect(("127.0.0.1", pg_port))
+                    .await
+                    .expect("connect to Postgres");
+                tokio::select! {
+                    _ = copy_bidirectional(&mut client, &mut postgres) => {}
+                    _ = dropped.changed() => std::future::pending::<()>().await,
+                }
+            });
+        }
+    });
+
+    (proxy_port, drop_traffic)
+}
+
+/// When a connection's traffic is silently dropped, `recv()` waits forever. The
+/// listener's probe must time out, and the listener must then reconnect and
+/// wake the drain.
+#[tokio::test]
+#[serial]
+async fn listener_replaces_connection_that_stops_replying() {
+    const PROBE_IDLE: Duration = Duration::from_millis(500);
+
+    let (pool, container, db_url) = common::start_pg().await;
+    let pg_port = container.get_host_port_ipv4(5432).await.expect("pg port");
+    let (proxy_port, drop_traffic) = start_droppable_proxy(pg_port).await;
+    let proxy_url = db_url.replace(&format!(":{pg_port}/"), &format!(":{proxy_port}/"));
+
+    let atomic = || Arc::new(AtomicI64::new(i64::MAX));
+    let drain_notify = Arc::new(Notify::new());
+    let received = Arc::new(AtomicU64::new(0));
+    let cancel = CancellationToken::new();
+    let task = spawn_listener_task(
+        connect_listener(&proxy_url)
+            .await
+            .expect("connect_listener"),
+        proxy_url,
+        PROBE_IDLE,
+        Arc::clone(&drain_notify),
+        atomic(),
+        Arc::new(AtomicBool::new(false)),
+        cancel.clone(),
+        Some(Arc::clone(&received)),
+        PgMetrics::register(&atomic(), &atomic(), &atomic(), &atomic()),
+    );
+    let notify = || async {
+        sqlx::query("SELECT pg_notify('atc_outbox', '1')")
+            .execute(&pool)
+            .await
+            .expect("pg_notify");
+    };
+
+    // Wait for a few probes, then check that the connection still receives
+    // notifications.
+    tokio::time::sleep(PROBE_IDLE * 3).await;
+    notify().await;
+    timeout(Duration::from_secs(2), drain_notify.notified())
+        .await
+        .expect("notification lost after successful probes");
+    assert_eq!(received.load(Ordering::Relaxed), 1);
+
+    drop_traffic.send(()).expect("proxy is running");
+    notify().await;
+    timeout(Duration::from_secs(15), drain_notify.notified())
+        .await
+        .expect("listener did not reconnect");
+    assert_eq!(
+        received.load(Ordering::Relaxed),
+        1,
+        "the reconnect must wake the drain before any NOTIFY arrives"
+    );
+
+    notify().await;
+    timeout(Duration::from_secs(2), drain_notify.notified())
+        .await
+        .expect("replacement connection does not receive notifications");
+    assert_eq!(received.load(Ordering::Relaxed), 2);
+
+    cancel.cancel();
+    timeout(Duration::from_secs(1), task)
+        .await
+        .expect("listener did not stop")
+        .expect("listener panicked");
 }

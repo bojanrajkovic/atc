@@ -137,8 +137,8 @@ impl PersistentStore for PgStore {
 
     /// Check liveness: SELECT 1 for DB connectivity, then check drain heartbeat age.
     ///
-    /// The drain task refreshes the heartbeat at the top of every loop iteration
-    /// (whether woken by NOTIFY or the 5 s heartbeat tick). If the heartbeat is
+    /// The drain task refreshes the heartbeat after every successful pass. It
+    /// runs a pass on every NOTIFY and at least every 5 s. If the heartbeat is
     /// older than 30 s the drain task has stalled; return `DrainStale`.
     #[tracing::instrument(
         name = "persist.liveness",

@@ -15,7 +15,6 @@ use std::time::Duration;
 
 use atc_core::{Clock, SystemClock};
 use atc_persist::PersistentStore;
-use atc_store_pg::listener;
 use atc_store_pg::store::{OUTBOX_RETENTION_FLOOR, PgStoreTestHooks};
 use atc_store_pg::{PgStore, PgStoreStartError};
 use serial_test::serial;
@@ -182,15 +181,12 @@ async fn oldest_row_age_gauge_reports_value_when_outbox_has_rows() {
 #[serial]
 async fn start_rejects_sub_floor_retention() {
     let (pool, _container, db_url) = common::start_pg().await;
-    let pg_listener = listener::connect_listener(&db_url)
-        .await
-        .expect("connect_listener");
     let shutdown = CancellationToken::new();
 
     let result = PgStore::start_with_test_hooks(
         Arc::new(SystemClock),
         pool,
-        pg_listener,
+        &db_url,
         shutdown.clone(),
         Duration::from_secs(30 * 60), // 30m — well below the 1h floor
         None,

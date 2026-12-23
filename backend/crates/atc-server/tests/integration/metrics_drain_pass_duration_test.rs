@@ -1,8 +1,6 @@
 //! `atc_pg_drain_pass_duration_seconds` histogram.
 //!
-//! Asserts that NOTIFY-driven drain passes record a wall-time observation,
-//! and that heartbeat-only wakes (the 5s tick branch of the drain loop)
-//! do NOT record a pass — the metric is bound to NOTIFY-driven passes only.
+//! Asserts that a drain pass records a wall-time observation.
 //!
 //! Docker/OrbStack required.
 
@@ -17,7 +15,7 @@ use tokio::time::timeout;
 
 const METRIC: &str = "atc_pg_drain_pass_duration_seconds";
 
-/// A NOTIFY-driven drain pass adds one observation, with a positive duration value.
+/// A drain pass records one observation with a positive duration.
 #[tokio::test]
 #[serial]
 async fn metrics_drain_pass_duration_records_one_observation_per_pass() {
@@ -60,33 +58,6 @@ async fn metrics_drain_pass_duration_records_one_observation_per_pass() {
     assert!(
         (0.0001..=1.0).contains(&sum),
         "drain-pass duration sum should be in [0.0001, 1.0]s; got {sum}"
-    );
-
-    fixture.shutdown.cancel();
-}
-
-/// Heartbeat-only wakes do NOT execute a drain pass and therefore
-/// do NOT add observations to the duration histogram.
-///
-/// `HEARTBEAT_TICK = 5s`. We wait `2 * HEARTBEAT_TICK` after fixture init
-/// (which already ran one startup pass) to give two heartbeat ticks a
-/// chance to fire. No webhooks are POSTed, so no NOTIFY arrives.
-#[tokio::test]
-#[serial]
-async fn metrics_drain_pass_duration_unchanged_for_heartbeat_only_wakes() {
-    common::ensure_recorder_installed();
-
-    let (pool, _container, db_url) = common::start_pg().await;
-    let fixture = common::build_app_with_pg_and_listener(pool, db_url).await;
-
-    common::reset_metrics();
-    tokio::time::sleep(Duration::from_secs(11)).await;
-
-    let snapshot = common::snapshot_metrics();
-    assert_eq!(
-        common::histogram_count(&snapshot, METRIC, &[]),
-        0,
-        "heartbeat-only wakes must not record drain-pass observations",
     );
 
     fixture.shutdown.cancel();

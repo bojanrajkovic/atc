@@ -23,7 +23,6 @@ use atc_core::{
     event::{JobEvent, RunEvent},
 };
 use atc_wire::CommittedEvent;
-use sqlx::postgres::PgListener;
 use tokio::sync::{Notify, broadcast};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -119,6 +118,9 @@ pub const SHUTDOWN_TIMEOUT_OUTBOX_SWEEP: Duration = Duration::from_secs(2);
 pub enum PgStoreStartError {
     /// The seed query against `outbox` failed.
     Watermark(sqlx::Error),
+    /// The listener failed to connect to Postgres or to subscribe to the
+    /// NOTIFY channel.
+    Listener(sqlx::Error),
     /// `outbox_retention` was below [`OUTBOX_RETENTION_FLOOR`]. Rejected per
     /// ADR 0007: shorter values can't be made safe under MVCC visibility of
     /// long-held writer transactions.
@@ -137,6 +139,7 @@ impl std::fmt::Display for PgStoreStartError {
                     "failed to query outbox watermark during PgStore startup: {e}"
                 )
             }
+            Self::Listener(e) => write!(f, "failed to connect PG listener: {e}"),
             Self::RetentionTooShort {
                 configured,
                 minimum,
@@ -155,7 +158,7 @@ impl std::fmt::Display for PgStoreStartError {
 impl std::error::Error for PgStoreStartError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::Watermark(e) => Some(e),
+            Self::Watermark(e) | Self::Listener(e) => Some(e),
             Self::RetentionTooShort { .. } => None,
         }
     }
@@ -341,6 +344,10 @@ pub(crate) struct PgStoreHandles {
 impl PgStore {
     /// Construct a [`PgStore`] and spawn its listener and drain tasks.
     ///
+    /// Opens the LISTEN connection on `listener_url`, which must reach
+    /// Postgres in session mode. The listener task keeps the URL so that it
+    /// can replace a connection that stops working.
+    ///
     /// Seeds the broadcast watermark from `MAX(outbox.seq)` before spawning,
     /// so `/v1/state` returns a sensible `lastSeq` even before the first
     /// post-startup drain pass completes. The seed query is the last fallible
@@ -351,7 +358,7 @@ impl PgStore {
     pub async fn start(
         clock: Arc<dyn Clock>,
         pool: TracedPool,
-        listener_conn: PgListener,
+        listener_url: &str,
         shutdown: CancellationToken,
         outbox_retention: Duration,
         staleness_threshold: Option<Duration>,
@@ -359,7 +366,7 @@ impl PgStore {
         Self::start_inner(
             clock,
             pool,
-            listener_conn,
+            listener_url,
             shutdown,
             outbox_retention,
             staleness_threshold,
@@ -378,7 +385,7 @@ impl PgStore {
     pub(crate) async fn start_inner(
         clock: Arc<dyn Clock>,
         pool: TracedPool,
-        listener_conn: PgListener,
+        listener_url: &str,
         shutdown: CancellationToken,
         outbox_retention: Duration,
         staleness_threshold: Option<Duration>,
@@ -398,6 +405,10 @@ impl PgStore {
                 minimum: OUTBOX_RETENTION_FLOOR,
             });
         }
+
+        let listener_conn = listener::connect_listener(listener_url)
+            .await
+            .map_err(PgStoreStartError::Listener)?;
 
         // Construct broadcast channel (sentinel receiver dropped immediately —
         // production subscribers come from `subscribe()`).
@@ -465,6 +476,8 @@ impl PgStore {
         // Spawn listener.
         let listener_handle = listener::spawn_listener_task(
             listener_conn,
+            listener_url.to_owned(),
+            listener::LISTENER_PROBE_IDLE,
             Arc::clone(&drain_notify),
             Arc::clone(&min_pending_seq),
             Arc::clone(&drain_in_flight),

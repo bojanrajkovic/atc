@@ -1,6 +1,6 @@
 # Metric interpretation guide
 
-Last verified: 2026-05-23
+Last verified: 2026-12-23
 
 This guide is for an operator triaging an ATC alert or running ATC in production. It covers what a metric's value *means*, what sustained rates suggest, idle-state (absent series) semantics, cross-replica aggregation guidance, and example queries. Canonical per-metric metadata (Name, Type, Attributes, Measures) lives in [`../architecture/metrics.md`](../architecture/metrics.md).
 
@@ -47,7 +47,11 @@ A `WARN` log with `target_status` is emitted alongside every parity rejection to
 
 Every replica's listener receives every NOTIFY (PG fans out to all sessions holding `LISTEN atc_outbox`), so the per-replica rate should track parity across replicas. A replica whose rate falls behind the others has a stuck or stalled listener.
 
-Sqlx hides successful reconnects: a counter that briefly plateaus and then catches up is a normal reconnect. A counter that stops without resuming is a stuck listener.
+sqlx doesn't report successful reconnects. A counter that flattens briefly and then rises again means sqlx reconnected normally. The listener also probes its connection after 30 seconds without a NOTIFY and replaces it if Postgres doesn't reply.
+
+If the counter stays flat while `atc_pg_notify_emitted_total` rises, the connection replies to queries but doesn't deliver notifications. The usual cause is a transaction-mode pooler. The drain's 5-second poll still delivers events to clients, up to 5 seconds late.
+
+**Example alert:** `sum(increase(atc_pg_notify_emitted_total[15m])) > 0 and on() min(sum by (pod) (increase(atc_pg_notify_received_total[15m]))) == 0`
 
 **Aggregation:** `avg by (pod) (rate(...))` to verify parity across replicas; `min by (pod) (rate(...))` to flag a replica whose listener is stuck.
 
@@ -55,7 +59,13 @@ Sqlx hides successful reconnects: a counter that briefly plateaus and then catch
 
 ### `atc_pg_listener_recv_errors_total`
 
-Sqlx attempts to reconnect transparently on most listener errors; this counter only fires when the error escapes that retry loop. A nonzero rate over more than a single scrape window means the listener is repeatedly failing to recover — likely DSN or session-mode misconfiguration (see `backend-server.md` § "DSN session-mode contract").
+This counter increments when:
+
+- `recv()` returns an error
+- a connection probe fails or times out
+- a reconnect attempt fails
+
+A single increment followed by normal traffic means the listener replaced a dead connection. A nonzero rate over more than one scrape window means the listener keeps failing to recover. The likely causes are a Postgres outage and a misconfigured DSN or pooler session mode (see `deployment.md` § "PgBouncer and listener-URL compatibility").
 
 **Aggregation:** `max by (pod) (rate(...))` — a single misbehaving replica is the actionable signal.
 
@@ -67,9 +77,9 @@ Sqlx attempts to reconnect transparently on most listener errors; this counter o
 
 ### `atc_pg_drain_passes_total`
 
-Heartbeat-only wakes (the 5-second readiness tick) do NOT increment this counter — only NOTIFY-driven passes count. A flat-zero rate during a period of nonzero `atc_pg_notify_received_total` indicates the drain task is wedged.
+The drain runs a pass on every NOTIFY and at least every 5 seconds, so a healthy idle replica shows about 0.2 passes per second. A flat-zero rate means the drain task is wedged.
 
-**Aggregation:** `rate(... [5m]) by (pod)` — verify that drain passes are running on every replica that is receiving NOTIFYs. Pair with `atc_pg_notify_received_total` for a "wake → drain" sanity check.
+**Aggregation:** `rate(... [5m]) by (pod)` — verify that drain passes are running on every replica.
 
 **Example PromQL:** `rate(atc_pg_drain_passes_total[5m])`
 
@@ -119,7 +129,7 @@ Counts NOTIFY arrivals observed by the listener while a drain pass was in flight
 
 ## Drain pass duration
 
-`atc_pg_drain_pass_duration_seconds` covers the full pass including all paginated batches. NOT recorded for heartbeat-only wakes.
+`atc_pg_drain_pass_duration_seconds` covers the full pass including all paginated batches. It includes passes from the 5-second poll. Most of those find no rows and finish quickly, so quantiles drop during quiet periods.
 
 **Aggregation:** `histogram_quantile(0.99, ...)` `by (pod)` for per-replica latency; `avg by (pod)` for trend tracking.
 

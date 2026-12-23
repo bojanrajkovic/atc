@@ -1,6 +1,6 @@
 # CLAUDE.md — atc-store-pg
 
-Last verified: 2026-07-04
+Last verified: 2026-12-23
 
 > Canonical documentation lives in `docs/architecture/backend-server.md` (Persistence § PG mode, § Drain pipeline, § NOTIFY emission, § Session storage) and `docs/architecture/metrics.md` (PG-mode emit sites). This file provides crate-specific guidance for agents working here. Do not duplicate content from the architecture docs.
 
@@ -14,7 +14,7 @@ This crate has two concerns. First, `PgStore`: a PostgreSQL-backed `PersistentSt
 
 **Read path + liveness.** Snapshot reads query all runs and jobs directly (bypassing the outbox). The liveness check issues a trivial round-trip to Postgres and maps failures to `LivenessError::DbUnreachable` for the `/readyz` handler. Pool initialization and migration application also belong to this concern — they are the preconditions for any read or write.
 
-**Lifecycle + retention — listener, drain, heartbeat, sweep.** Four background tasks start with the store and shut down with it. The listener holds a dedicated LISTEN connection (session mode required — see Sharp edges). The drain consumes NOTIFY events from the listener, deduplicates via a ring buffer, and re-queries the outbox to fan events to WS subscribers; it includes a gap-healing backstop for missed notifications. Heartbeat and sweep own outbox retention: heartbeat keeps the watermark alive, sweep evicts rows older than the retention floor. Per-task shutdown budgets are constants inside this crate, not in `atc-server`.
+**Lifecycle + retention — listener, drain, heartbeat, sweep.** Four background tasks start with the store and shut down with it. The listener holds a dedicated LISTEN connection (session mode required — see Sharp edges). The drain consumes NOTIFY events from the listener, deduplicates via a ring buffer, and re-queries the outbox to fan events to WS subscribers; it also polls the outbox, so it still delivers events when the listener misses a notification (`docs/architecture/backend-server.md` § Missed notifications). Heartbeat and sweep own outbox retention: heartbeat keeps the watermark alive, sweep evicts rows older than the retention floor. Per-task shutdown budgets are constants inside this crate, not in `atc-server`.
 
 ## Sharp edges
 
