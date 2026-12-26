@@ -1,7 +1,7 @@
 packages: []
 catalog:
   '@bgotink/playwright-coverage': 0.3.2
-  '@biomejs/biome': 2.6.11
+  '@biomejs/biome': 2.6.12
   '@internationalized/date': 3.12.4
   '@playwright/test': 1.66.1
   '@sveltejs/vite-plugin-svelte': 7.4.0
