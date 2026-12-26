@@ -82,7 +82,7 @@ dependencies = [
 
 [[package]]
 name = "atc-core"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "chrono",
  "proptest",
@@ -94,7 +94,7 @@ dependencies = [
 
 [[package]]
 name = "atc-github"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "atc-core",
  "chrono",
@@ -110,7 +110,7 @@ dependencies = [
 
 [[package]]
 name = "atc-persist"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "async-trait",
  "atc-core",
@@ -122,7 +122,7 @@ dependencies = [
 
 [[package]]
 name = "atc-server"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "async-trait",
  "atc-core",
@@ -175,7 +175,7 @@ dependencies = [
 
 [[package]]
 name = "atc-store-mem"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "async-trait",
  "atc-core",
@@ -191,7 +191,7 @@ dependencies = [
 
 [[package]]
 name = "atc-store-pg"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "async-trait",
  "atc-core",
@@ -219,7 +219,7 @@ dependencies = [
 
 [[package]]
 name = "atc-wire"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "atc-core",
  "atc-github",
