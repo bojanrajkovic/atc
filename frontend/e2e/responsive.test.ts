@@ -118,6 +118,16 @@ test.describe('Responsive layout', () => {
     expect(hidden).toBe(0)
   })
 
+  test('the board keeps most of a short window when there are many pools', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 500 })
+    await setupWithRuns(page, 30)
+    const board = await page.locator('[data-kanban-grid]').boundingBox()
+    expect(board?.height).toBeGreaterThan(250)
+    const lastCard = page.locator('[data-runner-bar] > li').last()
+    await lastCard.scrollIntoViewIfNeeded()
+    await expect(lastCard).toBeInViewport()
+  })
+
   for (const width of [320, 480, 640, 900, 1280]) {
     test(`no horizontal scroll at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 })
