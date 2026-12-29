@@ -49,6 +49,7 @@ ATC consumes the same webhook stream GitHub already sends to your repositories, 
 ```bash
 # Prerequisites: mise (https://mise.jdx.dev), Docker or OrbStack for tests.
 just setup           # Install all tools, deps, and git hooks
+(cd frontend && pnpm build)   # The backend embeds this build
 just dev             # Start backend (cargo run) + frontend (vite) in parallel
 ```
 
@@ -79,7 +80,7 @@ gh attestation verify oci://ghcr.io/bojanrajkovic/atc:latest -R bojanrajkovic/at
 
 ## Stack
 
-Rust 1.94 + Axum backend, Svelte 5 + Vite + Tailwind v4 frontend, single binary, distroless container, Helm chart. Two storage modes: external Postgres (production, multi-replica) or in-process memory (dev only). See [`docs/architecture/backend-server.md`](docs/architecture/backend-server.md) for the seven-crate workspace layout, wire contracts, and shutdown model.
+Rust + Axum backend, Svelte 5 + Vite + Tailwind v4 frontend, single binary, distroless container, Helm chart. Two storage modes: external Postgres (production, multi-replica) or in-process memory (dev only). See [`docs/architecture/backend-server.md`](docs/architecture/backend-server.md) for the seven-crate workspace layout, wire contracts, and shutdown model.
 
 ## Documentation
 
