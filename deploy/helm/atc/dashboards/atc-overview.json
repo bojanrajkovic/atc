@@ -465,7 +465,7 @@
       "id": 71,
       "type": "stat",
       "title": "Late events (1h)",
-      "description": "Webhook events that arrived after the run or job had moved past them. GitHub doesn't deliver events in order, so a few late events are normal. increase() can't count the first event of a series.",
+      "description": "Webhook events that arrived after the run or job had moved past them. GitHub doesn't deliver events in order, so a few late events are normal.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -517,7 +517,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(increase(atc_pg_late_events_total{job=\"$job\",k8s_pod_name=~\"$pod\"}[1h])) or vector(0)",
+          "expr": "sum((atc_pg_late_events_total{job=\"$job\",k8s_pod_name=~\"$pod\"} unless atc_pg_late_events_total{job=\"$job\",k8s_pod_name=~\"$pod\"} offset 1h) or increase(atc_pg_late_events_total{job=\"$job\",k8s_pod_name=~\"$pod\"}[1h])) or vector(0)",
           "legendFormat": "late events",
           "range": true,
           "refId": "A"
@@ -1258,7 +1258,7 @@
     {
       "id": 16,
       "type": "timeseries",
-      "title": "Late events by status (1h increase)",
+      "title": "Late events by status (1h)",
       "description": "atc_pg_late_events_total by stored status and event status. The two statuses can look like a valid transition when the event is from an earlier run attempt. See docs/operator/metric-interpretation-guide.md.",
       "datasource": {
         "type": "prometheus",
@@ -1336,7 +1336,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (kind, from, to) (increase(atc_pg_late_events_total{job=\"$job\",k8s_pod_name=~\"$pod\"}[1h]))",
+          "expr": "sum by (kind, from, to) ((atc_pg_late_events_total{job=\"$job\",k8s_pod_name=~\"$pod\"} unless atc_pg_late_events_total{job=\"$job\",k8s_pod_name=~\"$pod\"} offset 1h) or increase(atc_pg_late_events_total{job=\"$job\",k8s_pod_name=~\"$pod\"}[1h]))",
           "legendFormat": "{{kind}}: {{from}} → {{to}}",
           "range": true,
           "refId": "A"
@@ -3282,7 +3282,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 130
+        "y": 136
       }
     },
     {
@@ -3298,7 +3298,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 131
+        "y": 137
       },
       "fieldConfig": {
         "defaults": {
@@ -3395,7 +3395,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 131
+        "y": 137
       },
       "fieldConfig": {
         "defaults": {
@@ -3488,7 +3488,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 139
+        "y": 145
       }
     },
     {
@@ -3504,7 +3504,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 140
+        "y": 146
       },
       "fieldConfig": {
         "defaults": {
@@ -3590,7 +3590,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 140
+        "y": 146
       },
       "fieldConfig": {
         "defaults": {
@@ -3668,7 +3668,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 147
+        "y": 153
       }
     },
     {
@@ -3684,7 +3684,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 148
+        "y": 154
       },
       "fieldConfig": {
         "defaults": {
@@ -3763,7 +3763,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 148
+        "y": 154
       },
       "fieldConfig": {
         "defaults": {
@@ -3842,7 +3842,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 156
+        "y": 162
       },
       "fieldConfig": {
         "defaults": {
@@ -3932,7 +3932,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 156
+        "y": 162
       },
       "fieldConfig": {
         "defaults": {

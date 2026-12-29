@@ -6,7 +6,14 @@ Examples group by `k8s_pod_name`, the label Grafana Alloy adds. If Prometheus sc
 
 ## Counting rare events
 
-ATC creates `atc_staleness_swept_total`, `atc_auth_logins_total`, and `atc_auth_rejections_total` when their first event happens. `increase()` needs an earlier value to compare with, so it misses that event. The dashboard panels for these metrics count a new series from zero instead. To do that in your own queries, use this form:
+ATC creates each of these metrics when its first event happens:
+
+- `atc_pg_late_events_total`
+- `atc_staleness_swept_total`
+- `atc_auth_logins_total`
+- `atc_auth_rejections_total`
+
+`increase()` needs an earlier value to compare with, so it misses that event. The dashboard panels for these metrics count a new series from zero instead. To do that in your own queries, use this form:
 
 ```promql
 sum by (kind) (
