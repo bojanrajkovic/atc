@@ -151,11 +151,24 @@ describe('contents', () => {
     expect(rows.map((row) => row.id)).toEqual(['job-5', 'job-6'])
     expect(rows[0]?.dataset.statusKey).toBe('Success')
     expect(rows[0]?.style.getPropertyValue('--status-color')).toBe('var(--success)')
-    expect(rows[0]?.textContent).toBe('Successbuildwaited 0:121:05')
+    expect(rows[0]?.textContent).toBe('Successbuildwaited 0:12 to start1:05')
     expect(stepNames()).toEqual([])
 
     fireEvent.click(jobButton('build'))
     expect(stepNames()).toEqual(['SuccessCheckout0:06', 'QueuedCompile—'])
+  })
+
+  it('stops the wait of a job that never started when its run was cancelled', () => {
+    uiStore.setState({ nowMs: Date.parse('2026-04-18T10:00:00Z') })
+    const queued = { ...deploy, createdAt: '2026-04-17T10:00:00Z' }
+    const dialog = openDialog({ status: 'Completed', conclusion: 'Cancelled' }, [build, queued])
+    expect(dialog.querySelector('#job-6')?.textContent).toBe('Queueddeploywaited 1:05')
+  })
+
+  it("keeps a run's only job open when a second job arrives", () => {
+    openDialog({}, [build])
+    act(() => runStore.getState().loadSnapshot([createMockRun({ id: 1n })], [build, deploy]))
+    expect(jobButton('build').getAttribute('aria-expanded')).toBe('true')
   })
 
   it('has no button for a job without steps', () => {

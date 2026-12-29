@@ -2,7 +2,7 @@ import type { Job } from '@/lib/types/generated/Job'
 import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
 import { parseIso } from './duration'
 
-type JobTimes = Pick<Job, 'id' | 'createdAt' | 'startedAt' | 'completedAt'>
+type JobTimes = Pick<Job, 'id' | 'status' | 'createdAt' | 'startedAt' | 'completedAt'>
 
 /** Part of a timeline. Both numbers are percentages of its width. */
 export interface TimelineSpan {
@@ -12,7 +12,7 @@ export interface TimelineSpan {
 
 export interface TimelineRow<T> {
   readonly job: T
-  /** The time the job spent waiting for a runner. */
+  /** The time from the job's creation to its start. */
   readonly waiting: TimelineSpan
   readonly waitedMs: number
   /** Null until the job starts. */
@@ -31,8 +31,11 @@ export function computeTimeline<T extends JobTimes>(
 ): TimelineRow<T>[] {
   const times = jobs.map((job) => {
     const created = parseIso(job.createdAt)
+    // GitHub sets a start time on a job that is still waiting, equal to its creation time.
+    const hasStarted = job.status === 'InProgress' || job.status === 'Completed'
     // GitHub reports that some skipped jobs ended before they started.
-    const started = job.startedAt === null ? null : Math.max(created, parseIso(job.startedAt))
+    const started =
+      hasStarted && job.startedAt !== null ? Math.max(created, parseIso(job.startedAt)) : null
     const completed = job.completedAt === null ? null : parseIso(job.completedAt)
     return { job, created, started, completed }
   })

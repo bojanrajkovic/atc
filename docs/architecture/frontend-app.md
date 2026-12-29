@@ -107,10 +107,11 @@ Arrow keys move between cards in the kanban. Only one card is in the tab order a
 
 ## Job timeline
 
-The run dialog shows each job as a bar on one time axis. The dashed part is the wait for a runner, and the solid part is the time it ran. A job opens to show its steps. Failed jobs, a run's only job, and a job picked in the command palette start open.
+The run dialog shows each job as a bar on one time axis. The dashed part is the wait to start, and the solid part is the time it ran. A job opens to show its steps. Failed jobs, a run's only job, and a job picked in the command palette start open.
 
 - The axis starts when the first job was created. It ends now, or when the last job ended if the run is complete.
 - Jobs are in the order they were created, so rows don't move while the user reads them.
+- GitHub sets a start time on a job that is still waiting, so the timeline goes by the job's status.
 - GitHub reports that some skipped jobs ended before they started. Those get a mark instead of a bar.
 - GitHub sends no event for a queued job when its run is cancelled. Its bar shows it waiting until the last job ended.
 

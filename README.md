@@ -22,7 +22,7 @@ ATC consumes the same webhook stream GitHub already sends to your repositories, 
 
 **Live kanban board** — three columns (Queued / In Progress / Completed), one card per workflow run, FLIP + crossfade animations as cards move between columns. Each card's progress bar has a segment for each job, in the job's status color.
 
-**Job timeline** — click a run to see its jobs on one time axis: how long each one waited for a runner, how long it ran, and what failed. Open a job to see its steps. A job picked in the command palette opens and scrolls into view.
+**Job timeline** — click a run to see its jobs on one time axis: how long each one waited to start, how long it ran, and what failed. Open a job to see its steps. A job picked in the command palette opens and scrolls into view.
 
 **Runner pool saturation** — a row of cards above the board groups jobs by runner label set. The cards show how many jobs are waiting for a runner, how long the oldest one has waited, and how busy each pool is. The operator sets each pool's limit in Helm values (`runnerPools[].capacity`). A pool with a limit has a saturation bar, colored by how full the pool is. A pool with `capacity: null` is labeled "no limit", and an undeclared pool shows only its count.
 

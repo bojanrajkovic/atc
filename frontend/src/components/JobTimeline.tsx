@@ -29,7 +29,7 @@ const place = ({ left, width }: TimelineSpan) => ({
 })
 
 function Bars({ waiting, waitedMs, running }: TimelineRow<Job>) {
-  const waited = running === null ? undefined : `waited ${elapsed(waitedMs)}`
+  const waited = running === null ? undefined : `waited ${elapsed(waitedMs)} to start`
   return (
     <span
       title={waited}
@@ -79,39 +79,56 @@ function StepList({ steps }: { steps: readonly Step[] }) {
   )
 }
 
-function JobRow({ row, isOnlyJob }: { row: TimelineRow<Job>; isOnlyJob: boolean }) {
-  const { job } = row
+interface JobRowProps {
+  row: TimelineRow<Job>
+  isRunCompleted: boolean
+  isOnlyJob: boolean
+}
+
+function JobRow({ row, isRunCompleted, isOnlyJob }: JobRowProps) {
+  const { job, waitedMs } = row
   const ref = useRef<HTMLDivElement>(null)
-  const duration = useStore(uiStore, (s) => computeJobDurationText(job, s.nowMs))
+  // When a run is cancelled, GitHub sends no event for its queued jobs, so they never complete.
+  const isAbandoned = isRunCompleted && job.status !== 'Completed'
+  const duration = useStore(uiStore, (s) =>
+    isAbandoned ? `waited ${elapsed(waitedMs)}` : computeJobDurationText(job, s.nowMs),
+  )
   const isSelected = useStore(uiStore, (s) => s.selectedJobId === job.id)
   const statusKey = resolveJobStatusKey(job)
 
-  // Null until the user opens or closes the job, or picks it in the command palette.
-  const [choice, setChoice] = useState<boolean | null>(null)
+  // Null means open if the job failed. A run's only job stays open when a second job arrives.
+  const [choice, setChoice] = useState<boolean | null>(isOnlyJob ? true : null)
   if (isSelected && choice !== true) setChoice(true)
-  const isOpen = choice ?? (isOnlyJob || statusKey === 'Failure' || statusKey === 'TimedOut')
+  const isOpen = choice ?? (statusKey === 'Failure' || statusKey === 'TimedOut')
 
   useEffect(() => {
     if (!isSelected) return
-    // Waits a frame, so the dialog has its final layout.
-    const frame = requestAnimationFrame(() => {
+    let isCancelled = false
+    async function scroll() {
+      // The steps animate open. Until they finish, the list can be too short to scroll far enough.
+      // Base UI removes data-starting-style when the animation starts.
+      do await new Promise(requestAnimationFrame)
+      while (ref.current?.querySelector('[data-starting-style]'))
+      const animations = ref.current?.getAnimations({ subtree: true }) ?? []
+      await Promise.allSettled(animations.map((animation) => animation.finished))
+      if (isCancelled) return
       ref.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
       uiStore.setState({ selectedJobId: null })
-    })
-    return () => cancelAnimationFrame(frame)
+    }
+    scroll()
+    return () => {
+      isCancelled = true
+    }
   }, [isSelected])
 
   const line = (
     <TraceLine className="job-header w-full min-w-0 flex-1 gap-y-1.5 max-sm:flex-wrap">
       <StatusIcon value={statusKey} />
-      <TraceTitle
-        title={job.name}
-        className="font-medium text-foreground max-sm:flex-1 sm:w-52 sm:shrink-0"
-      >
+      <TraceTitle className="font-medium whitespace-normal text-foreground wrap-anywhere max-sm:flex-1 sm:w-52 sm:shrink-0">
         {job.name}
       </TraceTitle>
       <Bars {...row} />
-      <TraceDescription className="text-right text-muted-foreground sm:w-24">
+      <TraceDescription className="text-right whitespace-nowrap text-muted-foreground sm:w-36">
         {duration}
       </TraceDescription>
     </TraceLine>
@@ -150,11 +167,16 @@ export function JobTimeline({ run, jobs }: { run: WorkflowRun; jobs: readonly Jo
   return (
     <>
       <p className="mb-2 text-xs text-muted-foreground">
-        A dashed line is time spent waiting for a runner.
+        A dashed line is time spent waiting to start.
       </p>
       <Trace className="gap-0">
         {rows.map((row) => (
-          <JobRow key={row.job.id} row={row} isOnlyJob={rows.length === 1} />
+          <JobRow
+            key={row.job.id}
+            row={row}
+            isRunCompleted={run.status === 'Completed'}
+            isOnlyJob={rows.length === 1}
+          />
         ))}
       </Trace>
     </>

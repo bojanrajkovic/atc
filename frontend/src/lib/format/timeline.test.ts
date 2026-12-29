@@ -6,11 +6,14 @@ import { computeTimeline } from './timeline'
 const at = (seconds: number) => new Date(Date.UTC(2026, 3, 17, 10, 0, seconds)).toISOString()
 const now = (seconds: number) => Date.parse(at(seconds))
 
+/** Creates a job that is waiting when `started` is null, and running when `completed` is null. */
 const job = (id: bigint, created: number, started: number | null, completed: number | null) =>
   createMockJob({
     id,
+    status: started === null ? 'Queued' : completed === null ? 'InProgress' : 'Completed',
     createdAt: at(created),
-    startedAt: started === null ? null : at(started),
+    // GitHub sets a waiting job's start time to its creation time.
+    startedAt: at(started ?? created),
     completedAt: completed === null ? null : at(completed),
   })
 

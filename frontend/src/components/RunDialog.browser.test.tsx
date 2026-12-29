@@ -78,6 +78,21 @@ it('opens the selected job and scrolls to it once, then clears the selected job'
   expect(openRows).toEqual(['job-9'])
 })
 
+it("scrolls far enough to show the job's steps when the run is already open", async () => {
+  const steps = Array.from({ length: 40 }, (_, i) =>
+    createMockStep({ number: BigInt(i), name: `Step ${i}` }),
+  )
+  const jobs = [7n, 8n, 9n].map((id) => createMockJob({ id, runId: 1n, steps }))
+  runStore.getState().loadSnapshot([first], jobs)
+  uiStore.getState().openRun(1n)
+  render(<RunDialog />)
+
+  act(() => uiStore.setState({ selectedJobId: 9n }))
+  const top = (selector: string) =>
+    document.querySelector(selector)?.getBoundingClientRect().top ?? Number.NaN
+  await waitFor(() => expect(top('#job-9')).toBeCloseTo(top('.job-timeline'), -1))
+})
+
 it('darkens the page once when the palette opens over the run dialog', async () => {
   uiStore.getState().openRun(1n)
   render(
