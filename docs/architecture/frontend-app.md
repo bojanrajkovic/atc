@@ -78,6 +78,14 @@ The palette store is separate from the UI store because its query changes on eve
 - **Timestamps sort as strings.** They're all ISO 8601, so parsing isn't needed.
 - **One timer updates everything that shows elapsed time.** It updates `nowMs` in the UI store once a second. Components select the formatted text, such as `3m 12s`, so a card re-renders only when its text changes.
 
+## Layout
+
+The board has a row of cards above it. The first card shows how many jobs are waiting for a runner, and each of the others shows one pool. On a wide screen, the cards wrap. They take at most about a third of the window's height, and scroll if they don't fit.
+
+On a phone, the cards scroll sideways in one row, and the user swipes between the board's columns. Each column is slightly narrower than the screen, so the edge of the next one shows. When a swipe ends, CSS scroll snapping aligns the board to a column.
+
+The first card also shows the longest wait, measured from the job's `createdAt`. GitHub sends a job's `queued` event only after the jobs that it depends on finish, so the wait doesn't include the time those jobs took.
+
 ## Dialogs and focus
 
 The command palette and the run detail panel can be open together. They're siblings that both render into `<body>`, which matters in three ways:

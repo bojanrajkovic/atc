@@ -1,13 +1,13 @@
 import type { Page } from '@playwright/test'
-import { createMockRun } from '../src/lib/test-utils/factories'
+import { createMockJob, createMockRun } from '../src/lib/test-utils/factories'
 import type { StateSnapshot } from '../src/lib/types/generated/StateSnapshot'
 import type { WorkflowRun } from '../src/lib/types/generated/WorkflowRun'
 import { expect, test } from './lib/fixtures'
 import { bigintReplacer, WS_MOCK_INIT_SCRIPT } from './lib/ws-mock'
 
 /**
- * Responsive layout tests. Covers three column breakpoints, TopBar wrapping,
- * horizontal scroll prevention, and column-level scroll behavior.
+ * Responsive layout tests. Covers the column breakpoints, swiping between columns on a phone,
+ * the runner cards, horizontal scroll prevention, and column-level scroll behavior.
  */
 
 /** Build a minimal WorkflowRun fixture for snapshot injection */
@@ -23,8 +23,8 @@ function makeRun(id: number, status: WorkflowRun['status']): WorkflowRun {
   })
 }
 
-/** Fulfill /v1/state with runs in all three columns */
-async function setupWithRuns(page: Page) {
+/** Fulfill /v1/state with runs in all three columns and jobs in `poolCount` runner pools */
+async function setupWithRuns(page: Page, poolCount = 0) {
   await page.route('**/v1/state', (route) => {
     route.fulfill({
       contentType: 'application/json',
@@ -32,7 +32,14 @@ async function setupWithRuns(page: Page) {
         {
           lastSeq: 1n,
           runs: [makeRun(1, 'Queued'), makeRun(2, 'InProgress'), makeRun(3, 'Completed')],
-          jobs: [],
+          jobs: Array.from({ length: poolCount }, (_, i) =>
+            createMockJob({
+              id: BigInt(i),
+              runId: 2n,
+              status: 'InProgress',
+              labels: [`pool-${i}`],
+            }),
+          ),
           runnerPoolCapacities: [],
           displayTtlSeconds: 0,
         } satisfies StateSnapshot,
@@ -74,65 +81,51 @@ test.describe('Responsive layout', () => {
     expect(tracks.length).toBe(2)
   })
 
-  test('480px width: kanban renders single column', async ({ page }) => {
-    await page.setViewportSize({ width: 480, height: 800 })
+  test('a phone shows one column and the edge of the next, and swiping snaps to a column', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
     await setupWithRuns(page)
+    const left = async (name: string) =>
+      (await page.getByRole('region', { name }).boundingBox())?.x ?? Number.NaN
 
-    const grid = page.locator('[data-kanban-grid]')
-    const gridStyle = await grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns)
+    expect(await left('Queued')).toBe(16)
+    expect(await left('In progress')).toBeGreaterThan(300)
+    expect(await left('In progress')).toBeLessThan(390)
 
-    const tracks = gridStyle.trim().split(/\s+(?=\d)/)
-    expect(tracks.length).toBe(1)
+    // This swipe is too short to reach the next column unless the board snaps to it.
+    await page.locator('[data-kanban-grid]').evaluate((grid) => grid.scrollBy(250, 0))
+    await expect.poll(() => left('In progress')).toBeCloseTo(16, 0)
   })
 
-  test('640px width: the runner pools are on their own row in the TopBar', async ({ page }) => {
+  test('at 390px, the runner cards scroll sideways in one row', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    await setupWithRuns(page, 4)
+    const cards = page.locator('[data-runner-bar] > li')
+    await expect(cards).toHaveCount(5)
+    const tops = await cards.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top))
+    expect(new Set(tops).size).toBe(1)
+    await cards.last().scrollIntoViewIfNeeded()
+    await expect(cards.last()).toBeInViewport()
+  })
+
+  test('at 640px, the runner cards wrap instead of scrolling', async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 800 })
-    await setupWithRuns(page)
-
-    // Helper: compute vertical midpoint from bounding rect
-    type Rect = { top: number; bottom: number; midY: number }
-    const getRect = async (locator: ReturnType<typeof page.locator>): Promise<Rect> =>
-      locator.evaluate((el: Element) => {
-        const r = el.getBoundingClientRect()
-        return { top: r.top, bottom: r.bottom, midY: (r.top + r.bottom) / 2 }
-      })
-
-    const logo = await getRect(page.getByText('ATC', { exact: true }))
-    const connection = await getRect(page.locator('header [role="status"]').first())
-    const runnerBar = await getRect(page.locator('[data-runner-bar]'))
-    const settings = await getRect(page.getByRole('button', { name: /settings/i }))
-
-    const TOLERANCE = 4 // px — accounts for sub-pixel rounding
-
-    // Row 1: logo, connection, settings
-    expect(Math.abs(logo.midY - connection.midY)).toBeLessThanOrEqual(TOLERANCE)
-    expect(Math.abs(logo.midY - settings.midY)).toBeLessThanOrEqual(TOLERANCE)
-
-    // Row 2 is below row 1
-    expect(runnerBar.top).toBeGreaterThan(logo.bottom - TOLERANCE)
+    await setupWithRuns(page, 4)
+    const hidden = await page
+      .locator('[data-runner-bar]')
+      .evaluate((el) => el.scrollWidth - el.clientWidth)
+    expect(hidden).toBe(0)
   })
 
-  test('1280px width: TopBar all elements on one row', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await setupWithRuns(page)
-
-    const getMidY = async (locator: ReturnType<typeof page.locator>): Promise<number> =>
-      locator.evaluate((el: Element) => {
-        const r = el.getBoundingClientRect()
-        return (r.top + r.bottom) / 2
-      })
-
-    const logoMidY = await getMidY(page.getByText('ATC', { exact: true }))
-    const connectionMidY = await getMidY(page.locator('header [role="status"]').first())
-    const runnerBarMidY = await getMidY(page.locator('[data-runner-bar]'))
-    const settingsMidY = await getMidY(page.getByRole('button', { name: /settings/i }))
-
-    const TOLERANCE = 4 // px
-
-    // At md+ all four elements should share the same row (midpoints within tolerance)
-    expect(Math.abs(logoMidY - connectionMidY)).toBeLessThanOrEqual(TOLERANCE)
-    expect(Math.abs(logoMidY - runnerBarMidY)).toBeLessThanOrEqual(TOLERANCE)
-    expect(Math.abs(logoMidY - settingsMidY)).toBeLessThanOrEqual(TOLERANCE)
+  test('the board keeps most of a short window when there are many pools', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 500 })
+    await setupWithRuns(page, 30)
+    const board = await page.locator('[data-kanban-grid]').boundingBox()
+    expect(board?.height).toBeGreaterThan(250)
+    const lastCard = page.locator('[data-runner-bar] > li').last()
+    await lastCard.scrollIntoViewIfNeeded()
+    await expect(lastCard).toBeInViewport()
   })
 
   for (const width of [320, 480, 640, 900, 1280]) {
@@ -148,30 +141,13 @@ test.describe('Responsive layout', () => {
     })
   }
 
-  test('480px width: column bodies do not scroll independently', async ({ page }) => {
-    await page.setViewportSize({ width: 480, height: 800 })
-    await setupWithRuns(page)
+  for (const width of [480, 1280])
+    test(`${width}px width: column bodies scroll independently`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await setupWithRuns(page)
 
-    const queuedList = page.locator('[data-kanban-grid] ul').first()
-    const overflowY = await queuedList.evaluate((el) => getComputedStyle(el).overflowY)
-    expect(overflowY).toBe('visible')
-  })
-
-  test('480px width: column headers are sticky', async ({ page }) => {
-    await page.setViewportSize({ width: 480, height: 800 })
-    await setupWithRuns(page)
-
-    const header = page.locator('[data-column-header]').first()
-    const position = await header.evaluate((el) => getComputedStyle(el).position)
-    expect(position).toBe('sticky')
-  })
-
-  test('1280px width: column bodies scroll independently', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await setupWithRuns(page)
-
-    const queuedList = page.locator('[data-kanban-grid] ul').first()
-    const overflowY = await queuedList.evaluate((el) => getComputedStyle(el).overflowY)
-    expect(overflowY).toBe('auto')
-  })
+      const queuedList = page.locator('[data-kanban-grid] ul').first()
+      const overflowY = await queuedList.evaluate((el) => getComputedStyle(el).overflowY)
+      expect(overflowY).toBe('auto')
+    })
 })

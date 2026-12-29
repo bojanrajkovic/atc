@@ -1,3 +1,4 @@
+import { motion } from 'motion/react'
 import { useStore } from 'zustand'
 import { useVisibleColumns } from '@/hooks/use-columns'
 import { useRovingFocus } from '@/hooks/use-roving-focus'
@@ -36,17 +37,18 @@ export function KanbanBoard() {
 
   const [queued, inProgress, completed] = columns
   return (
-    <div className="flex flex-col sm:h-full">
+    <div className="flex h-full flex-col">
       {filter !== null && (
         <div className="px-4 pt-4">
           <PoolFilterPill filter={filter} />
         </div>
       )}
-      {/* On a phone, the columns stack and <main> scrolls them together. From `sm` up, each column
-          scrolls separately. */}
-      <div
+      {/* On a phone, the board scrolls sideways between columns, so Motion needs layoutScroll to
+          add the scroll offset when it measures cards. */}
+      <motion.div
+        layoutScroll
         data-kanban-grid
-        className="grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3"
+        className="thin-scrollbar grid min-h-0 min-w-0 flex-1 gap-4 p-4 max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:auto-cols-[86%] max-sm:grid-flow-col max-sm:grid-rows-1 max-sm:overflow-x-auto sm:grid-cols-2 xl:grid-cols-3"
         {...boardProps}
       >
         <KanbanColumn
@@ -67,7 +69,7 @@ export function KanbanBoard() {
           runs={completed}
           tabStopRunId={tabStopRunId}
         />
-      </div>
+      </motion.div>
     </div>
   )
 }

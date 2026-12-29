@@ -73,17 +73,30 @@ export function computePoolStats(
   })
 }
 
-/** Computes pool statistics from the jobs that can still use a runner. */
-export function runnerPools(
-  state: Pick<RunState, 'runs' | 'jobsByRun' | 'runnerPoolCapacities'>,
-): RunnerPoolStats[] {
+/** Returns the jobs that are using a runner or waiting for one. */
+function liveJobs(state: Pick<RunState, 'runs' | 'jobsByRun'>): Job[] {
   // When a run is cancelled, GitHub doesn't send an event for its queued jobs, so a completed run
   // can still have jobs with the status `Queued`. Skip those jobs. Keep a job whose attempt is
   // later than the run's, because it belongs to a re-run whose run event hasn't arrived yet.
-  const liveJobs = [...currentJobsByRun(state)].flatMap(([runId, jobs]) => {
+  return [...currentJobsByRun(state)].flatMap(([runId, jobs]) => {
     const run = state.runs.get(runId)
     if (run?.status !== 'Completed') return jobs
     return jobs.filter((job) => job.runAttempt > run.runAttempt)
   })
-  return computePoolStats(liveJobs, state.runnerPoolCapacities)
+}
+
+/** Computes pool statistics from the jobs that can still use a runner. */
+export function runnerPools(
+  state: Pick<RunState, 'runs' | 'jobsByRun' | 'runnerPoolCapacities'>,
+): RunnerPoolStats[] {
+  return computePoolStats(liveJobs(state), state.runnerPoolCapacities)
+}
+
+/** Returns the creation time of the queued job that has waited longest, or null if none is queued. */
+export function oldestQueuedAt(state: Pick<RunState, 'runs' | 'jobsByRun'>): string | null {
+  const queuedAt = liveJobs(state)
+    .filter((job) => job.status === 'Queued')
+    .map((job) => job.createdAt)
+  // Timestamps are all ISO 8601, so they sort as strings.
+  return queuedAt.sort()[0] ?? null
 }

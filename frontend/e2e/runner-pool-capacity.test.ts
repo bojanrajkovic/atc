@@ -12,7 +12,7 @@ import { bigintReplacer, WS_MOCK_INIT_SCRIPT } from './lib/ws-mock'
  * `runnerPoolCapacities` block. The frontend's `computePoolStats` merge
  * produces a `RunnerPoolStats.total` of `Bounded(n)`, `Unbounded`, or
  * `Undeclared`; `CapacityBar.tsx` appears only on `Bounded`, the
- * unbounded affordance appears only on `Unbounded`, and the color band on
+ * "no limit" text appears only on `Unbounded`, and the color band on
  * the bar reflects utilization (`--success` <70%, `--running` 70–99%,
  * `--failed` >=100%).
  */
@@ -84,7 +84,7 @@ test.describe('Runner pool capacity', () => {
     await expect(fill).toHaveClass(/bg-success/)
 
     // The runner bar shows the count text
-    await expect(page.getByText('3/10')).toBeVisible()
+    await expect(page.getByTestId(/^runner-pool-/).getByText('3/10')).toBeVisible()
   })
 
   test('renders amber color when utilization is between 70% and 99%', async ({ page }) => {
@@ -101,7 +101,7 @@ test.describe('Runner pool capacity', () => {
     await expect(meter).toBeVisible()
     const fill = meter.locator('div > div')
     await expect(fill).toHaveClass(/bg-running/)
-    await expect(page.getByText('8/10')).toBeVisible()
+    await expect(page.getByTestId(/^runner-pool-/).getByText('8/10')).toBeVisible()
   })
 
   test('renders failed color clamped at 100% width when running > capacity', async ({ page }) => {
@@ -122,9 +122,7 @@ test.describe('Runner pool capacity', () => {
     await expect(fill).toHaveAttribute('style', /width: 100%/)
   })
 
-  test('pools without a declaration render no CapacityBar and no unbounded affordance', async ({
-    page,
-  }) => {
+  test('an undeclared pool shows only its count', async ({ page }) => {
     await page.route('**/v1/state', (route) => {
       route.fulfill({
         contentType: 'application/json',
@@ -145,14 +143,13 @@ test.describe('Runner pool capacity', () => {
     await page.goto('/')
 
     // The job's pool ('ubuntu-latest') has no capacity declaration → no meter,
-    // and crucially no unbounded affordance — that distinguishes Undeclared
-    // from Unbounded for screen-reader users (WCAG 1.4.1).
+    // and no "no limit" text, which would mean the operator declared one.
     await expect(page.getByText('self-hosted-pool')).toBeVisible()
     await expect(page.getByRole('meter', { name: /pool capacity/i })).not.toBeVisible()
-    await expect(page.getByLabel(/unbounded/i)).toHaveCount(0)
+    await expect(page.getByText(/no limit/)).toHaveCount(0)
   })
 
-  test('pools declared with capacity null render no CapacityBar and an unbounded affordance', async ({
+  test('a pool declared with capacity null shows "no limit" instead of a CapacityBar', async ({
     page,
   }) => {
     await page.route('**/v1/state', (route) => {
@@ -185,10 +182,6 @@ test.describe('Runner pool capacity', () => {
     // Count text — running only, no `/N` suffix.
     await expect(page.getByText('5', { exact: true })).toBeVisible()
 
-    // The unbounded affordance MUST carry text/icon semantics distinct from
-    // styling alone — verified by an accessible-name lookup so a future
-    // visual swap can't silently regress to an icon-only treatment.
-    const affordance = page.getByLabel(/unbounded/i)
-    await expect(affordance).toBeVisible()
+    await expect(page.getByText('running, no limit')).toBeVisible()
   })
 })

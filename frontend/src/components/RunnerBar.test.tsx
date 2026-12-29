@@ -30,17 +30,16 @@ describe('RunnerBar', () => {
     loadLinuxPool([{ labels: ['linux'], capacity: 4 }])
     render(<RunnerBar />)
     expect(pool().getByRole('meter')).toBeTruthy()
-    expect(pool().getByText('2/4')).toBeTruthy()
+    expect(pool().getByText('2').textContent).toBe('2/4')
     expect(pool().getByText('+1 queued')).toBeTruthy()
-    expect(pool().queryByLabelText('unbounded capacity')).toBeNull()
   })
 
-  it('shows a labeled ∞ for a pool declared without a limit', () => {
+  it('shows "no limit" for a pool declared without a limit', () => {
     loadLinuxPool([{ labels: ['linux'], capacity: null }])
     render(<RunnerBar />)
     expect(pool().queryByRole('meter')).toBeNull()
     expect(pool().getByText('2')).toBeTruthy()
-    expect(pool().getByLabelText('unbounded capacity').textContent).toBe('∞')
+    expect(pool().getByText('running, no limit')).toBeTruthy()
   })
 
   it('shows only the count for an undeclared pool', () => {
@@ -48,7 +47,26 @@ describe('RunnerBar', () => {
     render(<RunnerBar />)
     expect(pool().queryByRole('meter')).toBeNull()
     expect(pool().getByText('2')).toBeTruthy()
-    expect(pool().queryByLabelText('unbounded capacity')).toBeNull()
+    expect(pool().getByText('running')).toBeTruthy()
+  })
+
+  it('counts the waiting jobs in every pool and shows the longest wait', () => {
+    const waiting = (id: bigint, label: string, createdAt: string) =>
+      createMockJob({ id, status: 'Queued', labels: [label], createdAt })
+    runStore
+      .getState()
+      .loadSnapshot(
+        [],
+        [
+          waiting(1n, 'linux', '2026-04-17T10:01:00Z'),
+          waiting(2n, 'windows', '2026-04-17T10:00:00Z'),
+        ],
+      )
+    uiStore.setState({ nowMs: Date.parse('2026-04-17T10:02:05Z') })
+    render(<RunnerBar />)
+    const card = screen.getByRole('group', { name: 'Waiting for a runner' })
+    expect(within(card).getByText('2')).toBeTruthy()
+    expect(within(card).getByText('longest 2:05')).toBeTruthy()
   })
 
   it("hides the queued badge when the pool's queue is empty", () => {

@@ -6,6 +6,7 @@ import { ConfigReloadErrorBanner } from '@/components/ConfigReloadErrorBanner'
 import { KanbanBoard } from '@/components/KanbanBoard'
 import { LoginScreen } from '@/components/LoginScreen'
 import { RunDetailPanel } from '@/components/RunDetailPanel'
+import { RunnerBar } from '@/components/RunnerBar'
 import { TopBar } from '@/components/TopBar'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { VersionMismatchBanner } from '@/components/VersionMismatchBanner'
@@ -31,9 +32,10 @@ export function App() {
           <>
             <div className="flex h-dvh flex-col overflow-hidden">
               <TopBar />
+              <RunnerBar />
               <ConfigReloadErrorBanner />
               <VersionMismatchBanner />
-              <main className="flex-1 overflow-auto">
+              <main className="min-h-0 flex-1">
                 <KanbanBoard />
               </main>
             </div>

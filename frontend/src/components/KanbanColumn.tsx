@@ -14,12 +14,9 @@ export function KanbanColumn({ title, headingId, runs, tabStopRunId }: KanbanCol
   return (
     <section
       aria-labelledby={headingId}
-      className="flex min-h-0 min-w-0 flex-col rounded-xl sm:bg-muted/40"
+      className="flex min-h-0 min-w-0 snap-start flex-col rounded-xl bg-muted/40"
     >
-      <div
-        data-column-header
-        className="sticky top-0 z-10 flex items-center justify-between bg-background px-3 py-2 sm:bg-transparent"
-      >
+      <div data-column-header className="flex items-center justify-between px-3 py-2">
         <h2 id={headingId} className="text-sm font-medium">
           {title}
         </h2>
@@ -30,7 +27,7 @@ export function KanbanColumn({ title, headingId, runs, tabStopRunId }: KanbanCol
       {/* layoutScroll makes Motion add the scroll offset when it measures cards. */}
       <motion.ul
         layoutScroll
-        className="thin-scrollbar flex flex-col gap-2 p-1 sm:min-h-0 sm:overflow-y-auto sm:px-2 sm:pb-2"
+        className="thin-scrollbar flex min-h-0 flex-col gap-2 overflow-y-auto p-1 px-2 pb-2"
       >
         {runs.map((run) => (
           // A shared layoutId makes a card slide to its new column when its run's status changes.
