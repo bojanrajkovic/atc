@@ -20,15 +20,6 @@ use crate::event::{JobEvent, JobEventEnvelope, RunEvent, RunEventEnvelope};
 use crate::job::{InvalidJobTransition, Job, JobStatus};
 use crate::run::{InvalidRunTransition, RunStatus, WorkflowRun};
 
-/// Return the last-observed-activity instant for a job.
-///
-/// `workflow_job` webhooks only fire on the four status transitions, so
-/// `GREATEST(created_at, started_at)` already captures the most recent
-/// activity without a dedicated `updated_at` column/migration.
-fn job_last_activity(job: &Job) -> chrono::DateTime<chrono::Utc> {
-    job.started_at.unwrap_or(job.created_at).max(job.created_at)
-}
-
 /// Errors that can occur during state machine operations.
 #[derive(Debug)]
 pub enum StateMachineError {
@@ -249,10 +240,10 @@ pub fn is_evictable(
 
 /// Return whether a job is eligible for the staleness sweep.
 ///
-/// A job is stale when it is not yet `Completed` and its last-observed
-/// activity (`GREATEST(created_at, started_at)` — see [`job_last_activity`])
-/// is older than `threshold`. The sweep force-completes stale jobs with
-/// conclusion `Stale`; see `atc-store-pg`'s staleness sweep and ADR-0013.
+/// A job is stale when it is not yet `Completed` and the store accepted its
+/// last event longer than `threshold` ago. The stores record `last_activity`
+/// themselves, because GitHub's job payload doesn't include it. The sweep
+/// force-completes stale jobs with conclusion `Stale`; see ADR-0013.
 ///
 /// Excludes `Waiting`: `JobStatus::transition_to` has no `Waiting ->
 /// Completed` arm (only `Queued`/`InProgress` can reach `Completed`), so a
@@ -262,13 +253,14 @@ pub fn is_evictable(
 /// visible indefinitely instead. See ADR-0013.
 #[must_use]
 pub fn is_stale_job(
-    job: &Job,
+    status: JobStatus,
+    last_activity: chrono::DateTime<chrono::Utc>,
     now: chrono::DateTime<chrono::Utc>,
     threshold: std::time::Duration,
 ) -> bool {
     let threshold_delta = chrono::TimeDelta::from_std(threshold).unwrap_or(chrono::TimeDelta::MAX);
-    matches!(job.status, JobStatus::Queued | JobStatus::InProgress)
-        && now.signed_duration_since(job_last_activity(job)) > threshold_delta
+    matches!(status, JobStatus::Queued | JobStatus::InProgress)
+        && now.signed_duration_since(last_activity) > threshold_delta
 }
 
 /// Return whether a run is eligible for the staleness sweep.

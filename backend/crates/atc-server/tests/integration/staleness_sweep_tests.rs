@@ -29,13 +29,8 @@ fn notify_attrs(kind: &'static str) -> Vec<KeyValue> {
     vec![KeyValue::new("kind", kind)]
 }
 
-fn job_envelope(
-    job_id: i64,
-    run_id: i64,
-    created_at: chrono::DateTime<chrono::Utc>,
-) -> JobEventEnvelope {
+fn job_envelope(job_id: i64, run_id: i64) -> JobEventEnvelope {
     JobEventEnvelope {
-        created_at,
         started_at: None,
         completed_at: None,
         ..common::make_job_envelope(
@@ -78,22 +73,17 @@ async fn stale_job_is_force_completed_and_broadcast() {
 
     let run_id = 9_500_001;
     let job_id = 9_500_002;
+    // The run's `updated_at` equals the sweep time, so only the job is stale.
     store
-        .apply_run_event(run_envelope(run_id, now))
+        .apply_run_event(run_envelope(run_id, now + chrono::Duration::hours(72)))
         .await
         .expect("seed run");
     store
-        .apply_job_event(job_envelope(
-            job_id,
-            run_id,
-            now - chrono::Duration::hours(72),
-        ))
+        .apply_job_event(job_envelope(job_id, run_id))
         .await
         .expect("seed stale job");
 
-    // No clock advance needed: the job's `created_at` is already 72h before
-    // `now`, past the 48h threshold. The run's `updated_at = now` is fresh
-    // at the moment the sweep runs, so it stays out of the run pass.
+    clock.advance(chrono::Duration::hours(72));
     let mut rx = store.subscribe();
     let (jobs_swept, runs_swept) = store
         .staleness_sweep_once()
@@ -187,11 +177,7 @@ async fn stale_job_sweep_increments_notify_emitted_metric() {
         .await
         .expect("seed run");
     store
-        .apply_job_event(job_envelope(
-            job_id,
-            run_id,
-            now - chrono::Duration::hours(72),
-        ))
+        .apply_job_event(job_envelope(job_id, run_id))
         .await
         .expect("seed stale job");
 
@@ -199,6 +185,8 @@ async fn stale_job_sweep_increments_notify_emitted_metric() {
     // via the normal apply_*_event path (same as a real webhook) — reset
     // here so the snapshot below isolates the sweep's own contribution.
     common::reset_metrics();
+
+    clock.advance(chrono::Duration::hours(72));
 
     let (jobs_swept, _) = store
         .staleness_sweep_once()
@@ -326,19 +314,16 @@ async fn run_with_live_job_is_shielded() {
         .apply_run_event(run_envelope(run_id, now - chrono::Duration::hours(72)))
         .await
         .expect("seed run");
-    // Job's own activity stays within the threshold even after the clock
-    // advances below (25h old at sweep time vs. the 48h threshold) — it
-    // should not itself be swept, and it shields the run.
+    // The store accepts the job's event 25h before the sweep, within the 48h
+    // threshold. The sweep skips the job, and skips the run because the run
+    // still has an unfinished job.
+    clock.advance(chrono::Duration::hours(24));
     store
-        .apply_job_event(job_envelope(
-            job_id,
-            run_id,
-            now + chrono::Duration::hours(24),
-        ))
+        .apply_job_event(job_envelope(job_id, run_id))
         .await
         .expect("seed live job");
 
-    clock.advance(chrono::Duration::hours(49));
+    clock.advance(chrono::Duration::hours(25));
     let (jobs_swept, runs_swept) = store
         .staleness_sweep_once()
         .await
@@ -469,11 +454,7 @@ async fn already_completed_job_is_not_reswept() {
         .await
         .expect("seed run");
     store
-        .apply_job_event(job_envelope(
-            job_id,
-            run_id,
-            now - chrono::Duration::hours(72),
-        ))
+        .apply_job_event(job_envelope(job_id, run_id))
         .await
         .expect("seed job");
     // A real completion webhook lands before the sweep runs.
@@ -547,16 +528,13 @@ async fn job_with_fresh_progress_after_seeding_is_not_reswept() {
         .await
         .expect("seed run");
     store
-        .apply_job_event(job_envelope(
-            job_id,
-            run_id,
-            now - chrono::Duration::hours(72),
-        ))
+        .apply_job_event(job_envelope(job_id, run_id))
         .await
         .expect("seed stale job");
 
-    // A real progress webhook lands: the job legitimately starts right now.
-    // Still non-terminal, but its activity is fresh.
+    // A real progress webhook arrives 72h later. Its `started_at` is 72h old,
+    // so only the arrival time shows that the job is active.
+    clock.advance(chrono::Duration::hours(72));
     store
         .apply_job_event(JobEventEnvelope {
             run_attempt: 1,
@@ -683,11 +661,7 @@ async fn real_completion_after_sweep_overwrites_stale_conclusion() {
         .await
         .expect("seed run");
     store
-        .apply_job_event(job_envelope(
-            job_id,
-            run_id,
-            now - chrono::Duration::hours(72),
-        ))
+        .apply_job_event(job_envelope(job_id, run_id))
         .await
         .expect("seed stale job");
 
@@ -764,11 +738,7 @@ async fn concurrent_sweeps_never_double_count_the_same_job() {
         .await
         .expect("seed run");
     store
-        .apply_job_event(job_envelope(
-            job_id,
-            run_id,
-            now - chrono::Duration::hours(72),
-        ))
+        .apply_job_event(job_envelope(job_id, run_id))
         .await
         .expect("seed stale job");
 

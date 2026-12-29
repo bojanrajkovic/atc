@@ -14,10 +14,12 @@ use std::time::Duration;
 use atc_core::{
     Clock, JobConclusion, JobId, PersistError, RepoId, RunConclusion, RunId, RunnerInfo, Step,
     event::{JobEvent, JobEventEnvelope, RunEvent, RunEventEnvelope},
+    state_machine::is_stale_job,
 };
 
 use crate::TracedPool;
 use crate::metrics::PgMetrics;
+use crate::reads::parse_job_status;
 
 use super::STALENESS_SWEEP_BATCH_CAP;
 use super::writes::{
@@ -44,10 +46,9 @@ pub(crate) async fn staleness_sweep_tick(
     metrics: &PgMetrics,
 ) -> Result<(u64, u64), PersistError> {
     let now = clock.now();
-    let cutoff = now
-        - chrono::Duration::from_std(threshold).expect("staleness threshold fits chrono::Duration");
+    let cutoff = now - chrono_threshold(threshold);
 
-    let jobs_swept = sweep_stale_jobs(now, cutoff, pool, metrics).await?;
+    let jobs_swept = sweep_stale_jobs(now, threshold, pool, metrics).await?;
     let runs_swept = sweep_stale_runs(now, cutoff, pool, metrics).await?;
 
     let span = tracing::Span::current();
@@ -60,21 +61,22 @@ pub(crate) async fn staleness_sweep_tick(
     Ok((jobs_swept, runs_swept))
 }
 
+fn chrono_threshold(threshold: Duration) -> chrono::Duration {
+    chrono::Duration::from_std(threshold).expect("staleness threshold fits chrono::Duration")
+}
+
 // ---------------------------------------------------------------------------
 // Jobs pass
 // ---------------------------------------------------------------------------
 
 async fn sweep_stale_jobs(
     now: chrono::DateTime<chrono::Utc>,
-    cutoff: chrono::DateTime<chrono::Utc>,
+    threshold: Duration,
     pool: &TracedPool,
     metrics: &PgMetrics,
 ) -> Result<u64, PersistError> {
-    // `workflow_job` webhooks only fire on status transitions, so
-    // GREATEST(created_at, started_at) already captures last-observed
-    // activity for a non-terminal job — no `jobs.updated_at` migration
-    // needed. See ADR-0013.
-    //
+    let cutoff = now - chrono_threshold(threshold);
+
     // Excludes `Waiting`: mirrors `is_stale_job` (atc-core) — `Waiting ->
     // Completed` is not a valid FSM transition, so a `Waiting` job can never
     // be force-completed; selecting one here would only waste a row lock on
@@ -83,7 +85,7 @@ async fn sweep_stale_jobs(
         r#"
         SELECT id FROM jobs
          WHERE status = ANY(ARRAY['Queued', 'InProgress'])
-           AND GREATEST(created_at, COALESCE(started_at, created_at)) < $1
+           AND updated_at < $1
          ORDER BY id
          LIMIT $2
         "#,
@@ -99,7 +101,7 @@ async fn sweep_stale_jobs(
         // A per-row failure (e.g. a race this function doesn't anticipate)
         // must not abort the rest of the batch or the runs pass after it —
         // log and continue, mirroring `atc-store-mem`'s per-row resilience.
-        match sweep_one_job(now, cutoff, job_id, pool, metrics).await {
+        match sweep_one_job(now, threshold, job_id, pool, metrics).await {
             Ok(true) => swept += 1,
             Ok(false) => {}
             Err(e) => {
@@ -119,22 +121,12 @@ async fn sweep_stale_jobs(
 /// `FOR UPDATE OF j SKIP LOCKED` locks only the `jobs` row (not the joined
 /// `runs` row); if another replica already holds the lock, this returns
 /// `Ok(false)` without waiting — the other replica's transaction is the one
-/// that resolves the row. Two conditions are re-checked after acquiring the
-/// lock, both against data freshly read under it:
-///
-/// - **Status.** Closes the race against a real *completion* webhook:
-///   whichever transaction commits first wins, and the loser observes
-///   `Completed` and skips.
-/// - **Age (`GREATEST(created_at, started_at) < cutoff`).** Closes the race
-///   against a real *progress* webhook that doesn't complete the job but
-///   does move its activity forward — e.g. `Queued -> InProgress` bumping
-///   `started_at`. Without this recheck, a job that started moments ago
-///   would still be force-completed as `Stale`, because "not yet
-///   `Completed`" alone doesn't mean "still past the threshold": the row we
-///   just locked can be fresher than the snapshot that made it a candidate.
+/// that resolves the row. After it locks the row, this function checks the job
+/// with [`is_stale_job`], because a webhook can update the job between the
+/// candidate query and the lock.
 async fn sweep_one_job(
     now: chrono::DateTime<chrono::Utc>,
-    cutoff: chrono::DateTime<chrono::Utc>,
+    threshold: Duration,
     job_id: i64,
     pool: &TracedPool,
     metrics: &PgMetrics,
@@ -155,6 +147,7 @@ async fn sweep_one_job(
                j.created_at      AS "created_at!",
                j.started_at      AS "started_at?",
                j.run_attempt     AS "run_attempt!",
+               j.updated_at      AS "updated_at!",
                r.org             AS "org!",
                r.repo            AS "repo!",
                r.repo_id         AS "repo_id?"
@@ -176,20 +169,14 @@ async fn sweep_one_job(
         return Ok(false);
     };
 
-    if row.status == "Completed" {
-        // A real webhook won the race between candidate-select and this
-        // lock. Nothing to do — the transaction has no writes, so COMMIT
-        // and ROLLBACK are equivalent; COMMIT avoids an extra round trip.
-        tx.commit().await.map_err(backend)?;
-        return Ok(false);
-    }
-
-    let last_activity = row.started_at.unwrap_or(row.created_at).max(row.created_at);
-    if last_activity >= cutoff {
-        // A real progress webhook (e.g. Queued -> InProgress) landed between
-        // candidate-select and this lock, bumping started_at. The job is no
-        // longer stale — the candidate-select snapshot is out of date, and
-        // "not yet Completed" alone doesn't mean "still past the threshold".
+    if !is_stale_job(
+        parse_job_status(&row.status)?,
+        row.updated_at,
+        now,
+        threshold,
+    ) {
+        // The transaction has no writes, so COMMIT and ROLLBACK are
+        // equivalent; COMMIT avoids an extra round trip.
         tx.commit().await.map_err(backend)?;
         return Ok(false);
     }
@@ -227,7 +214,7 @@ async fn sweep_one_job(
         },
     };
 
-    upsert_job_in_txn(&mut tx, &env).await?;
+    upsert_job_in_txn(&mut tx, &env, now).await?;
     let seq = insert_outbox_job_in_txn(&mut tx, &env).await?;
     notify_outbox_seq_in_txn(&mut tx, "job", seq).await?;
     tx.commit().await.map_err(backend)?;

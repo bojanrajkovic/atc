@@ -10,6 +10,8 @@ ATC learns about changes only from webhooks. If the final webhook for a job is l
 
 ATC regularly finds runs and jobs with no activity for `ATC_STALENESS_THRESHOLD` and completes them with the conclusion `Stale`. The change goes through the normal write path, so clients receive it as an ordinary event.
 
+**The sweep measures a job's age from when ATC last accepted an event for that job.** Postgres stores that time in `jobs.updated_at`, and the in-memory store keeps it in a separate map. ATC doesn't send the time to clients.
+
 **A mistake corrects itself.** If the real completion arrives later, its conclusion replaces `Stale`. The completion time stays at the time of the sweep.
 
 **A sweep must not overwrite a real result.** Completing a completed job is allowed, so a sweep that read old data could replace `Success` with `Stale`. The sweep locks the row and checks both status and age again before it writes. The in-memory store does the check and the write under one lock.
@@ -26,7 +28,7 @@ The sweep runs in the stores' existing cleanup tasks. Every replica runs it, and
 
 - **Asking GitHub for the real status** needs credentials and rate-limit handling. The gain is small, because mistakes correct themselves.
 - **An admin endpoint** needs a person to act on each stuck job.
-- **A `jobs.updated_at` column** isn't needed. Job webhooks arrive only when the status changes, so the existing timestamps show the last activity.
+- **GitHub's own job timestamps** don't change when someone approves a job after a long wait and GitHub queues it again. The sweep could complete that job before it started.
 
 ## Consequences
 

@@ -357,38 +357,30 @@ fn not_evictable_completed_job_without_completed_at() {
 
 // ===== is_stale_job =====
 
-/// A non-terminal job whose last activity predates the threshold is stale.
+/// An unfinished job is stale when its last activity is older than the threshold.
 #[test]
 fn stale_job_past_threshold() {
     let now = fixed_test_timestamp();
-    let job = Job {
-        status: JobStatus::InProgress,
-        created_at: now - chrono::Duration::hours(72),
-        started_at: Some(now - chrono::Duration::hours(50)),
-        ..make_job()
-    };
+    let last_activity = now - chrono::Duration::hours(50);
     let threshold = Duration::from_hours(48);
 
-    assert!(
-        is_stale_job(&job, now, threshold),
-        "non-terminal job past the threshold should be stale"
-    );
+    for status in [JobStatus::Queued, JobStatus::InProgress] {
+        assert!(
+            is_stale_job(status, last_activity, now, threshold),
+            "{status:?} job past the threshold should be stale"
+        );
+    }
 }
 
-/// A non-terminal job whose last activity is within the threshold is not stale.
+/// An unfinished job whose last activity is within the threshold is not stale.
 #[test]
 fn not_stale_job_within_threshold() {
     let now = fixed_test_timestamp();
-    let job = Job {
-        status: JobStatus::InProgress,
-        created_at: now - chrono::Duration::hours(72),
-        started_at: Some(now - chrono::Duration::hours(1)),
-        ..make_job()
-    };
+    let last_activity = now - chrono::Duration::hours(1);
     let threshold = Duration::from_hours(48);
 
     assert!(
-        !is_stale_job(&job, now, threshold),
+        !is_stale_job(JobStatus::InProgress, last_activity, now, threshold),
         "job with recent activity should not be stale"
     );
 }
@@ -397,48 +389,25 @@ fn not_stale_job_within_threshold() {
 #[test]
 fn not_stale_completed_job() {
     let now = fixed_test_timestamp();
-    let job = build_completed_job(Some(now - chrono::Duration::hours(100)));
+    let last_activity = now - chrono::Duration::hours(100);
     let threshold = Duration::from_hours(48);
 
     assert!(
-        !is_stale_job(&job, now, threshold),
+        !is_stale_job(JobStatus::Completed, last_activity, now, threshold),
         "completed job should never be stale"
     );
 }
 
-/// `started_at` absent falls back to `created_at` for the activity signal.
-#[test]
-fn stale_job_uses_created_at_when_started_at_absent() {
-    let now = fixed_test_timestamp();
-    let job = Job {
-        status: JobStatus::Queued,
-        created_at: now - chrono::Duration::hours(72),
-        started_at: None,
-        ..make_job()
-    };
-    let threshold = Duration::from_hours(48);
-
-    assert!(
-        is_stale_job(&job, now, threshold),
-        "queued job with no started_at should use created_at as the activity signal"
-    );
-}
-
-/// A `Waiting` job is never stale, however old — `JobStatus::transition_to`
+/// A `Waiting` job is never stale, however old: `JobStatus::transition_to`
 /// has no `Waiting -> Completed` arm, so it can never be force-completed.
 #[test]
 fn not_stale_waiting_job_regardless_of_age() {
     let now = fixed_test_timestamp();
-    let job = Job {
-        status: JobStatus::Waiting,
-        created_at: now - chrono::Duration::hours(100),
-        started_at: None,
-        ..make_job()
-    };
+    let last_activity = now - chrono::Duration::hours(100);
     let threshold = Duration::from_hours(48);
 
     assert!(
-        !is_stale_job(&job, now, threshold),
+        !is_stale_job(JobStatus::Waiting, last_activity, now, threshold),
         "a Waiting job can never transition to Completed and must never be a sweep candidate"
     );
 }

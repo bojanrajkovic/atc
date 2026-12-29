@@ -78,6 +78,16 @@ impl InMemoryStore {
             );
         }
 
+        // `jobs` and `job_last_activity` have the same keys
+        assert!(
+            state.jobs.len() == state.job_last_activity.len()
+                && state
+                    .jobs
+                    .keys()
+                    .all(|id| state.job_last_activity.contains_key(id)),
+            "job_last_activity and jobs have different keys"
+        );
+
         // Every job in jobs_by_run exists in jobs map
         for (run_id, job_ids) in &state.jobs_by_run {
             for job_id in job_ids {

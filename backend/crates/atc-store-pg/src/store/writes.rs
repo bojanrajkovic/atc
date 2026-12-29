@@ -233,7 +233,7 @@ impl PersistentStore for PgStore {
             self.metrics.write_failure_transient();
             PersistError::Backend(Box::new(e))
         })?;
-        match upsert_job_in_txn(&mut tx, &env).await {
+        match upsert_job_in_txn(&mut tx, &env, self.clock.now()).await {
             Ok(()) => {}
             Err(PersistError::InvalidTransition) => {
                 self.metrics.write_failure_parity();
@@ -385,11 +385,14 @@ pub(crate) async fn upsert_run_in_txn(
 /// [`PgStore::apply_job_event`] but against an existing transaction. The FK
 /// stub-row and the job row are written in the same transaction, so PostgreSQL
 /// same-transaction visibility satisfies the FK check.
+///
+/// Writes `now` to `jobs.updated_at`, which the staleness sweep reads.
 #[allow(dead_code)]
 #[tracing::instrument(name = "persist.upsert.job", skip_all, fields(run_id = env.run_id.0, job_id = env.job_id.0))]
 pub(crate) async fn upsert_job_in_txn(
     tx: &mut sqlx_tracing::Transaction<'_, sqlx::Postgres>,
     env: &JobEventEnvelope,
+    now: DateTime<Utc>,
 ) -> Result<(), PersistError> {
     let target = derive_job_target(&env.action);
     let preds = JobStatus::predecessors_of(target);
@@ -452,11 +455,11 @@ pub(crate) async fn upsert_job_in_txn(
         INSERT INTO jobs (
             id, run_id, name, status, conclusion, labels, steps,
             runner_id, runner_name, runner_group_name,
-            started_at, completed_at, created_at, run_attempt
+            started_at, completed_at, created_at, run_attempt, updated_at
         ) VALUES (
             $1, $2, $3, $4, $5, $6, $7,
             $8, $9, $10,
-            $11, $12, $13, $14
+            $11, $12, $13, $14, $15
         )
         ON CONFLICT (id) DO UPDATE SET
             name              = jobs.name,
@@ -471,8 +474,9 @@ pub(crate) async fn upsert_job_in_txn(
             started_at        = COALESCE(EXCLUDED.started_at,        jobs.started_at),
             completed_at      = COALESCE(EXCLUDED.completed_at,      jobs.completed_at),
             created_at        = jobs.created_at,
-            run_attempt       = EXCLUDED.run_attempt
-        WHERE jobs.status = ANY($15::text[])
+            run_attempt       = EXCLUDED.run_attempt,
+            updated_at        = EXCLUDED.updated_at
+        WHERE jobs.status = ANY($16::text[])
         "#,
         job_id,
         run_id,
@@ -488,6 +492,7 @@ pub(crate) async fn upsert_job_in_txn(
         env.completed_at,
         env.created_at,
         env.run_attempt,
+        now,
         &preds_strs as &[&str],
     )
     .execute(&mut tx.executor())
