@@ -23,7 +23,7 @@ Read the `CLAUDE.md` in the directory you're changing. It lists mistakes that th
 
 ## Working here
 
-- `just --list` shows every command. `just lint`, `just check`, and `just test` cover the backend and frontend, and the first two also cover the chart. For the menu bar app, run `make test` in `menubar/`. CI doesn't build it.
+- `just --list` shows every command. `just lint`, `just check`, and `just test` cover the backend and frontend, and the first two also cover the chart. For the menu bar app, run `make test` in `menubar/` on a Mac.
 - Run `just setup` in a new clone or worktree. Then run `pnpm build` in `frontend/`, because the backend embeds `frontend/dist` and won't compile without it.
 - Run backend tests with `cargo nextest run -p <crate> <filter>`. They need Docker. Playwright tests run only under `just test-e2e` and in CI, not in the pre-push hook.
 - After changing an exported Rust type, run `just types`. Never edit `frontend/src/lib/types/generated/`.

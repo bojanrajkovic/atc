@@ -89,4 +89,4 @@ When a review finds a bug, look for the same mistake elsewhere and fix those pla
 
 ## Releases
 
-release-please keeps a release PR open. Merging it tags the version. The tag starts a workflow that builds and publishes the binaries, container image, and Helm chart. See [`docs/architecture/release-pipeline.md`](docs/architecture/release-pipeline.md).
+release-please keeps a release PR open. Merging it tags the version. The tag starts a workflow that builds and publishes the binaries, menu bar app, container image, and Helm chart. See [`docs/architecture/release-pipeline.md`](docs/architecture/release-pipeline.md).

@@ -2,6 +2,10 @@
 
 ATC Menubar is a macOS app that shows the number of running and queued jobs in the menu bar. Its popover lists recent jobs, and clicking one opens it on GitHub. The code is a Swift package in `menubar/`, with no Xcode project.
 
+## Install
+
+Download `ATCMenubar-<version>-macos-arm64.zip` from the [latest release](https://github.com/bojanrajkovic/atc/releases/latest), unzip it, and move the app to `/Applications`. The app is signed and notarized. It needs macOS 26 and a Mac with Apple silicon.
+
 ## Build and run
 
 ```bash
@@ -16,7 +20,7 @@ The app asks for the server's URL on first launch. The gear button changes it la
 
 A copy in `/Applications` adds itself to the login items the first time it runs. It does this only once, so if you remove it from the login items, it stays removed.
 
-`make dist` needs a Developer ID Application certificate for `TEAM_ID` and notary credentials in the keychain profile named by `NOTARY_PROFILE`.
+`make dist` needs a Developer ID Application certificate for `TEAM_ID` and notary credentials in the keychain profile named by `NOTARY_PROFILE`. The release workflow sets `NOTARY_AUTH` to use an App Store Connect API key instead of a keychain profile.
 
 ## Staying up to date
 

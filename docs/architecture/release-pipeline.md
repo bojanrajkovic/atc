@@ -12,13 +12,14 @@ flowchart TD
     B --> C[Build container images]
     C --> MM[Combine into one multi-arch image]
     MM --> O["Publish Helm chart<br/>GHCR and GitHub Pages"]
+    T --> A["Build, sign, and notarize<br/>the menu bar app"]
 ```
 
 [ADR-0011](../architecture-decisions/0011-release-toolchain.md) explains the choice of tools.
 
 ## Versions
 
-The binaries, image, and chart share one version. `feat` raises the minor version, `fix` the patch version, and a breaking change the major version. Other commit types don't cause a release.
+The binaries, menu bar app, image, and chart share one version. `feat` raises the minor version, `fix` the patch version, and a breaking change the major version. Other commit types don't cause a release.
 
 release-please treats the repository as one package. Separate packages would all try to create the same `v<version>` tag, and only the first would succeed.
 
@@ -31,11 +32,12 @@ release-please and the `refresh-lockfile` job both use a GitHub App token. GitHu
 - **Every platform builds on its own architecture.** `aws-lc-sys` fails to link against musl when cross-compiled, and emulation is several times slower.
 - **Container images reuse the Linux binaries.** `Dockerfile.release` only copies one in. The main `Dockerfile` builds from source, for anyone building their own image.
 - **Release builds run without caches.** A pull request could have written to the cache, and the workflow would then sign artifacts built from that content.
+- **The job that signs the menu bar app has its own GitHub environment.** The `macos-signing` environment stores the Developer ID certificate and the notary key, and only `v*` tags can use it. Jobs that run on pushes to `main` use the `release` environment, so they could read the certificate if it were stored there.
 - **The checkout includes full git history.** The binary reads its version from `git describe`.
 
 ## Verifying a download
 
-Binaries, the container image, and the chart on GHCR carry Sigstore attestations, which show which workflow run and commit built them:
+The binaries, the menu bar app, the container image, and the chart on GHCR have Sigstore attestations. An attestation records the workflow run and commit that built the artifact. To verify one, run:
 
 ```bash
 gh attestation verify <file> -R bojanrajkovic/atc
@@ -47,7 +49,7 @@ Attestations name the repository, so renaming or moving it breaks verification o
 
 ## Release candidates
 
-Push a tag with a hyphen, such as `v1.0.0-rc1`, to build a release candidate. The workflow creates its GitHub Release, because release-please doesn't handle these tags. It builds and attests binaries and images as usual.
+Push a tag with a hyphen, such as `v1.0.0-rc1`, to build a release candidate. The workflow creates its GitHub Release, because release-please doesn't handle these tags. It builds and attests the binaries, the menu bar app, and the images as usual.
 
 It doesn't publish the chart. The chart's version comes from `Chart.yaml`, which still holds the last stable version, so publishing would overwrite that release on GHCR.
 

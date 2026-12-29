@@ -23,6 +23,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
       helm: ${{ steps.filter.outputs.helm }}
+      menubar: ${{ steps.filter.outputs.menubar }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,6 +50,9 @@ jobs:
               - '.github/workflows/ci.yml'
               - '.mise.toml'
               - 'justfile'
+            menubar:
+              - 'menubar/**'
+              - '.github/workflows/ci.yml'
 
   backend:
     name: Backend
@@ -441,6 +445,23 @@ jobs:
           docker network rm kind >/dev/null 2>&1 || true
           exit 0
 
+  menubar:
+    name: Menu Bar App
+    needs: changes
+    if: needs.changes.outputs.menubar == 'true' || github.event_name == 'push'
+    runs-on: macos-26
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test and build
+        working-directory: menubar
+        run: make test release
+
   pr-checks:
     name: PR Checks
     if: github.event_name == 'pull_request'
@@ -539,3 +560,25 @@ jobs:
             exit 1
           fi
           echo "All helm checks passed"
+
+  menubar-result:
+    name: Menu Bar Result
+    needs: [changes, menubar]
+    if: always()
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check results
+        env:
+          MENUBAR_CHANGED: ${{ needs.changes.outputs.menubar }}
+          EVENT_NAME: ${{ github.event_name }}
+          MENUBAR_RESULT: ${{ needs.menubar.result }}
+        run: |
+          if [[ "$MENUBAR_CHANGED" != "true" && "$EVENT_NAME" != "push" ]]; then
+            echo "No menu bar app changes, skipping"
+            exit 0
+          fi
+          if [[ "$MENUBAR_RESULT" != "success" ]]; then
+            echo "Menu bar app checks failed: $MENUBAR_RESULT"
+            exit 1
+          fi
+          echo "All menu bar app checks passed"
