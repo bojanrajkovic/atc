@@ -238,7 +238,7 @@ test.describe('Command palette', () => {
     expect(recentRunIds[0]).toBe(1n)
   })
 
-  test('closing the panel focuses the card of the run that the palette opened', async ({
+  test('closing the run dialog focuses the card of the run that the palette opened', async ({
     page,
   }) => {
     await page.waitForTimeout(500)
@@ -267,15 +267,15 @@ test.describe('Command palette', () => {
       window.__stores!.uiStore.setState({ selectedRunId: 1n })
     })
 
-    // Open palette and pick run B. With the panel already open, role=dialog
-    // resolves to two elements (panel + palette) — assert on the palette's
+    // Open palette and pick run B. With the dialog already open, role=dialog
+    // resolves to two elements (run dialog + palette) — assert on the palette's
     // input selector instead, matching the stacking-test convention.
     await page.evaluate(() => window.__stores!.paletteStore.getState().open())
     await expect(page.locator('[data-slot="command-input"]')).toBeVisible()
     await page.getByRole('option', { name: /Run B/ }).click()
 
     expect(await page.evaluate(() => window.__stores!.uiStore.getState().selectedRunId)).toBe(2n)
-    await expect(page.getByRole('button', { name: 'Close detail panel' })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Close run details' })).toBeFocused()
     await pressEscape(page)
     await expect(page.locator('article[data-run-id="2"] .run-card-activate')).toBeFocused()
   })
@@ -320,7 +320,7 @@ test.describe('Command palette', () => {
     await page.evaluate(() => window.__stores!.paletteStore.getState().open())
     await expect(page.getByRole('dialog')).toBeVisible()
 
-    // Record which elements the panel scrolls to.
+    // Record which elements the dialog scrolls to.
     await page.evaluate(() => {
       window.__scrolledIds = []
       const original = Element.prototype.scrollIntoView
@@ -333,7 +333,7 @@ test.describe('Command palette', () => {
     // Click the job item
     await page.getByRole('option', { name: /test-job/ }).click()
 
-    // Give the panel time to open and scroll.
+    // Give the dialog time to open and scroll.
     await page.waitForTimeout(200)
 
     // selectedRunId is set and palette closed.
@@ -347,10 +347,10 @@ test.describe('Command palette', () => {
     )
     expect(paletteOpen).toBe(false)
 
-    // The panel should have opened (run 1 exists in the store).
+    // The dialog should have opened (run 1 exists in the store).
     await expect(page.getByRole('dialog')).toBeVisible()
 
-    // The panel scrolled to the job, so the palette passed on its ID.
+    // The run dialog scrolls to the job only if the palette passed the job's ID.
     const scrolled = await page.evaluate(() => window.__scrolledIds!)
     expect(scrolled).toContain('job-100')
   })
@@ -715,7 +715,7 @@ test.describe('Command palette', () => {
     await expect(clearPoolCommand).toBeVisible()
   })
 
-  test('Close detail panel command absent when selectedRunId null', async ({ page }) => {
+  test('Close run details command absent when selectedRunId null', async ({ page }) => {
     // Seed run 1 in the store so that setting selectedRunId = 1n does not
     // trigger the missing-run fallback (which clears selectedRunId when the id
     // references a run not in the store).
@@ -723,7 +723,7 @@ test.describe('Command palette', () => {
       page,
       makeRunEvent(1, {
         runId: 1,
-        displayTitle: 'Close panel command test run',
+        displayTitle: 'Close dialog command test run',
         createdAt: new Date().toISOString(),
         runStartedAt: null,
         updatedAt: new Date().toISOString(),
@@ -737,21 +737,21 @@ test.describe('Command palette', () => {
       window.__stores!.uiStore.setState({ selectedRunId: null })
       window.__stores!.paletteStore.getState().open()
     })
-    // Wait for the palette dialog specifically (the panel dialog is absent since selectedRunId=null)
+    // Wait for the palette dialog specifically (the run dialog is absent since selectedRunId=null)
     await page.waitForFunction(
       () => window.__stores!.paletteStore.getState().paletteOpen === true,
       {
         timeout: 3_000,
       },
     )
-    // Ensure the palette dialog is visible (not the panel Sheet which is closed)
+    // Ensure the palette dialog is visible (not the run dialog which is closed)
     await expect(page.getByRole('dialog')).toBeVisible()
 
-    // "Close detail panel" command should not exist while selectedRunId is null
-    const closeDetailCommand = page.getByRole('option', { name: /Close detail panel/ })
+    // "Close run details" command should not exist while selectedRunId is null
+    const closeDetailCommand = page.getByRole('option', { name: /Close run details/ })
     await expect(closeDetailCommand).not.toBeVisible()
 
-    // Close the palette, open the panel, and reopen the palette over it.
+    // Close the palette, open the dialog, and reopen the palette over it.
     await pressEscape(page)
     await expect(page.getByRole('dialog')).toBeHidden()
     await page.evaluate(() => {

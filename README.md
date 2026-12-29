@@ -22,13 +22,13 @@ ATC consumes the same webhook stream GitHub already sends to your repositories, 
 
 **Live kanban board** — three columns (Queued / In Progress / Completed), one card per workflow run, FLIP + crossfade animations as cards move between columns. Each card's progress bar has a segment for each job, in the job's status color.
 
-**Per-step visibility** — click a run to open the slide-over detail panel: job blocks with full step timelines, runner assignment, and duration. The panel scrolls to the selected job so deep-link semantics work across reconnects.
+**Job timeline** — click a run to see its jobs on one time axis. The timeline shows how long each job waited to start, how long it ran, and whether it failed. Open a job to see its steps. If you pick a job in the command palette, the run dialog opens that job and scrolls to it.
 
 **Runner pool saturation** — a row of cards above the board groups jobs by runner label set. The cards show how many jobs are waiting for a runner, how long the oldest one has waited, and how busy each pool is. The operator sets each pool's limit in Helm values (`runnerPools[].capacity`). A pool with a limit has a saturation bar, colored by how full the pool is. A pool with `capacity: null` is labeled "no limit", and an undeclared pool shows only its count.
 
 **Hot-reload pool config** — edits to the `runnerPools` ConfigMap propagate live (no pod roll) within ~90 seconds end-to-end. The frontend swaps the capacity bars on the next WS frame.
 
-**Command palette (`Cmd/Ctrl+K`)** — five-section fuzzy search across recent runs, all runs, jobs, pools, and theme commands. Activates from anywhere; stacks correctly over an open detail panel.
+**Command palette (`Cmd/Ctrl+K`)** — five-section fuzzy search across recent runs, all runs, jobs, pools, and theme commands. Opens from anywhere, including on top of the run dialog.
 
 **Keyboard-driven** — 2D arrow / Home / End roving tabindex across the kanban grid; `Cmd/Ctrl+D` toggles dark mode; `Cmd/Ctrl+\` toggles themes. Focus stays on the same card through FLIP transitions.
 

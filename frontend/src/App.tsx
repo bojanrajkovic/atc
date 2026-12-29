@@ -4,7 +4,7 @@ import { AriaLiveRegion } from '@/components/AriaLiveRegion'
 import { CommandPalette } from '@/components/CommandPalette'
 import { KanbanBoard } from '@/components/KanbanBoard'
 import { LoginScreen } from '@/components/LoginScreen'
-import { RunDetailPanel } from '@/components/RunDetailPanel'
+import { RunDialog } from '@/components/RunDialog'
 import { RunnerBar } from '@/components/RunnerBar'
 import { TopBar } from '@/components/TopBar'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -36,7 +36,7 @@ export function App() {
               </main>
             </div>
             <CommandPalette />
-            <RunDetailPanel />
+            <RunDialog />
           </>
         )}
       </TooltipProvider>

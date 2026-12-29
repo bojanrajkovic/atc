@@ -140,7 +140,7 @@ function Results({ query }: { query: string }) {
   const jobsByRun = useStore(runStore, (s) => s.jobsByRun)
   const recentRunIds = useStore(paletteStore, (s) => s.recentRunIds)
   const isFiltered = useStore(uiStore, (s) => s.activePoolFilter !== null)
-  const isPanelOpen = useStore(uiStore, (s) => s.selectedRunId !== null)
+  const isRunOpen = useStore(uiStore, (s) => s.selectedRunId !== null)
   const columns = useColumns()
   const allPools = useRunnerPools()
 
@@ -222,9 +222,9 @@ function Results({ query }: { query: string }) {
             onSelect={closeAfter(() => uiStore.setState({ activePoolFilter: null }))}
           />
         )}
-        {isPanelOpen && (
+        {isRunOpen && (
           <ActionItem
-            label="Close detail panel"
+            label="Close run details"
             keys={['Esc']}
             onSelect={closeAfter(() => uiStore.setState({ selectedRunId: null }))}
           />
@@ -259,11 +259,9 @@ export function CommandPalette() {
       <DialogContent
         showCloseButton={false}
         className="top-1/4 translate-y-0 p-0 sm:max-w-2xl"
-        // When the panel is open, this focuses its first button. Otherwise it returns null, and
+        // When the run dialog is open, this focuses its first button. Otherwise it returns null, and
         // Base UI restores the previous focus.
-        finalFocus={() =>
-          document.querySelector<HTMLElement>('[data-slot="sheet-content"][data-open] button')
-        }
+        finalFocus={() => document.querySelector<HTMLElement>('.run-dialog[data-open] button')}
       >
         <DialogHeader className="sr-only">
           <DialogTitle>Command palette</DialogTitle>

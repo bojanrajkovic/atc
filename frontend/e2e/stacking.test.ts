@@ -9,10 +9,10 @@ import { makeRunEvent, sendWS } from './lib/ws-mock'
 const cmdOrCtrl = process.platform === 'darwin' ? 'Meta' : 'Control'
 
 /**
- * Seed run id=1 via WS and open the detail panel by clicking the RunCard's
+ * Seed run id=1 via WS and open the run dialog by clicking the RunCard's
  * activate button.
  */
-async function seedAndOpenPanelViaClick(page: import('@playwright/test').Page) {
+async function seedAndOpenDialogViaClick(page: import('@playwright/test').Page) {
   await sendWS(
     page,
     makeRunEvent(1, {
@@ -31,13 +31,13 @@ async function seedAndOpenPanelViaClick(page: import('@playwright/test').Page) {
   await page.waitForSelector('[role="dialog"]', { timeout: 5_000 })
 }
 
-test.describe('Sheet + Command stacking', () => {
+test.describe('Run dialog + command palette stacking', () => {
   test.beforeEach(async ({ page }) => {
     await setupMockedPage(page, { stubHover: true })
-    await seedAndOpenPanelViaClick(page)
+    await seedAndOpenDialogViaClick(page)
   })
 
-  test('interactivity — Cmd+K opens palette on top of panel; second Cmd+K closes it', async ({
+  test('interactivity — Cmd+K opens palette on top of the run dialog; second Cmd+K closes it', async ({
     page,
   }) => {
     await page.keyboard.press(`${cmdOrCtrl}+k`)
@@ -53,7 +53,7 @@ test.describe('Sheet + Command stacking', () => {
     // Palette dialog is visible — assert on palette-specific element
     await expect(page.locator('[data-slot="command-input"]')).toBeVisible()
 
-    // The panel and the palette are both open
+    // The run dialog and the palette are both open
     await expect(page.locator('[data-slot$="-content"][role="dialog"][data-open]')).toHaveCount(2)
 
     // Second Cmd+K closes the palette (toggle behavior)
@@ -62,7 +62,7 @@ test.describe('Sheet + Command stacking', () => {
       false,
     )
 
-    // Panel is still open
+    // The run dialog is still open
     expect(
       await page.evaluate(() => window.__stores!.uiStore.getState().selectedRunId),
     ).not.toBeNull()
@@ -75,17 +75,15 @@ test.describe('Sheet + Command stacking', () => {
     await expect(page.locator('[data-slot="command-input"]')).toBeVisible()
 
     const transparent = 'rgba(0, 0, 0, 0)'
-    await expect(page.locator('[data-slot="sheet-overlay"]')).not.toHaveCSS(
-      'background-color',
-      transparent,
-    )
-    await expect(page.locator('[data-slot="dialog-overlay"]')).toHaveCSS(
-      'background-color',
-      transparent,
-    )
+    const portals = page.locator('[data-slot="dialog-portal"]')
+    const overlay = page.locator('[data-slot="dialog-overlay"]')
+    const runDialog = portals.filter({ has: page.locator('.run-dialog') })
+    const palette = portals.filter({ has: page.locator('[data-slot="command-input"]') })
+    await expect(runDialog.locator(overlay)).not.toHaveCSS('background-color', transparent)
+    await expect(palette.locator(overlay)).toHaveCSS('background-color', transparent)
   })
 
-  test('interactivity — Esc unwinds palette first then panel; focus restoration order', async ({
+  test('interactivity — Esc closes the palette first and then the run dialog, and focus returns to the previous element each time', async ({
     page,
   }) => {
     await page.keyboard.press(`${cmdOrCtrl}+k`)
@@ -101,10 +99,10 @@ test.describe('Sheet + Command stacking', () => {
       await page.evaluate(() => window.__stores!.uiStore.getState().selectedRunId),
     ).not.toBeNull()
 
-    // Focus returns to where it was in the panel
-    await expect(page.getByRole('button', { name: 'Close detail panel' })).toBeFocused()
+    // Focus returns to where it was in the run dialog
+    await expect(page.getByRole('button', { name: 'Close run details' })).toBeFocused()
 
-    // Second Esc: closes the panel
+    // Second Esc: closes the run dialog
     await pressEscape(page)
 
     expect(await page.evaluate(() => window.__stores!.uiStore.getState().selectedRunId)).toBeNull()
@@ -113,17 +111,17 @@ test.describe('Sheet + Command stacking', () => {
     await expect(page.locator('.run-card-activate')).toBeFocused()
   })
 
-  test('interactivity — click outside palette closes palette while panel stays open', async ({
+  test('interactivity — click outside palette closes palette while the run dialog stays open', async ({
     page,
   }) => {
     await page.keyboard.press(`${cmdOrCtrl}+k`)
     await expect(page.locator('[data-slot="command-input"]')).toBeVisible()
 
-    // Wait until the panel and the palette are both open.
+    // Wait until the run dialog and the palette are both open.
     await expect(page.locator('[data-slot$="-content"][role="dialog"][data-open]')).toHaveCount(2)
 
     // Give the palette two frames to start listening for outside clicks. Don't retry the
-    // click instead: once the palette closes, a second click would close the panel.
+    // click instead: once the palette closes, a second click would close the run dialog.
     await page.evaluate(
       () =>
         new Promise<void>((resolve) =>
