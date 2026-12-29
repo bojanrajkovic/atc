@@ -464,8 +464,8 @@
     {
       "id": 71,
       "type": "stat",
-      "title": "Parity rejections (1h)",
-      "description": "atc_pg_write_failures_total{kind=\"parity\"} increase over 1h. A sustained nonzero value means PG and the in-memory state machine have diverged. The series appears on the first rejection, and increase() cannot count that first sample.",
+      "title": "Late events (1h)",
+      "description": "Webhook events that arrived after the run or job had moved past them. GitHub doesn't deliver events in order, so a few late events are normal. increase() can't count the first event of a series.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -479,7 +479,8 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "thresholds"
+            "mode": "fixed",
+            "fixedColor": "text"
           },
           "mappings": [],
           "thresholds": {
@@ -488,10 +489,6 @@
               {
                 "color": "green",
                 "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
               }
             ]
           },
@@ -520,8 +517,8 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(increase(atc_pg_write_failures_total{job=\"$job\",k8s_pod_name=~\"$pod\",kind=\"parity\"}[1h])) or vector(0)",
-          "legendFormat": "rejections",
+          "expr": "sum(increase(atc_pg_late_events_total{job=\"$job\",k8s_pod_name=~\"$pod\"}[1h])) or vector(0)",
+          "legendFormat": "late events",
           "range": true,
           "refId": "A"
         }
@@ -1089,7 +1086,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
+        "w": 8,
         "x": 0,
         "y": 35
       },
@@ -1170,15 +1167,15 @@
       "id": 15,
       "type": "timeseries",
       "title": "atc_pg_write_failures_total by kind",
-      "description": "Webhook writes failing inside PgStore::apply_*_event. `kind=parity` = PG UPSERT matched 0 rows (page); `kind=transient` = sqlx error (alert on sustained rate). See docs/operator/metric-interpretation-guide.md.",
+      "description": "Webhook writes that failed with a database error. ATC responds with a 503 and GitHub doesn't retry, so the event is lost until someone redelivers it. See docs/operator/metric-interpretation-guide.md.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
+        "w": 8,
+        "x": 8,
         "y": 35
       },
       "fieldConfig": {
@@ -1253,6 +1250,94 @@
           "editorMode": "code",
           "expr": "sum by (kind) (rate(atc_pg_write_failures_total{job=\"$job\",k8s_pod_name=~\"$pod\"}[$__rate_interval]))",
           "legendFormat": "{{kind}}",
+          "range": true,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Late events by status (1h increase)",
+      "description": "atc_pg_late_events_total by stored status and event status. The two statuses can look like a valid transition when the event is from an earlier run attempt. See docs/operator/metric-interpretation-guide.md.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 35
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (kind, from, to) (increase(atc_pg_late_events_total{job=\"$job\",k8s_pod_name=~\"$pod\"}[1h]))",
+          "legendFormat": "{{kind}}: {{from}} → {{to}}",
           "range": true,
           "refId": "A"
         }

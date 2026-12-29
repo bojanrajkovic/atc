@@ -769,11 +769,11 @@ impl InMemoryStore {
         if let Some(ref r) = existing
             && env.run_attempt < r.run_attempt
         {
-            tracing::warn!(
+            tracing::info!(
                 run_id = env.run_id.0,
                 event_attempt = env.run_attempt,
                 stored_attempt = r.run_attempt,
-                "rejecting stale lower run attempt"
+                "late run event rejected"
             );
             return Err(atc_core::PersistError::InvalidTransition);
         }
@@ -789,7 +789,7 @@ impl InMemoryStore {
             env,
         )
         .map_err(|e| {
-            tracing::warn!(error.message = %e, "state machine rejected run transition");
+            tracing::info!(error.message = %e, "late run event rejected");
             atc_core::PersistError::from(e)
         })?;
 
@@ -818,7 +818,7 @@ impl InMemoryStore {
         let existing = state.jobs.get(&job_id).cloned();
 
         let job = atc_core::state_machine::apply_job_event(existing, env).map_err(|e| {
-            tracing::warn!(error.message = %e, "state machine rejected job transition");
+            tracing::info!(error.message = %e, "late job event rejected");
             atc_core::PersistError::from(e)
         })?;
 

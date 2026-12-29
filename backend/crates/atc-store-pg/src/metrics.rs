@@ -46,7 +46,7 @@ pub const METER_SCOPE: &str = "atc";
 /// For attribute-bearing metrics (`atc_pg_write_failures_total{kind=…}`,
 /// `atc_pg_notify_emitted_total{kind=…}`), the struct stores both the single
 /// `Counter<u64>` instrument and a pre-built `[KeyValue; 1]` attribute slice
-/// for each `kind`. Emit sites read `counter.add(1, &attrs_parity)` so the
+/// for each `kind`. Emit sites read `counter.add(1, &attrs_transient)` so the
 /// `KeyValue` itself is never reallocated on a webhook path.
 ///
 /// `atc_pg_broadcast_watermark` and `atc_pg_min_pending_seq` are
@@ -65,14 +65,18 @@ pub const METER_SCOPE: &str = "atc";
 /// `BoundCounter<u64>` handles via `Counter::bind(&[…])`. The hot-path shape
 /// stays identical from the caller's perspective.
 pub struct PgMetrics {
-    /// `atc_pg_write_failures_total` — PG-side write failures, emitted with a
-    /// `kind` attribute. `kind="parity"` fires when the PG UPSERT matches 0
-    /// rows (the WHERE predicate rejected the transition under PG's view of
-    /// state); `kind="transient"` fires on sqlx errors at `pool.begin()`,
-    /// mid-transaction, or `tx.commit()`. Page-worthy in production.
+    /// `atc_pg_write_failures_total` — webhook writes that failed with a sqlx
+    /// error at `pool.begin()`, mid-transaction, or `tx.commit()`. `kind` is
+    /// always `transient`. Alerts filter on this label, so don't remove it.
     write_failures: Counter<u64>,
-    pub(crate) attrs_parity: [KeyValue; 1],
     pub(crate) attrs_transient: [KeyValue; 1],
+
+    /// `atc_pg_late_events_total` — events that arrived after the run or job
+    /// had moved past them. Attributes: `kind` (`run` or `job`), `from` (the
+    /// stored status), and `to` (the event's status). `late_event` builds the
+    /// attributes on each call, because late events are too rare to need
+    /// prebuilt ones.
+    late_events: Counter<u64>,
 
     /// `atc_pg_notify_emitted_total` — emitted from `PgStore::apply_*_event`
     /// after commit, attributed by event kind (`run` or `job`).
@@ -187,7 +191,13 @@ impl PgMetrics {
     ) -> Arc<Self> {
         let write_failures = meter
             .u64_counter("atc_pg_write_failures_total")
-            .with_description("PG write failures by kind (parity or transient)")
+            .with_description("Webhook writes that failed with a database error")
+            .build();
+        let late_events = meter
+            .u64_counter("atc_pg_late_events_total")
+            .with_description(
+                "Webhook events rejected because the run or job had already moved past them",
+            )
             .build();
         let notify_emitted = meter
             .u64_counter("atc_pg_notify_emitted_total")
@@ -360,8 +370,8 @@ impl PgMetrics {
 
         Arc::new(Self {
             write_failures,
-            attrs_parity: [KeyValue::new("kind", "parity")],
             attrs_transient: [KeyValue::new("kind", "transient")],
+            late_events,
             notify_emitted,
             attrs_run: [KeyValue::new("kind", "run")],
             attrs_job: [KeyValue::new("kind", "job")],
@@ -381,14 +391,30 @@ impl PgMetrics {
         })
     }
 
-    /// Increment `atc_pg_write_failures_total{kind="parity"}`.
-    pub fn write_failure_parity(&self) {
-        self.write_failures.add(1, &self.attrs_parity);
-    }
-
     /// Increment `atc_pg_write_failures_total{kind="transient"}`.
     pub fn write_failure_transient(&self) {
         self.write_failures.add(1, &self.attrs_transient);
+    }
+
+    /// Increment `atc_pg_late_events_total{kind="run"}`.
+    pub fn late_run_event(&self, from: String, to: &'static str) {
+        self.late_event("run", from, to);
+    }
+
+    /// Increment `atc_pg_late_events_total{kind="job"}`.
+    pub fn late_job_event(&self, from: String, to: &'static str) {
+        self.late_event("job", from, to);
+    }
+
+    fn late_event(&self, kind: &'static str, from: String, to: &'static str) {
+        self.late_events.add(
+            1,
+            &[
+                KeyValue::new("kind", kind),
+                KeyValue::new("from", from),
+                KeyValue::new("to", to),
+            ],
+        );
     }
 
     /// Increment `atc_pg_notify_emitted_total{kind="run"}`.

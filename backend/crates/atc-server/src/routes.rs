@@ -311,11 +311,12 @@ pub fn api_routes(auth_enabled: bool) -> Router<Arc<AppState>> {
 /// `InMemoryStore`) for storage and returns a unified response:
 ///
 /// - **Success**: `{"status":"accepted","seq":<u64>}` — event applied, seq allocated.
-/// - **Invalid transition**: `{"status":"rejected"}` — backward/parity rejection.
+/// - **Invalid transition**: `{"status":"rejected"}` — the event arrived late.
 /// - **Backend error**: 503 + `{"status":"error"}` — transient storage failure.
 ///
-/// Metric counters (`atc_pg_write_failures_total`, `atc_pg_notify_emitted_total`)
-/// are emitted by the `PersistentStore` impl (not here).
+/// The `PersistentStore` impl, not this handler, increments the metric counters
+/// (`atc_pg_write_failures_total`, `atc_pg_late_events_total`,
+/// `atc_pg_notify_emitted_total`).
 async fn webhook_handler(
     State(state): State<Arc<AppState>>,
     request: Request,
@@ -475,7 +476,7 @@ async fn webhook_handler(
                         Err(PersistError::InvalidTransition) => {
                             match &event {
                                 atc_github::WebhookEvent::Run(env) => {
-                                    tracing::warn!(
+                                    tracing::info!(
                                         event_type,
                                         run_id = env.run_id.0,
                                         delivery_id = delivery_id.unwrap_or_default(),
@@ -483,7 +484,7 @@ async fn webhook_handler(
                                     );
                                 }
                                 atc_github::WebhookEvent::Job(env) => {
-                                    tracing::warn!(
+                                    tracing::info!(
                                         event_type,
                                         run_id = env.run_id.0,
                                         job_id = env.job_id.0,

@@ -9,7 +9,7 @@
 //! Behavioral contract (replaces the earlier shadow-write mode):
 //! - PG failure → 503 SERVICE_UNAVAILABLE (not 200)
 //! - Success → both PG run/job row AND outbox row exist (transactional atomicity)
-//! - Parity rejection → 200 rejected, transaction rolled back (no outbox row)
+//! - Late event → 200 rejected, transaction rolled back (no outbox row)
 //! - In-memory apply follows PG commit — no drift tolerated
 
 use crate::common;
@@ -263,17 +263,14 @@ async fn transactional_write_idempotent_replay() {
 }
 
 // ---------------------------------------------------------------------------
-// Parity rejection: 200 rejected, transaction rolled back, no outbox row
+// Late event: 200 rejected, transaction rolled back, no outbox row
 // ---------------------------------------------------------------------------
 
-/// Parity rejection returns 200 rejected and rolls back the transaction.
-/// The parity counter increments and no outbox row is written.
+/// The server responds to a late event with 200 and `rejected`. The transaction
+/// rolls back, including the outbox INSERT.
 #[tokio::test]
 #[serial_test::serial]
-async fn parity_metric_increments_when_pg_rejects() {
-    common::ensure_recorder_installed();
-    common::reset_metrics();
-
+async fn late_event_rolls_back_transaction() {
     let (pool, _c, db_url) = common::start_pg().await;
     let (app, state, _rx) = common::build_pg_app(pool.clone(), &db_url).await;
 
@@ -285,24 +282,24 @@ async fn parity_metric_increments_when_pg_rejects() {
     )
     .await;
 
-    // 2. Manually advance PG row to Completed (simulates divergence)
+    // 2. Complete the run directly in Postgres
     sqlx::query!("UPDATE runs SET status = 'Completed' WHERE status = 'Queued'")
         .execute(&pool)
         .await
         .unwrap();
 
-    // 3. Fire InProgress against the PG row now at Completed.
-    // PG: Completed not in predecessors_of(InProgress) → 0 rows affected →
-    // InvalidTransition → parity metric. In PG mode the in-memory store is never
-    // written, so the parity check is purely PG-driven.
-    // Parity rejection returns 200 rejected (not a transient failure).
+    // 3. The InProgress event arrives after the run completed
     let (status, json) = post_webhook_full(
         app.clone(),
         "workflow_run",
         &common::fixture_workflow_run_in_progress(),
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "parity rejection returns 200");
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "the server must return 200 for a late event"
+    );
     assert_eq!(json["status"], "rejected", "body must be rejected");
 
     // PG row should still be Completed (rejected, no update)
@@ -323,17 +320,6 @@ async fn parity_metric_increments_when_pg_rejects() {
         "rejected transaction must not produce outbox rows (got {outbox_count})"
     );
 
-    // Parity counter must have incremented by exactly 1
-    let snapshot = common::snapshot_metrics();
-    let parity = common::counter_value(
-        &snapshot,
-        "atc_pg_write_failures_total",
-        &write_failure_attrs("parity"),
-    );
-    assert_eq!(
-        parity, 1,
-        "parity counter should increment by 1; got {parity}"
-    );
     state.shutdown.cancel();
 }
 
@@ -415,45 +401,6 @@ async fn transient_metric_increments_on_db_outage() {
     assert_eq!(
         transient, 1,
         "transient counter should increment by 1; got {transient}"
-    );
-    state.shutdown.cancel();
-}
-
-/// Verify that PG write failure counters are emitted via the OTel pipeline.
-/// Triggers a parity failure to confirm the counter shows up in the snapshot.
-#[tokio::test]
-#[serial_test::serial]
-async fn pg_write_failure_counters_are_registered() {
-    common::ensure_recorder_installed();
-    common::reset_metrics();
-
-    let (pool, _c, db_url) = common::start_pg().await;
-    let (app, state, _rx) = common::build_pg_app(pool.clone(), &db_url).await;
-
-    // Establish a Queued run in both stores.
-    let body = common::fixture_workflow_run_requested();
-    let status = post_webhook(app.clone(), "workflow_run", &body).await;
-    assert_eq!(status, StatusCode::OK, "write should succeed");
-
-    // Manually advance PG to Completed — simulates divergence from in-memory.
-    sqlx::query!("UPDATE runs SET status = 'Completed' WHERE status = 'Queued'")
-        .execute(&pool)
-        .await
-        .unwrap();
-
-    // Send InProgress: in-memory accepts (Queued→InProgress); PG rejects (Completed not a
-    // predecessor of InProgress) → parity counter increments → metric is observable.
-    post_webhook(
-        app.clone(),
-        "workflow_run",
-        &common::fixture_workflow_run_in_progress(),
-    )
-    .await;
-
-    let snapshot = common::snapshot_metrics();
-    assert!(
-        common::metric_present(&snapshot, "atc_pg_write_failures_total"),
-        "atc_pg_write_failures_total must appear in the metric snapshot after parity failure",
     );
     state.shutdown.cancel();
 }
@@ -554,16 +501,14 @@ async fn pg_invalid_transition_returns_rejected() {
 // Metrics emitted from PgStore (not routes.rs)
 // ---------------------------------------------------------------------------
 
-/// `atc_pg_write_failures_total{kind="parity"}` and
-/// `atc_pg_notify_emitted_total{kind="run"}` are incremented by
-/// `PgStore::apply_run_event`, not the route handler.
+/// `PgStore::apply_run_event`, not the route handler, increments
+/// `atc_pg_late_events_total` and `atc_pg_notify_emitted_total{kind="run"}`.
 ///
-/// Fires one valid run event (verifies notify counter increments) and then
-/// forces a parity rejection (verifies parity counter increments). This test
-/// ensures metrics survive the move from routes.rs into PgStore.
+/// Sends one valid run event, which increments the notify counter, and then a
+/// late one, which increments only the late-events counter.
 #[tokio::test]
 #[serial_test::serial]
-async fn pg_store_emits_metrics_on_success_and_parity_rejection() {
+async fn pg_store_emits_metrics_on_success_and_late_event() {
     common::ensure_recorder_installed();
     common::reset_metrics();
 
@@ -595,7 +540,7 @@ async fn pg_store_emits_metrics_on_success_and_parity_rejection() {
         "atc_pg_notify_emitted_total{{kind=run}} must increment after successful run commit",
     );
 
-    // Force parity rejection: manually advance PG to Completed, then send InProgress.
+    // Complete the run directly in Postgres, so that InProgress arrives late.
     sqlx::query!("UPDATE runs SET status = 'Completed' WHERE status = 'Queued'")
         .execute(&pool)
         .await
@@ -607,18 +552,22 @@ async fn pg_store_emits_metrics_on_success_and_parity_rejection() {
         &common::fixture_workflow_run_in_progress(),
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "parity rejection returns 200");
-    assert_eq!(json["status"], "rejected", "parity rejection body");
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "the server must return 200 for a late event"
+    );
+    assert_eq!(json["status"], "rejected", "body must be 'rejected'");
 
     let snapshot = common::snapshot_metrics();
     assert_eq!(
         common::counter_value(
             &snapshot,
-            "atc_pg_write_failures_total",
-            &write_failure_attrs("parity"),
+            "atc_pg_late_events_total",
+            &common::late_event_attrs("run", "Completed", "InProgress"),
         ),
         1,
-        "atc_pg_write_failures_total{{kind=parity}} must increment after parity rejection",
+        "atc_pg_late_events_total must increment after a late event",
     );
 
     // Notify counter must NOT have changed for the rejected write — the second

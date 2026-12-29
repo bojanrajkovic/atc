@@ -171,13 +171,20 @@ impl PersistentStore for PgStore {
     /// Returns the outbox `seq` (converted from BIGSERIAL `i64` to `u64` at this boundary).
     /// Zero rows affected in the predicated UPSERT maps to [`PersistError::InvalidTransition`].
     ///
-    /// Emits `atc_pg_write_failures_total{kind="transient"}` on pool/commit failures,
-    /// `atc_pg_write_failures_total{kind="parity"}` on predicate rejections, and
+    /// Emits `atc_pg_write_failures_total{kind="transient"}` on database errors,
+    /// `atc_pg_late_events_total{kind="run"}` on rejected transitions, and
     /// `atc_pg_notify_emitted_total{kind="run"}` after a successful commit.
     #[tracing::instrument(
         name = "persist.apply.run_event",
         skip_all,
-        fields(run_id = env.run_id.0, seq = tracing::field::Empty),
+        fields(
+            run_id = env.run_id.0,
+            seq = tracing::field::Empty,
+            late_event.from = tracing::field::Empty,
+            late_event.to = tracing::field::Empty,
+            late_event.stored_attempt = tracing::field::Empty,
+            late_event.event_attempt = tracing::field::Empty,
+        ),
     )]
     async fn apply_run_event(&self, env: RunEventEnvelope) -> Result<u64, PersistError> {
         let mut tx = self.pool.begin().await.map_err(|e| {
@@ -187,7 +194,7 @@ impl PersistentStore for PgStore {
         match upsert_run_in_txn(&mut tx, &env).await {
             Ok(()) => {}
             Err(PersistError::InvalidTransition) => {
-                self.metrics.write_failure_parity();
+                self.record_late_run_event(&mut tx, &env).await?;
                 return Err(PersistError::InvalidTransition);
             }
             Err(e) => {
@@ -220,13 +227,19 @@ impl PersistentStore for PgStore {
     ///
     /// Returns the outbox `seq`. Zero rows affected maps to [`PersistError::InvalidTransition`].
     ///
-    /// Emits `atc_pg_write_failures_total{kind="transient"}` on pool/commit failures,
-    /// `atc_pg_write_failures_total{kind="parity"}` on predicate rejections, and
+    /// Emits `atc_pg_write_failures_total{kind="transient"}` on database errors,
+    /// `atc_pg_late_events_total{kind="job"}` on rejected transitions, and
     /// `atc_pg_notify_emitted_total{kind="job"}` after a successful commit.
     #[tracing::instrument(
         name = "persist.apply.job_event",
         skip_all,
-        fields(run_id = env.run_id.0, job_id = env.job_id.0, seq = tracing::field::Empty),
+        fields(
+            run_id = env.run_id.0,
+            job_id = env.job_id.0,
+            seq = tracing::field::Empty,
+            late_event.from = tracing::field::Empty,
+            late_event.to = tracing::field::Empty,
+        ),
     )]
     async fn apply_job_event(&self, env: JobEventEnvelope) -> Result<u64, PersistError> {
         let mut tx = self.pool.begin().await.map_err(|e| {
@@ -236,7 +249,7 @@ impl PersistentStore for PgStore {
         match upsert_job_in_txn(&mut tx, &env, self.clock.now()).await {
             Ok(()) => {}
             Err(PersistError::InvalidTransition) => {
-                self.metrics.write_failure_parity();
+                self.record_late_job_event(&mut tx, &env).await?;
                 return Err(PersistError::InvalidTransition);
             }
             Err(e) => {
@@ -263,6 +276,81 @@ impl PersistentStore for PgStore {
         self.metrics.notify_emitted_job();
         // BIGSERIAL is always positive; conversion is infallible.
         Ok(u64::try_from(seq_i64).expect("BIGSERIAL is non-negative"))
+    }
+}
+
+impl PgStore {
+    /// Log and count a run event that the UPSERT rejected.
+    ///
+    /// Call this in the UPSERT's transaction. `ON CONFLICT` locks the row even
+    /// when its `WHERE` rejects the update, so this reads the same status that
+    /// the UPSERT compared.
+    async fn record_late_run_event(
+        &self,
+        tx: &mut sqlx_tracing::Transaction<'_, sqlx::Postgres>,
+        env: &RunEventEnvelope,
+    ) -> Result<(), PersistError> {
+        let stored = sqlx::query!(
+            "SELECT status, run_attempt FROM runs WHERE id = $1",
+            env.run_id.0,
+        )
+        .fetch_one(&mut tx.executor())
+        .await
+        .map_err(|e| {
+            self.metrics.write_failure_transient();
+            PersistError::Backend(Box::new(e))
+        })?;
+        let to = derive_run_target(&env.action).sql_repr();
+
+        let span = tracing::Span::current();
+        span.record("late_event.from", &stored.status);
+        span.record("late_event.to", to);
+        span.record("late_event.stored_attempt", stored.run_attempt);
+        span.record("late_event.event_attempt", env.run_attempt);
+
+        tracing::info!(
+            run_id = env.run_id.0,
+            from = stored.status,
+            to,
+            stored_attempt = stored.run_attempt,
+            event_attempt = env.run_attempt,
+            "late run event rejected"
+        );
+        self.metrics.late_run_event(stored.status, to);
+        Ok(())
+    }
+
+    /// Log and count a job event that the UPSERT rejected.
+    ///
+    /// Call this in the UPSERT's transaction. [`Self::record_late_run_event`]
+    /// explains why.
+    async fn record_late_job_event(
+        &self,
+        tx: &mut sqlx_tracing::Transaction<'_, sqlx::Postgres>,
+        env: &JobEventEnvelope,
+    ) -> Result<(), PersistError> {
+        let from = sqlx::query_scalar!("SELECT status FROM jobs WHERE id = $1", env.job_id.0)
+            .fetch_one(&mut tx.executor())
+            .await
+            .map_err(|e| {
+                self.metrics.write_failure_transient();
+                PersistError::Backend(Box::new(e))
+            })?;
+        let to = derive_job_target(&env.action).sql_repr();
+
+        let span = tracing::Span::current();
+        span.record("late_event.from", &from);
+        span.record("late_event.to", to);
+
+        tracing::info!(
+            run_id = env.run_id.0,
+            job_id = env.job_id.0,
+            from,
+            to,
+            "late job event rejected"
+        );
+        self.metrics.late_job_event(from, to);
+        Ok(())
     }
 }
 
@@ -370,10 +458,6 @@ pub(crate) async fn upsert_run_in_txn(
     .map_err(|e| PersistError::Backend(Box::new(e)))?;
 
     if result.rows_affected() == 0 {
-        tracing::warn!(
-            target_status = target_str,
-            "run predicated UPSERT rejected (0 rows affected)"
-        );
         return Err(PersistError::InvalidTransition);
     }
     Ok(())
@@ -500,10 +584,6 @@ pub(crate) async fn upsert_job_in_txn(
     .map_err(|e| PersistError::Backend(Box::new(e)))?;
 
     if result.rows_affected() == 0 {
-        tracing::warn!(
-            target_status = target_str,
-            "job predicated UPSERT rejected (0 rows affected)"
-        );
         return Err(PersistError::InvalidTransition);
     }
     Ok(())

@@ -412,6 +412,9 @@ async fn pg_run_higher_attempt_reopens_completed_run() {
 #[tokio::test]
 #[serial_test::serial]
 async fn pg_run_stale_lower_attempt_rejected() {
+    common::ensure_recorder_installed();
+    common::reset_metrics();
+
     let (pool, _c, db_url) = common::start_pg().await;
     let shutdown = CancellationToken::new();
     let store = common::start_pg_store_for_test(pool.clone(), &db_url, shutdown.clone()).await;
@@ -433,6 +436,14 @@ async fn pg_run_stale_lower_attempt_rejected() {
     assert!(
         matches!(result, Err(PersistError::InvalidTransition)),
         "stale lower attempt should be rejected, got: {result:?}"
+    );
+    assert_eq!(
+        common::counter_value(
+            &common::snapshot_metrics(),
+            "atc_pg_late_events_total",
+            &common::late_event_attrs("run", "InProgress", "Completed"),
+        ),
+        1,
     );
 
     let row = sqlx::query!("SELECT status, conclusion, run_attempt FROM runs WHERE id = 1011")
@@ -679,6 +690,9 @@ async fn pg_job_valid_transition_updates_row() {
 #[tokio::test]
 #[serial_test::serial]
 async fn pg_job_invalid_transition_returns_err() {
+    common::ensure_recorder_installed();
+    common::reset_metrics();
+
     let (pool, _c, db_url) = common::start_pg().await;
     let shutdown = CancellationToken::new();
     let store = common::start_pg_store_for_test(pool.clone(), &db_url, shutdown.clone()).await;
@@ -699,6 +713,14 @@ async fn pg_job_invalid_transition_returns_err() {
     assert!(
         matches!(result, Err(PersistError::InvalidTransition)),
         "expected InvalidTransition, got: {result:?}"
+    );
+    assert_eq!(
+        common::counter_value(
+            &common::snapshot_metrics(),
+            "atc_pg_late_events_total",
+            &common::late_event_attrs("job", "Completed", "InProgress"),
+        ),
+        1,
     );
 
     let row = sqlx::query!("SELECT status FROM jobs WHERE id = 3003")

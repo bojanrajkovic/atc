@@ -266,6 +266,15 @@ pub fn counter_value(snapshot: &[ResourceMetrics], name: &str, attrs: &[KeyValue
     total
 }
 
+/// Builds the attributes that identify one `atc_pg_late_events_total` series.
+pub fn late_event_attrs(kind: &'static str, from: &'static str, to: &'static str) -> [KeyValue; 3] {
+    [
+        KeyValue::new("kind", kind),
+        KeyValue::new("from", from),
+        KeyValue::new("to", to),
+    ]
+}
+
 /// Gauge value for `name`. Returns the most recent observation across batches
 /// (the SDK reports one observation per collection cycle for an
 /// `ObservableGauge`). `Some(NaN)` when the gauge was set to NaN; `None` when
