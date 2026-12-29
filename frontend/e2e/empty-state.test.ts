@@ -3,26 +3,28 @@ import { expect, test } from './lib/fixtures'
 import { bigintReplacer, makeRunEvent, sendWS, WS_MOCK_INIT_SCRIPT } from './lib/ws-mock'
 
 /**
- * E2E tests for EmptyState component. Covers the connecting placeholder and
- * the empty-state caption lifecycle when connected with zero runs.
+ * Tests the skeleton that shows before the first snapshot loads, and the caption that shows when the
+ * app is connected with zero runs.
  */
 test.describe('EmptyState', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(WS_MOCK_INIT_SCRIPT)
   })
 
-  test('shows Connecting… placeholder before connection, not EmptyState', async ({ page }) => {
+  test('shows a skeleton until the first snapshot loads', async ({ page }) => {
     let stateRoute: Parameters<Parameters<typeof page.route>[1]>[0] | null = null
 
-    // Delay /v1/state so we can observe the connecting placeholder
+    // Delay /v1/state so we can observe the skeleton
     await page.route('**/v1/state', (route) => {
       stateRoute = route
     })
 
     await page.goto('/')
 
-    // Hydration placeholder visible while connecting
-    await expect(page.getByText(/Connecting/)).toBeVisible()
+    const skeleton = page.getByTestId('dashboard-skeleton').getByText('In progress')
+    await expect(skeleton).toBeVisible()
+    await expect(page.getByText('Connecting…')).toBeAttached()
+    await expect(page.getByText('No active runners')).not.toBeVisible()
 
     // EmptyState caption should NOT be visible yet
     await expect(page.getByText('Watching for runs.')).not.toBeVisible()
@@ -44,8 +46,7 @@ test.describe('EmptyState', () => {
 
     // EmptyState caption now shows
     await expect(page.getByText('Watching for runs.')).toBeVisible()
-    // Connecting placeholder gone
-    await expect(page.getByText(/Connecting/)).not.toBeVisible()
+    await expect(skeleton).not.toBeVisible()
   })
 
   test('EmptyState shows "Watching for runs." when connected with 0 runs', async ({ page }) => {

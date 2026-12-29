@@ -4,6 +4,7 @@ import { poolKey } from '@/lib/filters/pool'
 import { formatDuration, parseIso } from '@/lib/format/duration'
 import { poolLabels } from '@/lib/format/pool-labels'
 import { uiStore } from '@/lib/stores/ui'
+import { RUNNER_BAR_CLASS } from './dashboard-layout'
 import { NumberCard } from './NumberCard'
 import { RunnerPool } from './RunnerPool'
 
@@ -22,13 +23,7 @@ export function RunnerBar() {
   const activeFilter = useStore(uiStore, (s) => s.activePoolFilter)
 
   return (
-    // The cards scroll sideways on a phone and wrap on wider screens. The height limit leaves room
-    // for the board when there are many pools or the window is short.
-    <ul
-      data-runner-bar
-      aria-label="Runners"
-      className="thin-scrollbar grid max-h-[35dvh] shrink-0 gap-3 overflow-y-auto px-4 pt-4 pb-0.5 max-sm:auto-cols-[10rem] max-sm:grid-flow-col max-sm:overflow-x-auto sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]"
-    >
+    <ul data-runner-bar aria-label="Runners" className={RUNNER_BAR_CLASS}>
       <li>
         <NumberCard
           label="Waiting for a runner"

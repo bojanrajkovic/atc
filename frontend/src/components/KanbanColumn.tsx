@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import { Badge } from '@/components/ui/badge'
 import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
+import { COLUMN_CLASS, COLUMN_HEADER_CLASS, COLUMN_LIST_CLASS } from './dashboard-layout'
 import { RunCard } from './RunCard'
 
 export interface KanbanColumnProps {
@@ -12,11 +13,8 @@ export interface KanbanColumnProps {
 
 export function KanbanColumn({ title, headingId, runs, tabStopRunId }: KanbanColumnProps) {
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex min-h-0 min-w-0 snap-start flex-col rounded-xl bg-muted/40"
-    >
-      <div data-column-header className="flex items-center justify-between px-3 py-2">
+    <section aria-labelledby={headingId} className={COLUMN_CLASS}>
+      <div data-column-header className={COLUMN_HEADER_CLASS}>
         <h2 id={headingId} className="text-sm font-medium">
           {title}
         </h2>
@@ -25,10 +23,7 @@ export function KanbanColumn({ title, headingId, runs, tabStopRunId }: KanbanCol
         </Badge>
       </div>
       {/* layoutScroll makes Motion add the scroll offset when it measures cards. */}
-      <motion.ul
-        layoutScroll
-        className="thin-scrollbar flex min-h-0 flex-col gap-2 overflow-y-auto p-1 px-2 pb-2"
-      >
+      <motion.ul layoutScroll className={COLUMN_LIST_CLASS}>
         {runs.map((run) => (
           // A shared layoutId makes a card slide to its new column when its run's status changes.
           <motion.li
