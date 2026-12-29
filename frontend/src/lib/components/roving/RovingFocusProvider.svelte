@@ -36,11 +36,7 @@
     await tick()
     // Capture initialFocusRunId AFTER tick so that runStore mutations from the same task
     // (TTL eviction, panel-close-evicted-source) have propagated through the $derived
-    // visibleColumns / initialFocusRunId derivations. This is intentionally different from
-    // the original design plan (which captured before tick); for the single-mutation case
-    // both orderings give the same answer (SvelteMap.delete is synchronous), but for any
-    // future caller that mutates inside the same microtask, capturing after tick is the
-    // safer default.
+    // visibleColumns / initialFocusRunId derivations.
     const target = initialFocusRunId
     if (target === null) return
     const el = document.querySelector<HTMLElement>(

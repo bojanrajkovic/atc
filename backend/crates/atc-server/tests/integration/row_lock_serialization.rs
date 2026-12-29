@@ -30,8 +30,8 @@ use tokio::time::timeout;
 /// replay — both transactions succeed and each writes an outbox row.
 ///
 /// The drain broadcasts both in durable outbox.seq order (strictly increasing),
-/// proving the PG row-lock argument from §D3 of the design plan: same-entity
-/// serialization yields ordered, exactly-once broadcasts. Whether the
+/// proving that same-entity row locking
+/// yields ordered, exactly-once broadcasts. Whether the
 /// gap-healing rescan fires along the way is a load-dependent implementation
 /// detail (see the module doc) and is not asserted.
 #[tokio::test]

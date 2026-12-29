@@ -3,8 +3,7 @@
 //! [`SessionStore`] is a concrete struct sharing the same [`TracedPool`] as
 //! [`crate::store::PgStore`] — it is deliberately NOT a `PersistentStore`
 //! (ADR-0008): sessions are not run-state, and `auth.github` requires
-//! Postgres by locked decision, so exactly one implementation exists. See
-//! the design doc's "Data model" section.
+//! Postgres (ADR-0014), so exactly one implementation exists.
 //!
 //! No token columns anywhere (ADR-0014): ATC derives the repo-authorization
 //! set at the OAuth callback and discards both the access and refresh token

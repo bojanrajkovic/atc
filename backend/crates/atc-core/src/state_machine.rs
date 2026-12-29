@@ -258,8 +258,8 @@ pub fn is_evictable(
 /// Completed` arm (only `Queued`/`InProgress` can reach `Completed`), so a
 /// `Waiting` job can never be force-completed — selecting one as a
 /// candidate would only fail the predicated UPSERT every tick. A job stuck
-/// `Waiting` (e.g. an unattended deployment-approval gate) surfaces
-/// indefinitely instead; see ADR-0013's failure-mode table.
+/// `Waiting` (e.g. an unattended deployment-approval gate) stays
+/// visible indefinitely instead. See ADR-0013.
 #[must_use]
 pub fn is_stale_job(
     job: &Job,

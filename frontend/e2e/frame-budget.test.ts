@@ -172,7 +172,7 @@ test.describe('Frame-budget tracing (informational)', () => {
     // flush rAF fires between pacing ticks (FIFO with the next pacing rAF), so
     // each slice drains in its own frame. Slices near the upper bound (100 events)
     // can exceed one frame budget — that's the realistic WS-burst case we wanted
-    // to capture. See architecture doc § Performance Verification for framing.
+    // to capture.
     const animationFrames = traceEvents
       .filter(
         (e): e is CdpTraceEvent & { name: string; ts: number } =>
