@@ -14,7 +14,7 @@ export type JobsByRun = ReadonlyMap<bigint, readonly Job[]>
 
 export interface JobStats {
   readonly completed: number
-  /** Jobs that failed or timed out. `completed` counts them too. */
+  /** The number of jobs that failed or timed out. `completed` includes them. */
   readonly failed: number
   readonly total: number
   readonly runnerSummary: string | null

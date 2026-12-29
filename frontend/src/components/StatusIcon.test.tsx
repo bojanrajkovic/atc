@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { STATUS_KEYS } from '@/lib/format/status-key'
 import { StatusIcon } from './StatusIcon'
 
-it('gives every status a different icon', () => {
+it('uses a different icon for each status', () => {
   const icons = STATUS_KEYS.map(
     (status) => render(<StatusIcon value={status} />).container.querySelector('svg')?.innerHTML,
   )

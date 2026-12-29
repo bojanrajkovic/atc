@@ -17,7 +17,7 @@ export function ProgressBar({ jobs }: { jobs: readonly Job[] }) {
   const shared = {
     'aria-label': 'Jobs',
     value: completed,
-    // Base UI divides by max, and a run can arrive before its jobs.
+    // A run can arrive before its jobs, and Base UI divides by max, so max must be at least 1.
     max: Math.max(total, 1),
     getAriaValueText: () =>
       total === 0 ? 'No jobs' : [`${completed} of ${total}`, failedText].filter(Boolean).join(', '),

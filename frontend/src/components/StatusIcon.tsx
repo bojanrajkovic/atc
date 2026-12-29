@@ -34,7 +34,8 @@ const ICONS: Record<StatusKey, LucideIcon> = {
 export function StatusIcon({ value }: { value: StatusKey }) {
   const Icon = ICONS[value]
   return (
-    // As tall as a line of text, so the icon lines up with the first line of a title that wraps.
+    // The span is as tall as a line of text, so the icon lines up with the first line of a title
+    // that wraps.
     <span className="status-icon inline-flex h-lh shrink-0 items-center text-(--status-color)">
       <Icon aria-hidden="true" className="size-[1.15em]" />
       <span className="sr-only">{statusKeyToHumanLabel(value)}</span>
