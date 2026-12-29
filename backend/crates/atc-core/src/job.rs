@@ -13,7 +13,7 @@ use crate::types::{JobId, RunId};
 pub enum JobStatus {
     /// Job is waiting in the queue.
     Queued,
-    /// Job is waiting for a dependency.
+    /// Job is waiting for a deployment approval or another protection rule.
     Waiting,
     /// Job is currently executing on a runner.
     InProgress,
@@ -162,7 +162,7 @@ impl JobStatus {
     /// # Valid transitions
     ///
     /// - `Queued` -> `Waiting` | `InProgress` | `Completed`
-    /// - `Waiting` -> `InProgress`
+    /// - `Waiting` -> `Queued` | `InProgress` | `Completed`
     /// - `InProgress` -> `Completed`
     ///
     /// `Queued` -> `Completed` handles GitHub's cancellation behavior: when a
@@ -171,8 +171,9 @@ impl JobStatus {
     /// event is sent. Rejecting this transition causes those events to be
     /// silently dropped, leaving orphaned Queued jobs in the store.
     ///
-    /// `Waiting` transitions match GitHub's `workflow_job` model where jobs
-    /// can enter a `waiting` state for dependency resolution.
+    /// A job that needs approval goes `Queued` -> `Waiting` -> `Queued` ->
+    /// `InProgress`, because GitHub queues it again after the approval. A
+    /// job that ends without approval goes from `Waiting` to `Completed`.
     ///
     /// # Errors
     ///
@@ -184,7 +185,7 @@ impl JobStatus {
         }
         match (self, target) {
             (Self::Queued, Self::Waiting | Self::InProgress | Self::Completed)
-            | (Self::Waiting, Self::InProgress)
+            | (Self::Waiting, Self::Queued | Self::InProgress | Self::Completed)
             | (Self::InProgress, Self::Completed) => Ok(target),
             _ => Err(InvalidJobTransition {
                 from: self,
@@ -199,10 +200,14 @@ impl JobStatus {
     #[must_use]
     pub fn predecessors_of(target: Self) -> &'static [Self] {
         match target {
-            Self::Queued => &[Self::Queued],
-            Self::Waiting => &[Self::Queued, Self::Waiting],
+            Self::Queued | Self::Waiting => &[Self::Queued, Self::Waiting],
             Self::InProgress => &[Self::Queued, Self::Waiting, Self::InProgress],
-            Self::Completed => &[Self::Queued, Self::InProgress, Self::Completed],
+            Self::Completed => &[
+                Self::Queued,
+                Self::Waiting,
+                Self::InProgress,
+                Self::Completed,
+            ],
         }
     }
 }

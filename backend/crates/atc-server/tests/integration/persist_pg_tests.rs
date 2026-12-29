@@ -728,6 +728,45 @@ async fn pg_job_idempotent_same_status_replay() {
     shutdown.cancel();
 }
 
+/// The store accepts every event for a job that needs approval. GitHub queues
+/// the job, holds it for approval, and queues it again before it starts.
+#[tokio::test]
+#[serial_test::serial]
+async fn pg_job_approval_sequence_accepted() {
+    let (pool, _c, db_url) = common::start_pg().await;
+    let shutdown = CancellationToken::new();
+    let store = common::start_pg_store_for_test(pool.clone(), &db_url, shutdown.clone()).await;
+
+    store.apply_run_event(run_requested(2_101)).await.unwrap();
+
+    let waiting = JobEventEnvelope {
+        action: JobEvent::Waiting {
+            labels: vec!["ubuntu-latest".to_string()],
+            steps: vec![],
+        },
+        ..job_queued(3_101, 2_101)
+    };
+    for (event, expected) in [
+        (job_queued(3_101, 2_101), "Queued"),
+        (waiting, "Waiting"),
+        (job_queued(3_101, 2_101), "Queued"),
+        (job_in_progress(3_101, 2_101), "InProgress"),
+        (job_completed(3_101, 2_101), "Completed"),
+    ] {
+        store
+            .apply_job_event(event)
+            .await
+            .unwrap_or_else(|e| panic!("event for {expected} rejected: {e:?}"));
+
+        let status: String = sqlx::query_scalar("SELECT status FROM jobs WHERE id = 3101")
+            .fetch_one(&pool)
+            .await
+            .expect("job row");
+        assert_eq!(status, expected);
+    }
+    shutdown.cancel();
+}
+
 /// Queued → Completed is valid for jobs — GitHub sends this when a run is cancelled
 /// before the job starts (no InProgress event is emitted in that case).
 #[tokio::test]

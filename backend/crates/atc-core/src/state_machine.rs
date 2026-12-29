@@ -238,19 +238,19 @@ pub fn is_evictable(
             .is_some_and(|t| now.signed_duration_since(t) > ttl_delta)
 }
 
+/// How long a `Waiting` job can go without an event before it's stale. GitHub
+/// cancels every run after 35 days, and time spent waiting for approval counts
+/// toward that limit.
+pub const WAITING_JOB_STALE_AFTER: chrono::TimeDelta = chrono::TimeDelta::days(35);
+
 /// Return whether a job is eligible for the staleness sweep.
 ///
 /// A job is stale when it is not yet `Completed` and the store accepted its
-/// last event longer than `threshold` ago. The stores record `last_activity`
-/// themselves, because GitHub's job payload doesn't include it. The sweep
-/// force-completes stale jobs with conclusion `Stale`; see ADR-0013.
-///
-/// Excludes `Waiting`: `JobStatus::transition_to` has no `Waiting ->
-/// Completed` arm (only `Queued`/`InProgress` can reach `Completed`), so a
-/// `Waiting` job can never be force-completed — selecting one as a
-/// candidate would only fail the predicated UPSERT every tick. A job stuck
-/// `Waiting` (e.g. an unattended deployment-approval gate) stays
-/// visible indefinitely instead. See ADR-0013.
+/// last event more than `threshold` ago. For a `Waiting` job, the limit is
+/// [`WAITING_JOB_STALE_AFTER`] instead, because a person can take longer than
+/// `threshold` to approve it. The stores record `last_activity` themselves,
+/// because GitHub's job payload doesn't include it. The sweep force-completes
+/// stale jobs with conclusion `Stale`; see ADR-0013.
 #[must_use]
 pub fn is_stale_job(
     status: JobStatus,
@@ -258,9 +258,14 @@ pub fn is_stale_job(
     now: chrono::DateTime<chrono::Utc>,
     threshold: std::time::Duration,
 ) -> bool {
-    let threshold_delta = chrono::TimeDelta::from_std(threshold).unwrap_or(chrono::TimeDelta::MAX);
-    matches!(status, JobStatus::Queued | JobStatus::InProgress)
-        && now.signed_duration_since(last_activity) > threshold_delta
+    let stale_after = match status {
+        JobStatus::Completed => return false,
+        JobStatus::Waiting => WAITING_JOB_STALE_AFTER,
+        JobStatus::Queued | JobStatus::InProgress => {
+            chrono::TimeDelta::from_std(threshold).unwrap_or(chrono::TimeDelta::MAX)
+        }
+    };
+    now.signed_duration_since(last_activity) > stale_after
 }
 
 /// Return whether a run is eligible for the staleness sweep.

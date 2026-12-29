@@ -110,9 +110,8 @@ impl StateData {
     /// `j.run_attempt >= r.run_attempt` filter: a re-run's superseded
     /// lower-attempt jobs stay in the map forever (nothing evicts a
     /// non-`Completed` job) and must not count as "live" for the current
-    /// attempt. Without it, a job stuck `Waiting` from a stale attempt
-    /// (`sweep_stale`'s jobs pass never completes `Waiting` jobs) would
-    /// permanently shield the current attempt's run from ever being swept.
+    /// attempt. Without it, a job left `Waiting` by an earlier attempt could
+    /// delay the sweep of the current attempt's run by up to 35 days.
     fn run_has_non_terminal_jobs(&self, run_id: RunId, run_attempt: i32) -> bool {
         self.jobs_by_run.get(&run_id).is_some_and(|ids| {
             ids.iter().any(|id| {

@@ -240,6 +240,19 @@ fn test_job_transition_queued_to_waiting() {
 }
 
 #[test]
+fn test_job_transition_waiting_to_queued() {
+    // GitHub sends a second `queued` event when someone approves the job.
+    let result = JobStatus::Waiting.transition_to(JobStatus::Queued);
+    assert_eq!(result, Ok(JobStatus::Queued));
+}
+
+#[test]
+fn test_job_transition_waiting_to_completed() {
+    let result = JobStatus::Waiting.transition_to(JobStatus::Completed);
+    assert_eq!(result, Ok(JobStatus::Completed));
+}
+
+#[test]
 fn test_job_transition_waiting_to_in_progress() {
     let result = JobStatus::Waiting.transition_to(JobStatus::InProgress);
     assert_eq!(result, Ok(JobStatus::InProgress));
@@ -326,7 +339,7 @@ fn test_job_transition_completed_to_completed_idempotent() {
 fn test_predecessors_of_queued() {
     assert_eq!(
         JobStatus::predecessors_of(JobStatus::Queued),
-        &[JobStatus::Queued]
+        &[JobStatus::Queued, JobStatus::Waiting]
     );
 }
 
@@ -352,6 +365,7 @@ fn test_predecessors_of_completed() {
         JobStatus::predecessors_of(JobStatus::Completed),
         &[
             JobStatus::Queued,
+            JobStatus::Waiting,
             JobStatus::InProgress,
             JobStatus::Completed
         ]

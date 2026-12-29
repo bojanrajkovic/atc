@@ -18,7 +18,7 @@ flowchart LR
 
 `atc-core` holds the domain types and the functions that apply an event to a run or job. Both stores follow the same rules:
 
-- **Status only moves forward.** A completed run or job never reopens. A [GitHub re-run](#github-re-runs) is the one exception, and the stores handle it.
+- **Status only moves forward, with two exceptions.** A job that needs approval goes from `Queued` to `Waiting` and back to `Queued` before it starts. A completed run reopens for a [GitHub re-run](#github-re-runs), which the stores handle. A completed job never reopens.
 - **Replaying an event is safe.** GitHub redelivers webhooks, so an event that matches the current status is accepted.
 - **The first conclusion wins.** A replayed completion doesn't change the recorded conclusion or completion time.
 
@@ -122,7 +122,7 @@ A new attempt doesn't delete the old attempt's jobs. The stores filter them out 
 
 GitHub sometimes never sends the final webhook for a run or job. Both stores regularly look for runs and jobs that haven't progressed within `staleness_threshold` and complete them with the conclusion `Stale`. Postgres mode sweeps every 5 minutes and in-memory mode every minute.
 
-- A `Waiting` job is never swept, because it can't move directly to `Completed`.
+- A `Waiting` job is swept after a fixed 35 days, because a person can take longer than `staleness_threshold` to approve it.
 - A run is swept only when all its jobs are finished. Its `updated_at` doesn't change while a long job runs, so age alone would sweep healthy runs.
 - Jobs are swept before runs, so a run can be completed in the same pass as its last job.
 

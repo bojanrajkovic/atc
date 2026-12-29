@@ -345,12 +345,67 @@ async fn run_with_live_job_is_shielded() {
         .expect("shutdown");
 }
 
-/// A zombie `Waiting` job left over from a superseded lower attempt must not
-/// permanently shield the current attempt's run from the sweep. Regression
-/// test for the Codex finding: the non-terminal-jobs guard must filter by
-/// `run_attempt`, the same way `read_all_jobs` does for `/v1/state` — a
-/// `Waiting` job can never be swept (see `sweep_stale_jobs`), so without the
-/// attempt filter this run would never be sweepable again.
+/// The sweep completes a `Waiting` job after 35 days without an event, and
+/// completes its run in the same pass.
+#[tokio::test]
+#[serial]
+async fn old_waiting_job_and_its_run_are_swept() {
+    let (pool, _container, db_url) = common::start_pg().await;
+    let now = fixed_test_timestamp();
+    let clock = Arc::new(TestClock::new(now));
+    let shutdown = CancellationToken::new();
+    let store = common::start_pg_store_for_test_with_clock_and_staleness(
+        clock.clone(),
+        pool.clone(),
+        &db_url,
+        shutdown.clone(),
+        THRESHOLD,
+    )
+    .await;
+
+    let run_id = 9_501_101;
+    let job_id = 9_501_102;
+    store
+        .apply_run_event(run_envelope(run_id, now))
+        .await
+        .expect("seed run");
+    store
+        .apply_job_event(JobEventEnvelope {
+            action: JobEvent::Waiting {
+                labels: vec!["ubuntu-latest".to_string()],
+                steps: vec![],
+            },
+            ..job_envelope(job_id, run_id)
+        })
+        .await
+        .expect("seed waiting job");
+
+    clock.advance(chrono::Duration::days(34));
+    let swept = store.staleness_sweep_once().await.expect("sweep at day 34");
+    assert_eq!(
+        swept,
+        (0, 0),
+        "the job can still be waiting for approval on GitHub"
+    );
+
+    clock.advance(chrono::Duration::days(2));
+    let swept = store.staleness_sweep_once().await.expect("sweep at day 36");
+    assert_eq!(
+        swept,
+        (1, 1),
+        "the sweep should complete the job and then its run"
+    );
+
+    shutdown.cancel();
+    timeout(Duration::from_secs(8), store.shutdown())
+        .await
+        .expect("shutdown");
+}
+
+/// A `Waiting` job from an earlier attempt must not stop the sweep from
+/// completing the current attempt's run. The job becomes stale only after 35
+/// days, so the check for unfinished jobs has to filter by `run_attempt`, as
+/// `read_all_jobs` does for `/v1/state`.
 #[tokio::test]
 #[serial]
 async fn stale_run_not_shielded_by_prior_attempt_zombie_job() {
@@ -373,8 +428,7 @@ async fn stale_run_not_shielded_by_prior_attempt_zombie_job() {
         .apply_run_event(run_envelope(run_id, now))
         .await
         .expect("seed attempt-1 run");
-    // Attempt 1's job gets stuck Waiting forever — never swept, never
-    // resolved (e.g. an abandoned deployment-approval gate).
+    // Nobody approves attempt 1's job, so it stays `Waiting`.
     store
         .apply_job_event(JobEventEnvelope {
             run_attempt: 1,

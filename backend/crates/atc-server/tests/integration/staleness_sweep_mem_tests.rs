@@ -184,6 +184,47 @@ async fn old_job_with_recent_event_is_not_swept() {
     assert_eq!(job.status, atc_core::JobStatus::Queued);
 }
 
+/// The sweep completes a `Waiting` job after 35 days without an event, and
+/// completes its run in the same pass.
+#[tokio::test]
+async fn old_waiting_job_and_its_run_are_swept() {
+    let now = fixed_test_timestamp();
+    let clock = Arc::new(TestClock::new(now));
+    let store = InMemoryStore::new_for_test(clock.clone(), Duration::from_hours(1), 256);
+
+    let run_id = RunId(9_600_401);
+    let job_id = JobId(9_600_402);
+    store
+        .apply_run_event(make_run_event(run_id, RunEvent::Requested))
+        .await
+        .expect("seed run");
+    store
+        .apply_job_event(make_job_event(
+            job_id,
+            run_id,
+            "test-org",
+            "test-repo",
+            JobEvent::Waiting {
+                labels: vec!["ubuntu-latest".to_string()],
+                steps: vec![],
+            },
+        ))
+        .await
+        .expect("seed waiting job");
+
+    clock.advance(chrono::Duration::days(34));
+    store.sweep_stale(THRESHOLD).await;
+    let job = store.get_job(&job_id).await.expect("job should exist");
+    assert_eq!(job.status, atc_core::JobStatus::Waiting);
+
+    clock.advance(chrono::Duration::days(2));
+    store.sweep_stale(THRESHOLD).await;
+    let job = store.get_job(&job_id).await.expect("job should exist");
+    assert_eq!(job.conclusion, Some(JobConclusion::Stale));
+    let run = store.get_run(&run_id).await.expect("run should exist");
+    assert_eq!(run.conclusion, Some(atc_core::RunConclusion::Stale));
+}
+
 /// A run with no jobs, past the threshold, is force-completed with
 /// conclusion `Stale`.
 #[tokio::test]

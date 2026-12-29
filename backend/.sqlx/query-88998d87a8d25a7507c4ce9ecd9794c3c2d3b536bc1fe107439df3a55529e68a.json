@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT id FROM jobs\n         WHERE status = ANY(ARRAY['Queued', 'InProgress'])\n           AND updated_at < $1\n         ORDER BY id\n         LIMIT $2\n        ",
+  "query": "\n        SELECT id FROM jobs\n         WHERE (status = ANY(ARRAY['Queued', 'InProgress']) AND updated_at < $1)\n            OR (status = 'Waiting' AND updated_at < $2)\n         ORDER BY id\n         LIMIT $3\n        ",
   "describe": {
     "columns": [
       {
@@ -18,6 +18,7 @@
     "parameters": {
       "Left": [
         "Timestamptz",
+        "Timestamptz",
         "Int8"
       ]
     },
@@ -25,5 +26,5 @@
       false
     ]
   },
-  "hash": "152f86d49b32668c382bcc03f94aae349016ee589b1fbf3124b07d3f3222113a"
+  "hash": "88998d87a8d25a7507c4ce9ecd9794c3c2d3b536bc1fe107439df3a55529e68a"
 }

@@ -39,10 +39,11 @@ const DISPLAY_TTL_FLOOR: Duration = Duration::from_secs(60);
 /// startup-time rejection with a clear message is operationally cheaper.
 const DISPLAY_TTL_CEILING: Duration = Duration::from_secs(365 * 24 * 60 * 60);
 
-/// Default staleness threshold: 48h. Covers every GitHub hosted-runner
-/// ceiling (6h job, 24h queue wait) with wide margin; only multi-day
-/// self-hosted jobs or long deployment-approval `Waiting` gates can
-/// false-positive, and those self-heal on the real webhook. See ADR-0013.
+/// Returns the default staleness threshold, 48h. That's well above GitHub's
+/// limits for hosted runners (6h per job, 24h in the queue). The sweep can
+/// wrongly complete a self-hosted job that runs for days, but the job's real
+/// webhook corrects the result. `Waiting` jobs have their own limit. See
+/// ADR-0013.
 fn default_staleness_threshold() -> Option<Duration> {
     Some(Duration::from_secs(48 * 60 * 60))
 }
