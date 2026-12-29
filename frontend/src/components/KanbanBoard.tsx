@@ -43,12 +43,12 @@ export function KanbanBoard() {
           <PoolFilterPill filter={filter} />
         </div>
       )}
-      {/* On a phone, the board scrolls sideways between columns, so Motion needs layoutScroll to
-          add the scroll offset when it measures cards. */}
+      {/* On a phone or small tablet, the board scrolls sideways between columns, so Motion needs
+          layoutScroll to add the scroll offset when it measures cards. */}
       <motion.div
         layoutScroll
         data-kanban-grid
-        className="thin-scrollbar grid min-h-0 min-w-0 flex-1 gap-4 p-4 max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:auto-cols-[86%] max-sm:grid-flow-col max-sm:grid-rows-1 max-sm:overflow-x-auto sm:grid-cols-2 xl:grid-cols-3"
+        className="thin-scrollbar grid min-h-0 min-w-0 flex-1 gap-4 p-4 max-lg:snap-x max-lg:snap-mandatory max-lg:scroll-px-4 max-lg:auto-cols-[86%] max-lg:grid-flow-col max-lg:grid-rows-1 max-lg:overflow-x-auto sm:max-lg:auto-cols-[46%] lg:grid-cols-3"
         {...boardProps}
       >
         <KanbanColumn
