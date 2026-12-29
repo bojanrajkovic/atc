@@ -67,8 +67,9 @@ export async function setupMockedPage(
 }
 
 /**
- * Presses Esc once the top dialog has focus. A dialog ignores Esc for its first two frames, and
- * until then, Esc closes the dialog behind it. Base UI moves focus into the dialog when it's ready.
+ * Waits until the top dialog has focus, then presses Esc. A dialog ignores Esc for its first two
+ * frames, so pressing Esc too early closes the dialog behind it. Once the dialog has focus, it also
+ * handles Esc.
  */
 export async function pressEscape(page: Page) {
   await page.waitForFunction(() =>
