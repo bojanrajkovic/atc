@@ -6,8 +6,12 @@ import { expect, test } from './lib/fixtures'
 import { bigintReplacer, WS_MOCK_INIT_SCRIPT } from './lib/ws-mock'
 
 /**
- * Responsive layout tests. Covers the column breakpoints, swiping between columns on a phone,
- * the runner cards, horizontal scroll prevention, and column-level scroll behavior.
+ * Tests the responsive layout:
+ * - how many columns fit at each width
+ * - swiping between columns
+ * - how the runner cards wrap or scroll
+ * - that the page never scrolls sideways
+ * - that each column scrolls on its own
  */
 
 /** Build a minimal WorkflowRun fixture for snapshot injection */
@@ -58,28 +62,42 @@ test.describe('Responsive layout', () => {
     await page.addInitScript(WS_MOCK_INIT_SCRIPT)
   })
 
-  test('1280px width: kanban renders three columns', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 })
+  test('at 1024px, all three columns fit side by side', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 })
     await setupWithRuns(page)
-
-    const grid = page.locator('[data-kanban-grid]')
-    const gridStyle = await grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns)
-
-    // Three tracks: three non-empty segments when split on spaces
-    const tracks = gridStyle.trim().split(/\s+(?=\d)/)
-    expect(tracks.length).toBe(3)
+    const columns = page.locator('[data-kanban-grid] > section')
+    const boxes = await columns.evaluateAll((els) =>
+      els.map((el) => {
+        const { top, right } = el.getBoundingClientRect()
+        return { top, right }
+      }),
+    )
+    expect(boxes).toHaveLength(3)
+    expect(new Set(boxes.map((box) => box.top)).size).toBe(1)
+    expect(boxes[2]?.right).toBeLessThanOrEqual(1024)
   })
 
-  test('900px width: kanban renders two columns', async ({ page }) => {
-    await page.setViewportSize({ width: 900, height: 800 })
-    await setupWithRuns(page)
+  for (const width of [640, 900, 1023]) {
+    test(`at ${width}px, two columns and the edge of the third show in one row`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 700 })
+      await setupWithRuns(page)
+      const columns = page.locator('[data-kanban-grid] > section')
+      const tops = await columns.evaluateAll((els) =>
+        els.map((el) => el.getBoundingClientRect().top),
+      )
+      expect(new Set(tops).size).toBe(1)
 
-    const grid = page.locator('[data-kanban-grid]')
-    const gridStyle = await grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns)
+      const second = await columns.nth(1).boundingBox()
+      const third = await columns.nth(2).boundingBox()
+      expect((second?.x ?? 0) + (second?.width ?? 0)).toBeLessThan(width)
+      expect(third?.x).toBeLessThan(width)
 
-    const tracks = gridStyle.trim().split(/\s+(?=\d)/)
-    expect(tracks.length).toBe(2)
-  })
+      await columns.nth(2).scrollIntoViewIfNeeded()
+      await expect(columns.nth(2)).toBeInViewport({ ratio: 0.99 })
+    })
+  }
 
   test('a phone shows one column and the edge of the next, and swiping snaps to a column', async ({
     page,
