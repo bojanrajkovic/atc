@@ -18,7 +18,7 @@
  *
  * Assertions (all deterministic, no bounded/gte checks):
  *   1. flushCount === BATCH_COUNT  (exactly N flushes, not "at most N")
- *   2. runStore.getState().runs.size === TOTAL_EVENTS  (every event landed in store state)
+ *   2. runStore.getState().runs.size === TOTAL_EVENTS  (the store contains every event)
  *   3. totalEventsReceived === TOTAL_EVENTS (no events dropped across all flushes)
  */
 
@@ -142,7 +142,7 @@ describe('deterministic 1000-event burst coalescing', () => {
     // Assertion 1: exactly N=10 flush callbacks (deterministic, not bounded).
     expect(flushCount).toBe(BATCH_COUNT)
 
-    // Assertion 2: every event landed in store state.
+    // Assertion 2: the store contains every event.
     expect(runStore.getState().runs.size).toBe(TOTAL_EVENTS)
 
     // Assertion 3: no events were dropped across all flushes.

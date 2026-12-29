@@ -1,10 +1,8 @@
 import type { Page } from '@playwright/test'
 import type { JobEventEnvelope } from '@/lib/types/generated/JobEventEnvelope'
 import type { RunEvent } from '@/lib/types/generated/RunEvent'
-// Relative path, not `@/`: Playwright resolves relative imports but not the
-// tsconfig `@/` alias for value imports. `factories.ts` is value-import-free
-// (all `import type`), so importing it by relative path is safe — see
-// frontend/CLAUDE.md "factories.ts must stay value-import-free".
+// Import by relative path, because Playwright can't resolve the `@/` alias for value imports.
+// `factories.ts` uses only `import type`, so importing it is safe. See frontend/CLAUDE.md.
 import { createMockRunEvent } from '../../src/lib/test-utils/factories'
 
 /**

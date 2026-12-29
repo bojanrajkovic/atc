@@ -110,10 +110,13 @@ test.describe('Keyboard shortcut chords', () => {
   // Cross-platform Cmd/Ctrl: Meta on macOS, Control on CI (Linux).
   const cmdOrCtrl = process.platform === 'darwin' ? 'Meta' : 'Control'
 
-  test('Cmd+D toggles dark mode (palette closed)', async ({ page }) => {
+  // The app ignores a key pressed before it renders.
+  test.beforeEach(async ({ page }) => {
     await page.goto('/')
-    await page.waitForTimeout(100)
+    await expect(page.getByText('ATC', { exact: true })).toBeVisible()
+  })
 
+  test('Cmd+D toggles dark mode (palette closed)', async ({ page }) => {
     // Default is dark — no data-mode attribute on <html>.
     expect(await page.locator('html').getAttribute('data-mode')).toBeNull()
 
@@ -124,9 +127,6 @@ test.describe('Keyboard shortcut chords', () => {
   })
 
   test('Cmd+D toggles dark mode AND closes the open palette', async ({ page }) => {
-    await page.goto('/')
-    await page.waitForTimeout(100)
-
     // Open palette via Cmd+K, confirm it's open.
     await page.keyboard.press(`${cmdOrCtrl}+k`)
     await expect(page.getByRole('dialog')).toBeVisible()
@@ -140,9 +140,6 @@ test.describe('Keyboard shortcut chords', () => {
   })
 
   test('Cmd+\\ toggles compact density', async ({ page }) => {
-    await page.goto('/')
-    await page.waitForTimeout(100)
-
     // Default is comfortable — no data-density attribute.
     expect(await page.locator('html').getAttribute('data-density')).toBeNull()
 

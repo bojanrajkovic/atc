@@ -5,18 +5,17 @@ import { uiStore } from '@/lib/stores/ui'
 import { formatUrlForRunId, parseRunIdFromUrl } from '@/lib/url-state'
 
 function removeRunFromUrl(): void {
-  // replaceState, because a history entry for a run that's gone would trap the back button.
+  // Uses replaceState, because a history entry for a run that's gone would trap the back button.
   history.replaceState(null, '', formatUrlForRunId(null, window.location.href))
 }
 
 /**
- * Keeps `?run=` and the selected run the same. See "Deep links" in
- * docs/architecture/frontend-app.md.
+ * Syncs `?run=` with the selected run. See "Deep links" in docs/architecture/frontend-app.md.
  */
 export function useRunDeepLink(): void {
   useEffect(() => {
-    // The run in the URL waits for the first snapshot. Until then the store can't tell whether the
-    // run exists, and writing the empty selection to the URL would erase the link.
+    // Opens the run in the URL only after the first snapshot loads. Until then, the store can't
+    // tell whether the run exists, and writing the empty selection to the URL would erase the link.
     let linkApplied = false
 
     function applyLink() {

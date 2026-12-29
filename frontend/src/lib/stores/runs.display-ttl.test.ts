@@ -16,7 +16,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-/** Moves the clock without an event arriving. */
+/** Advances the clock without sending an event. */
 function advance(minutes: number) {
   uiStore.setState({ nowMs: uiStore.getState().nowMs + minutes * 60_000 })
 }

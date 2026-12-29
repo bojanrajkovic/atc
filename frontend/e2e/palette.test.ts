@@ -237,7 +237,9 @@ test.describe('Command palette', () => {
     expect(recentRunIds[0]).toBe(1n)
   })
 
-  test('closing the panel focuses the card of the run picked in the palette', async ({ page }) => {
+  test('closing the panel focuses the card of the run that the palette opened', async ({
+    page,
+  }) => {
     await page.waitForTimeout(500)
 
     const a = makeRunEvent(1, {

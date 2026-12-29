@@ -5,8 +5,8 @@ import { WS_MOCK_INIT_SCRIPT } from './ws-mock'
  *  bare "empty snapshot, no hover, default viewport" setup most specs use. */
 export interface SetupMockedPageOptions {
   /**
-   * Stub `matchMedia` so the app thinks the device can't hover. That keeps the
-   * hover card closed while a test moves focus with the keyboard.
+   * Stub `matchMedia` so the app detects a device that can't hover. That keeps the hover card
+   * closed while a test moves focus with the keyboard.
    */
   stubHover?: boolean
   /** Explicit viewport applied before navigation. */

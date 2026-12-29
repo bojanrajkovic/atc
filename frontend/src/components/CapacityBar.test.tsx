@@ -24,14 +24,14 @@ describe('CapacityBar', () => {
     expect(meter.getAttribute('aria-valuetext')).toBe('3 of 4')
   })
 
-  it('stops at full, but still says how far over a pool is', () => {
+  it('caps the bar at full, but reports the real count to screen readers', () => {
     render(<CapacityBar used={6} total={4} />)
     const meter = screen.getByRole('meter')
     expect(meter.getAttribute('aria-valuenow')).toBe('4')
     expect(meter.getAttribute('aria-valuetext')).toBe('6 of 4')
   })
 
-  it('is empty for a pool declared with no capacity', () => {
+  it('is empty for a pool with a declared capacity of 0', () => {
     render(<CapacityBar used={0} total={0} />)
     expect(screen.getByRole('meter').getAttribute('aria-valuenow')).toBe('0')
   })

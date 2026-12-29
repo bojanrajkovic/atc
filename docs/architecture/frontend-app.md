@@ -10,7 +10,7 @@ flowchart LR
     R --> P[Runner pool stats]
 ```
 
-The dispatcher groups events and applies them once per animation frame, as a single store update, so a burst of events causes one render.
+The dispatcher collects events and applies them as one store update per animation frame, so a burst of events causes one render.
 
 ## Connection
 
@@ -50,7 +50,7 @@ flowchart TD
 ```
 
 - **Only a stale session redirects on its own.** It lets an unattended dashboard recover. A new visitor would be sent to GitHub without warning, and the back button would send them there again.
-- **Nothing slow may run before the popup opens.** Browsers allow a popup only shortly after a click, and may block one that waits for a request. The automatic attempt opens in a microtask. React's Strict Mode runs effects twice in development, and the microtask lets it cancel the first one.
+- **The popup must open before the client sends any request.** Browsers allow a popup only shortly after a click, and may block one that waits for a request. The automatic attempt opens its popup in a microtask. In development, React's Strict Mode runs the effect twice, and it cancels the first run before that run's microtask opens a popup.
 - **The popup reports back over a `BroadcastChannel`.** Visiting GitHub can cut the link between a popup and the page that opened it.
 - **The client waits one second after the popup closes.** The popup closes right after it sends its message, so the message can arrive second.
 - **The sign-in button always works.** Clicking it cancels an open popup first. The server keeps one login flow per browser, so two at once would break each other.
@@ -70,20 +70,20 @@ The stores are Zustand stores created outside React, so the WebSocket client can
 
 The palette store is separate from the UI store because its query changes on every keystroke.
 
-- **Stores hold only what can't be computed.** Columns, pool stats, and job counts are functions of the store's state.
+- **Stores hold only what can't be computed.** Hooks and selectors compute columns, pool stats, and job counts from the stores.
 - **Updates replace data and never change it in place.** Subscribers compare references, so a changed `Map` with the same identity would look unchanged.
 - **Pool stats are computed here, not on the server.** [ADR-0004](../architecture-decisions/0004-frontend-derived-pool-stats.md) explains why. Pools are matched by [`PoolKey`](../architecture-decisions/0001-pool-key-branded-type.md), so label order doesn't matter.
 - **Completed runs disappear on their own.** The snapshot includes the display TTL, and the store compares it with the shared clock.
 - **Jobs from an earlier attempt are hidden.** Jobs from a later attempt are kept, because they can arrive before their run. See [GitHub re-runs](backend-server.md#github-re-runs).
 - **Timestamps sort as strings.** They're all ISO 8601, so parsing isn't needed.
-- **One timer drives everything that shows elapsed time.** It updates `nowMs` in the UI store once a second. Components select the finished text, such as `3m 12s`, so a card re-renders only when its text changes.
+- **One timer updates everything that shows elapsed time.** It updates `nowMs` in the UI store once a second. Components select the formatted text, such as `3m 12s`, so a card re-renders only when its text changes.
 
 ## Dialogs and focus
 
 The command palette and the run detail panel can be open together. They're siblings that both render into `<body>`, which matters in three ways:
 
 - **Escape closes the newest one first.** Base UI handles this. In the palette's theme list, Escape goes back to the main list instead.
-- **Only the panel's backdrop darkens the page.** A CSS rule makes the palette's backdrop transparent. It stays in place, because a click on it closes the palette.
+- **Only the panel's backdrop darkens the page.** A CSS rule makes the palette's backdrop transparent. The transparent backdrop still covers the page, because clicking it closes the palette.
 - **Closing the panel looks up the card again to restore focus.** A card is recreated when its run changes column, so a saved element would be gone. The lookup uses the card's `data-run-id`.
 
 Arrow keys move between cards in the kanban. Only one card is in the tab order at a time. Arrow-key navigation stops when a dialog opens, because focus leaves the board. If the focused card disappears, focus moves to the run's new card, or to the first card on the board when the run is gone.

@@ -15,7 +15,7 @@ export interface ConnectionState {
   readonly status: ConnectionStatus
   readonly lastEventAt: number | null
   readonly reconnectAttempt: number
-  /** Raised by `requestReconnect`. `useConnection` reconnects when it changes. */
+  /** `requestReconnect` increments this counter, and `useConnection` reconnects when it changes. */
   readonly reconnectRequested: number
   /** Why the server rejected this session. The login screen reads it. */
   readonly authReason: AuthReason | null
@@ -25,7 +25,7 @@ export interface ConnectionState {
   readonly serverVersionReference: string | null
   readonly serverVersionMismatch: string | null
   readonly serverReloadAt: number | null
-  /** The server said it's shutting down. Cleared on the next connect. */
+  /** True after the server announces a shutdown. The next successful connection clears it. */
   readonly serverGoingAway: boolean
   readonly goingAwayReason: string | null
   readonly configReloadError: string | null
@@ -123,7 +123,7 @@ export function indicatorState(
   }
 }
 
-/** The indicator's tooltip and accessible name. */
+/** Builds the text for the indicator's tooltip and accessible name. */
 export function indicatorDetail(
   state: Pick<ConnectionState, 'status' | 'lastEventAt' | 'serverGoingAway' | 'reconnectAttempt'>,
   nowMs: number,

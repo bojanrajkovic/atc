@@ -62,7 +62,7 @@ describe('focus after the panel closes', () => {
   })
 })
 
-it('scrolls to the selected job once, then forgets it', async () => {
+it('scrolls to the selected job once, then clears the selected job', async () => {
   runStore.getState().loadSnapshot([first], [createMockJob({ id: 9n, runId: 1n })])
   const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
   uiStore.getState().openRun(1n, 9n)

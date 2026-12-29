@@ -39,7 +39,7 @@ describe('RunCard', () => {
     expect(card.dataset.status).toBe(run.status)
   })
 
-  it('names the run, its status, and its branch for screen readers', () => {
+  it("includes the run's title, status, and branch in the accessible name", () => {
     renderCard({ displayTitle: 'Fix login', repo: 'web', branch: 'fix/login' })
     expect(screen.getByRole('button', { name: 'Fix login, Queued, web·fix/login' })).toBeTruthy()
   })
@@ -60,7 +60,7 @@ describe('RunCard', () => {
     expect(card.querySelector('.run-card-runner')?.textContent).toBe('⊞ runner-a')
   })
 
-  it('has no runner line until a runner picks up a job', () => {
+  it('hides the runner line until a runner picks up a job', () => {
     expect(renderCard().querySelector('.run-card-runner')).toBeNull()
   })
 

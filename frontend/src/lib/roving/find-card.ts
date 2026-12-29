@@ -1,5 +1,6 @@
 /**
- * Returns the button on a run's card, or the card in the tab order when the run has no card.
+ * Returns the button on a run's card. When the run has no card, returns the button that's in the
+ * tab order.
  *
  * React recreates a card when its run changes column, so a saved element would go stale.
  */

@@ -12,7 +12,7 @@ export function useShortcuts(): void {
       const inPalette = target?.closest('[data-slot="command-input"]') != null
       if (!inPalette && target?.matches('input, textarea, [contenteditable="true"]')) return
 
-      // Each shortcut replaces a browser one, such as Cmd+D for bookmarks.
+      // Each of these overrides a browser shortcut, such as Cmd+D for bookmarks.
       switch (event.key) {
         case 'k':
           event.preventDefault()

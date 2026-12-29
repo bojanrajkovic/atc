@@ -10,7 +10,7 @@ export default defineConfig({
     setupFiles: ['./vitest.setup.ts'],
     include: ['src/**/*.browser.test.{ts,tsx}'],
     exclude: ['e2e/**'],
-    // Vitest picks one worker on GitHub's runners, which runs the suite serially.
+    // On GitHub's runners, Vitest defaults to one worker and runs the suite serially.
     ...(process.env.CI ? { maxWorkers: 2 } : {}),
     browser: {
       enabled: true,

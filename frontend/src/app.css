@@ -154,8 +154,9 @@
 }
 
 /*
- * The command palette can open over the detail panel. Only one backdrop should darken the page. The
- * palette's backdrop stays in place because a click on it closes the palette.
+ * The command palette can open over the detail panel, and two backdrops would darken the page
+ * twice. This rule makes the palette's backdrop transparent. The backdrop still covers the page,
+ * because clicking it closes the palette.
  */
 body:has([data-slot="sheet-overlay"]) [data-slot="dialog-overlay"] {
   background: none;
@@ -163,8 +164,8 @@ body:has([data-slot="sheet-overlay"]) [data-slot="dialog-overlay"] {
 }
 
 /*
- * The hover card on a run covers part of the next column. It ignores the pointer, so it closes when
- * the pointer leaves the card, and clicks reach the cards under it.
+ * The hover card covers part of the next column. It ignores pointer events, so it closes when the
+ * pointer leaves the run's card. Clicks also reach the cards under it.
  */
 :has(> .hover-peek-popover) {
   pointer-events: none;
@@ -179,11 +180,11 @@ body:has([data-slot="sheet-overlay"]) [data-slot="dialog-overlay"] {
   *,
   ::before,
   ::after {
-    /* biome-ignore-start lint/complexity/noImportantStyles: must beat every component's styles */
+    /* biome-ignore-start lint/complexity/noImportantStyles: must override every component's styles */
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-    /* biome-ignore-end lint/complexity/noImportantStyles: must beat every component's styles */
+    /* biome-ignore-end lint/complexity/noImportantStyles: must override every component's styles */
   }
 }

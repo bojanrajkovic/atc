@@ -22,7 +22,7 @@ export function applyJobEvent(data: JobEventEnvelope): void {
   runStore.getState().applyEvents([{ type: 'Job', data }])
 }
 
-/** The runs in each column of the board, before any runner pool filter. */
+/** Returns the runs in each column of the board, before the pool filter. */
 export function columns(): Record<'queued' | 'inProgress' | 'completed', WorkflowRun[]> {
   const { runs, displayTtlSeconds } = runStore.getState()
   return {
@@ -36,7 +36,7 @@ export function statsOf(runId: bigint): JobStats {
   return jobStats(currentJobs(runStore.getState(), runId))
 }
 
-/** Puts every store back to how it was when the page loaded. */
+/** Resets every store to its initial state. */
 export function resetStores(): void {
   runStore.setState(runStore.getInitialState(), true)
   connectionStore.setState(connectionStore.getInitialState(), true)

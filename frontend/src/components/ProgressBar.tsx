@@ -1,6 +1,6 @@
 import { Progress } from '@/components/ui/progress'
 
-/** How many of a run's jobs have finished, as a bar and as text. */
+/** Shows how many of a run's jobs have finished, as a bar and as text. */
 export function ProgressBar({ completed, total }: { completed: number; total: number }) {
   return (
     <div className="run-card-progress flex items-center gap-2 compact:hidden">

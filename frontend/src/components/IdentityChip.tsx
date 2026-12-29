@@ -5,7 +5,7 @@ import { AUTH_PROBE_TIMEOUT_MS } from '@/lib/connection'
 import { connectionStore, type Identity } from '@/lib/stores/connection'
 
 async function loadIdentity(): Promise<void> {
-  // This runs once per page load. If it fails, the name stays hidden until the next one.
+  // This runs once per page load. If the request fails, the name stays hidden until the next load.
   const response = await fetch('/v1/auth/me', {
     signal: AbortSignal.timeout(AUTH_PROBE_TIMEOUT_MS),
   }).catch(() => null)
@@ -23,7 +23,7 @@ async function logOut(): Promise<void> {
   window.location.href = '/'
 }
 
-/** The signed-in user's name and the logout button. */
+/** Shows the signed-in user's name and a logout button. */
 export function IdentityChip() {
   const identity = useStore(connectionStore, (s) => s.identity)
   const isConnected = useStore(connectionStore, (s) => s.status === 'connected')

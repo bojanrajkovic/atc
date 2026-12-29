@@ -14,7 +14,7 @@ export function KanbanBoard() {
   const isConnected = useStore(connectionStore, (s) => s.status === 'connected')
   const seesNoRepos = useStore(connectionStore, (s) => s.identity?.repoCount === 0)
 
-  // With a filter on, the columns stay so the user can see and clear it.
+  // When a filter is on, the board stays visible so the user can clear the filter.
   if (filter === null && columns.every((runs) => runs.length === 0)) {
     if (!isConnected) {
       return (
@@ -42,7 +42,8 @@ export function KanbanBoard() {
           <PoolFilterPill filter={filter} />
         </div>
       )}
-      {/* On a phone the columns stack and <main> scrolls them as one. From `sm` up, each scrolls. */}
+      {/* On a phone, the columns stack and <main> scrolls them together. From `sm` up, each column
+          scrolls separately. */}
       <div
         data-kanban-grid
         className="grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3"

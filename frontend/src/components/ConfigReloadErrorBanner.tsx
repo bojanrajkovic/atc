@@ -6,7 +6,7 @@ import { connectionStore } from '@/lib/stores/connection'
 
 /**
  * Tells an operator that the server rejected a config change and still uses the previous config.
- * The store hides it after a minute.
+ * The store clears the error after a minute.
  */
 export function ConfigReloadErrorBanner() {
   const reason = useStore(connectionStore, (s) => s.configReloadError)
@@ -14,7 +14,8 @@ export function ConfigReloadErrorBanner() {
 
   return (
     <div className="px-4 pt-4">
-      {/* role="status" waits for the screen reader to finish. Alert's default would interrupt. */}
+      {/* Screen readers finish the current speech before they announce role="status". Alert's
+          default role would interrupt it. */}
       <Alert
         role="status"
         aria-atomic="true"

@@ -33,7 +33,7 @@ export function SettingsPopover() {
             size="sm"
             value={[theme]}
             onValueChange={([next]) => {
-              // Pressing the active theme turns it off, which leaves nothing selected.
+              // Pressing the active theme deselects it, so `next` is undefined.
               if (next !== undefined) uiStore.setState({ theme: next as Theme })
             }}
           >

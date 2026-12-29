@@ -7,7 +7,7 @@ import { uiStore } from '@/lib/stores/ui'
 import type { Job } from '@/lib/types/generated/Job'
 import { StatusIcon } from './StatusIcon'
 
-/** A job and its steps in the detail panel. */
+/** Shows a job and its steps in the detail panel. */
 export function JobBlock({ job }: { job: Job }) {
   const ref = useRef<HTMLElement>(null)
   const duration = useStore(uiStore, (s) => computeJobDurationText(job, s.nowMs))

@@ -64,7 +64,7 @@ export function LoginScreen() {
   const reason = useStore(connectionStore, (s) => s.authReason)
   const cancelPopup = useRef(() => {})
 
-  // Clicking the button computes the address again. This one is for "copy link" and middle-click.
+  // This address is for "copy link" and middle-click. A normal click computes the address again.
   const [href, setHref] = useState(loginHref)
   useEffect(() => {
     const onPopState = () => setHref(loginHref())
@@ -88,7 +88,8 @@ export function LoginScreen() {
 
   function logIn(event: MouseEvent) {
     event.preventDefault()
-    // The server keeps one login flow per browser, so an open popup would break this one.
+    // The server keeps one login flow per browser, so cancel an open popup before starting another
+    // login.
     cancelPopup.current()
     window.location.href = loginHref()
   }

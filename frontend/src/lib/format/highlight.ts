@@ -4,8 +4,8 @@ export interface TextPart {
 }
 
 /**
- * Splits text into the parts that match the query and the parts that don't. It looks for the whole
- * query, ignoring case, so a result that the palette's fuzzy search found can have no match here.
+ * Splits text into the parts that match the query and the parts that don't. Matching ignores case
+ * and looks for the whole query, so it can miss text that the palette's fuzzy search matched.
  */
 export function highlightParts(text: string, query: string): TextPart[] {
   const trimmed = query.trim()

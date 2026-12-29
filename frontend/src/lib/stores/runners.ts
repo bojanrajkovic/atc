@@ -73,13 +73,13 @@ export function computePoolStats(
   })
 }
 
-/** Pool statistics for the jobs that can still use a runner. */
+/** Computes pool statistics from the jobs that can still use a runner. */
 export function runnerPools(
   state: Pick<RunState, 'runs' | 'jobsByRun' | 'runnerPoolCapacities'>,
 ): RunnerPoolStats[] {
-  // GitHub sends no event for a job that was still queued when its run was cancelled, so a finished
-  // run can leave queued jobs behind. Skip those. A job from a later attempt than its run's belongs
-  // to a re-run whose own event hasn't arrived yet, and its demand is real.
+  // When a run is cancelled, GitHub doesn't send an event for its queued jobs, so a completed run
+  // can still have jobs with the status `Queued`. Skip those jobs. Keep a job whose attempt is
+  // later than the run's, because it belongs to a re-run whose run event hasn't arrived yet.
   const liveJobs = [...currentJobsByRun(state)].flatMap(([runId, jobs]) => {
     const run = state.runs.get(runId)
     if (run?.status !== 'Completed') return jobs

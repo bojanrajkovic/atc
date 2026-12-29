@@ -8,7 +8,7 @@ import { uiStore } from '@/lib/stores/ui'
 import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
 import { StatusIcon } from './StatusIcon'
 
-/** The contents of the card that appears when the pointer rests on a run. */
+/** Renders the contents of a run's hover card. */
 export function RunPeek({ run }: { run: WorkflowRun }) {
   const jobs = useStore(
     runStore,

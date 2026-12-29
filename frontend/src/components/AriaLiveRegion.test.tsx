@@ -10,7 +10,7 @@ it('announces messages politely, and waits while a burst is being counted', () =
   const region = screen.getByRole('status', { name: 'Workflow run updates' })
   expect(region.getAttribute('aria-live')).toBe('polite')
   expect(region.getAttribute('aria-atomic')).toBe('true')
-  // A bare or missing attribute reads differently from "false" in some screen readers.
+  // Some screen readers treat a bare or missing attribute differently from "false".
   expect(region.getAttribute('aria-busy')).toBe('false')
   expect(region.textContent).toBe('')
 

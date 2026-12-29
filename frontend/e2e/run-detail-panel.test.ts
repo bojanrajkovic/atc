@@ -325,7 +325,7 @@ test.describe('Run detail panel', () => {
       window.__stores!.uiStore.setState({ selectedRunId: 99999n })
     })
 
-    // Give the app time to notice.
+    // Give the app time to clear the selection.
     await page.waitForTimeout(100)
 
     const runIdAfter = await page.evaluate(() => window.__stores!.uiStore.getState().selectedRunId)

@@ -13,7 +13,7 @@ import { RunCard } from './RunCard'
 afterEach(async () => {
   resetStores()
   vi.restoreAllMocks()
-  // Otherwise the pointer can start the next test on top of its card.
+  // Otherwise the pointer can still be over the card when the next test starts.
   await userEvent.unhover(document.body)
 })
 
@@ -107,7 +107,7 @@ describe('peek', () => {
     await vi.waitFor(() => expect(peek()).toBeNull())
   })
 
-  it('leaves Enter to a control with keyboard focus', async () => {
+  it('lets a control with keyboard focus handle Enter', async () => {
     const onClick = vi.fn()
     render(
       <button type="button" onClick={onClick}>

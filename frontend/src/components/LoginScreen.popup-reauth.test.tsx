@@ -17,7 +17,7 @@ function mockPopup(): { closed: boolean; close: () => void } {
   return popup
 }
 
-/** Renders, then waits for the microtask that opens the popup. */
+/** Renders the login screen, then waits for the microtask that opens the popup. */
 async function renderLogin(): Promise<void> {
   render(<LoginScreen />)
   await Promise.resolve()

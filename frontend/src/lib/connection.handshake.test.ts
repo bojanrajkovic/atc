@@ -53,7 +53,7 @@ describe('ConnectionManager — pre-snapshot ServerHello / GoingAway routing (is
     server.close()
   })
 
-  it('ServerHello received pre-snapshot sets connectionStore.getState().serverVersionReference', async () => {
+  it('a ServerHello received before the snapshot sets serverVersionReference', async () => {
     const manager = new ConnectionManager(baseUrl)
 
     // Start the connect cycle but DON'T await — we want to inject a frame
@@ -78,7 +78,7 @@ describe('ConnectionManager — pre-snapshot ServerHello / GoingAway routing (is
     manager.destroy()
   })
 
-  it('GoingAway received pre-snapshot sets connectionStore.getState().serverGoingAway', async () => {
+  it('a GoingAway received before the snapshot sets serverGoingAway', async () => {
     const manager = new ConnectionManager(baseUrl)
     const connectPromise = manager.connect()
 

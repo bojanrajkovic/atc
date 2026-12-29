@@ -66,10 +66,9 @@ coverage:
         threshold: 1%
     patch:
       default:
-        # Patch coverage is a softer gate — copied shadcn components
-        # (`frontend/src/components/ui/**`) and test-only modules are
-        # excluded from vitest's coverage instrumentation, but the lcov path
-        # mapping is approximate from Codecov's side, so allow some slack.
+        # Allow a larger drop in patch coverage, because Codecov maps lcov paths only approximately.
+        # Vitest doesn't instrument the copied shadcn components (`frontend/src/components/ui/**`)
+        # or test-only modules.
         threshold: 5%
 
 # Files excluded from coverage analysis.

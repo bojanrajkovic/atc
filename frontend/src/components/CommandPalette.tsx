@@ -71,7 +71,7 @@ function PoolItem({ pool, query }: { pool: RunnerPoolStats; query: string }) {
       onSelect={closeAfter(() => uiStore.setState({ activePoolFilter: key }))}
     >
       <span aria-hidden="true">⊞</span>
-      {/* Long labels take one line until the user searches for or moves to the pool. */}
+      {/* Long labels wrap only when there's a search query or the pool is selected. */}
       <span className="labels truncate group-data-query-active/command-item:whitespace-normal group-data-selected/command-item:whitespace-normal">
         {highlightParts(pool.labels.join(' · '), query).map(({ text, isMatch }, index) =>
           isMatch ? (
@@ -115,7 +115,7 @@ function ActionItem({
   )
 }
 
-/** A group that isn't rendered when it has no items. */
+/** Renders a heading and its items. Returns null when there are no items. */
 function Section({ heading, children }: { heading: string; children: readonly ReactNode[] }) {
   if (children.length === 0) return null
   return <CommandGroup heading={heading}>{children}</CommandGroup>
@@ -259,7 +259,8 @@ export function CommandPalette() {
       <DialogContent
         showCloseButton={false}
         className="top-1/4 translate-y-0 p-0 sm:max-w-2xl"
-        // With the panel open, focus belongs in the panel. Null restores the previous focus.
+        // When the panel is open, this focuses its first button. Otherwise it returns null, and
+        // Base UI restores the previous focus.
         finalFocus={() =>
           document.querySelector<HTMLElement>('[data-slot="sheet-content"][data-open] button')
         }
@@ -268,7 +269,7 @@ export function CommandPalette() {
           <DialogTitle>Command palette</DialogTitle>
           <DialogDescription>Search runs, jobs, pools, and commands</DialogDescription>
         </DialogHeader>
-        {/* The sections keep their order, so ATC filters the items instead of cmdk. */}
+        {/* cmdk's own filter would reorder the sections by score, so ATC filters the items. */}
         <Command shouldFilter={false}>
           <CommandInput
             value={query}

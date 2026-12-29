@@ -12,7 +12,7 @@ beforeEach(() => localStorage.clear())
 afterEach(() => localStorage.clear())
 
 describe('appearance settings', () => {
-  it('defaults to radar, dark, and comfortable, which need no mode or density attribute', async () => {
+  it('defaults to radar, dark, and comfortable, and sets only the theme attribute', async () => {
     const { uiStore } = await loadStore()
 
     expect(uiStore.getState()).toMatchObject({
@@ -74,7 +74,7 @@ describe('appearance settings', () => {
 })
 
 describe('openRun', () => {
-  it('forgets the job from an earlier call', async () => {
+  it('clears the job from an earlier call', async () => {
     const { uiStore } = await loadStore()
 
     uiStore.getState().openRun(1n, 10n)

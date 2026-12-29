@@ -21,7 +21,7 @@ function loadLinuxPool(capacities: RunnerPoolCapacity[] = []) {
 const pool = () => within(screen.getByRole('group', { name: 'linux runner pool' }))
 
 describe('RunnerBar', () => {
-  it('says so when no runners are active', () => {
+  it('shows a message when no runners are active', () => {
     render(<RunnerBar />)
     expect(screen.getByText('No active runners')).toBeTruthy()
   })
@@ -43,7 +43,7 @@ describe('RunnerBar', () => {
     expect(pool().getByLabelText('unbounded capacity').textContent).toBe('∞')
   })
 
-  it('shows only the count for a pool nobody declared', () => {
+  it('shows only the count for an undeclared pool', () => {
     loadLinuxPool()
     render(<RunnerBar />)
     expect(pool().queryByRole('meter')).toBeNull()
@@ -51,7 +51,7 @@ describe('RunnerBar', () => {
     expect(pool().queryByLabelText('unbounded capacity')).toBeNull()
   })
 
-  it('hides the queued badge when nothing waits', () => {
+  it("hides the queued badge when the pool's queue is empty", () => {
     runStore
       .getState()
       .loadSnapshot([], [createMockJob({ status: 'InProgress', labels: ['linux'] })])
@@ -59,7 +59,7 @@ describe('RunnerBar', () => {
     expect(pool().queryByText(/queued/)).toBeNull()
   })
 
-  it('marks only the pool the board is filtered by', () => {
+  it('highlights only the pool in the active filter', () => {
     runStore
       .getState()
       .loadSnapshot(

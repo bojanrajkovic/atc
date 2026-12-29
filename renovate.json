@@ -49,7 +49,7 @@
       "groupName": "tower ecosystem"
     },
     {
-      "description": "React and its types: one PR. react and react-dom must have the same version. No forced commit prefix: Renovate uses fix(deps) only when the group includes a runtime member, and chore(deps) otherwise.",
+      "description": "React and its types: one PR, because react and react-dom must have the same version. No forced commit prefix: Renovate uses fix(deps) only when the group includes a runtime member, and chore(deps) otherwise.",
       "matchManagers": ["npm"],
       "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"],
       "groupName": "react"

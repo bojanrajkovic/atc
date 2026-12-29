@@ -44,12 +44,13 @@ export const RunCard = memo(function RunCard({ run, isTabStop }: RunCardProps) {
     uiStore.getState().openRun(run.id)
   }
 
-  // Hovering doesn't focus the card, so its button won't receive the Enter that the peek offers.
+  // The hover card tells the user to press Enter, but hovering doesn't focus the card's button, so
+  // this listens on the window.
   useEffect(() => {
     if (!isPeeking) return
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target instanceof Element ? event.target : null
-      // Enter belongs to the control with a visible focus ring, if there is one.
+      // If a control has a visible focus ring, that control handles Enter.
       if (event.key !== 'Enter' || target?.matches(':focus-visible')) return
       event.preventDefault()
       setIsPeeking(false)
@@ -63,11 +64,13 @@ export const RunCard = memo(function RunCard({ run, isTabStop }: RunCardProps) {
     <HoverCard
       open={isPeeking}
       onOpenChange={(next, { reason }) => {
-        // Arrow keys move focus across cards, and a peek on each one would cover the board.
+        // Keyboard focus doesn't open the hover card, because it would cover the board as the arrow
+        // keys move between cards.
         const isHover =
           reason !== 'trigger-focus' &&
           window.matchMedia('(hover: hover) and (pointer: fine)').matches
-        // A click just before the delay ends opens the panel, which the peek must not cover.
+        // If the user clicks just before the delay ends, the panel is already open, and the hover
+        // card would cover it.
         const isPanelOpen = uiStore.getState().selectedRunId !== null
         setIsPeeking(next && isHover && !isPanelOpen)
       }}

@@ -13,8 +13,9 @@ export function useRovingFocus(columns: Columns) {
   const firstRunId = columns.find((runs) => runs.length > 0)?.[0]?.id ?? null
   const tabStopRunId = locate(focusedRunId, columns) === null ? firstRunId : focusedRunId
 
-  // Removing a focused card moves focus to <body> without a blur event, so the board still counts as
-  // focused. The run may have moved to another column, where it has a new card, or be gone.
+  // Removing a focused card moves focus to <body> without a blur event, so `boardHasFocus` is still
+  // true. This focuses the run's new card if the run moved to another column, or the first card if
+  // the run is gone.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a card can only disappear when columns change
   useLayoutEffect(() => {
     if (!boardHasFocus.current || document.activeElement !== document.body) return

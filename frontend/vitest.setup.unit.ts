@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 
-// jsdom's localStorage is unreliable, and uiStore reads it when its module loads, so the stub must
-// be in place before any test module.
+// jsdom's localStorage is unreliable, so this replaces it with a stub. uiStore reads localStorage
+// when its module loads, so the stub must be in place before any test module loads.
 const _mockLocalStorage = (() => {
   let store: Record<string, string> = {}
   return {
@@ -19,7 +19,7 @@ const _mockLocalStorage = (() => {
 })()
 vi.stubGlobal('localStorage', _mockLocalStorage)
 
-// jsdom has no matchMedia, and RunCard calls it.
+// RunCard calls matchMedia, which jsdom doesn't implement.
 vi.stubGlobal(
   'matchMedia',
   vi.fn().mockImplementation((query: string) => ({

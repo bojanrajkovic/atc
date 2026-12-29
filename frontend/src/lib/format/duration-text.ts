@@ -5,9 +5,8 @@ import { formatDuration, parseIso } from './duration'
 /**
  * Compute the duration text for a run.
  *
- * The text for a completed run doesn't depend on `nowMs`, unless the run needs
- * approval. A component that selects this text from the store therefore doesn't
- * re-render every second for a finished run.
+ * For a completed run, the text doesn't depend on `nowMs` unless the run needs approval, so a
+ * component that selects this text doesn't re-render every second.
  */
 export function computeDurationText(
   run: Pick<WorkflowRun, 'status' | 'conclusion' | 'runStartedAt' | 'createdAt' | 'updatedAt'>,

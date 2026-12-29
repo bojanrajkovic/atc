@@ -11,7 +11,7 @@ declare global {
     }
     /** Set in development builds only, like `__stores`. */
     eventDispatcher?: typeof import('@/lib/dispatcher')['eventDispatcher']
-    /** The IDs of elements passed to scrollIntoView. Set by an e2e test. */
+    /** The IDs of the elements that the page scrolled into view. An e2e test sets this. */
     __scrolledIds?: string[]
   }
 }

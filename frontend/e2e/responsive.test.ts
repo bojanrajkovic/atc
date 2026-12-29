@@ -85,7 +85,7 @@ test.describe('Responsive layout', () => {
     expect(tracks.length).toBe(1)
   })
 
-  test('640px width: the runner pools get their own row in the TopBar', async ({ page }) => {
+  test('640px width: the runner pools are on their own row in the TopBar', async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 800 })
     await setupWithRuns(page)
 

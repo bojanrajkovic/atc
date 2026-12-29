@@ -1,6 +1,7 @@
 import type { StatusKey } from '@/lib/format/status-key'
 
-// Each status has its own symbol as well as a color, so color never carries the meaning alone.
+// Each status has a symbol as well as a color, so users can read the status without seeing the
+// color.
 const SYMBOLS: Record<StatusKey, { symbol: string; label: string }> = {
   Queued: { symbol: '◐', label: 'Queued' },
   InProgress: { symbol: '▶', label: 'In Progress' },
@@ -15,7 +16,9 @@ const SYMBOLS: Record<StatusKey, { symbol: string; label: string }> = {
   Skipped: { symbol: '○', label: 'Skipped' },
 }
 
-/** A status symbol in the color of the nearest `--status-color`. See `statusStyle`. */
+/**
+ * Renders a status symbol in the color that the nearest `--status-color` sets. See `statusStyle`.
+ */
 export function StatusIcon({ value }: { value: StatusKey }) {
   const { symbol, label } = SYMBOLS[value]
   return (

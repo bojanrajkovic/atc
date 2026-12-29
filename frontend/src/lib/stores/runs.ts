@@ -50,8 +50,8 @@ function statusOf(action: RunEventEnvelope['action']): RunStatus | null {
     case 'Completed':
       return 'Completed'
     default:
-      // A newer server can send an action this build doesn't know. Throwing would drop every other
-      // event in the batch, so the caller skips this one.
+      // A newer server can send an action that this build doesn't know. Return null so that the
+      // caller skips the event, because throwing would discard the whole batch.
       action satisfies never
       return null
   }
@@ -69,7 +69,7 @@ function nextRun(
   if (status === null) return existing
   const conclusion = envelope.action.type === 'Completed' ? envelope.action.data.conclusion : null
 
-  // An older server omits runAttempt during a rolling deploy, despite the type.
+  // An older server omits runAttempt during a rolling deploy, although the type requires it.
   const runAttempt = envelope.runAttempt ?? 1
 
   // A delayed event from an earlier attempt must not overwrite a newer attempt. Both backend stores
@@ -217,11 +217,11 @@ export const runStore = createStore<RunState>()((set, get) => ({
 }))
 
 /**
- * Whether a completed run or job is past the display TTL. The server applies the same check in SQL,
- * including keeping a row that is exactly at the cutoff.
+ * Returns whether a completed run or job is past the display TTL. A row exactly at the cutoff stays
+ * visible. The server applies the same check in SQL.
  *
- * A row without `completedAt` never expires: rows completed before that column existed have none,
- * and an older server omits the field.
+ * A row without `completedAt` never expires. An older server omits the field, and rows that
+ * completed before the column existed don't have a value.
  */
 function isExpired(
   status: RunStatus | JobStatus,
@@ -238,14 +238,14 @@ function compare<T extends string | bigint>(a: T, b: T): number {
   return a < b ? -1 : 1
 }
 
-/** Queued runs, oldest first. */
+/** Returns queued runs, oldest first. */
 export function queuedRuns(runs: RunMap): WorkflowRun[] {
   return [...runs.values()]
     .filter((run) => run.status === 'Queued')
     .sort((a, b) => compare(a.createdAt, b.createdAt) || compare(a.id, b.id))
 }
 
-/** Running runs, most recently started first. */
+/** Returns in-progress runs, most recently started first. */
 export function inProgressRuns(runs: RunMap): WorkflowRun[] {
   return [...runs.values()]
     .filter((run) => run.status === 'InProgress')
@@ -256,7 +256,7 @@ export function inProgressRuns(runs: RunMap): WorkflowRun[] {
     )
 }
 
-/** Completed runs inside the display TTL, most recently updated first. */
+/** Returns completed runs inside the display TTL, most recently updated first. */
 export function completedRuns(
   runs: RunMap,
   displayTtlSeconds: number,
@@ -272,9 +272,9 @@ export function completedRuns(
 }
 
 /**
- * A run's jobs from its current attempt or a later one. GitHub gives each attempt new job IDs under
- * the same run ID. A re-run's jobs can arrive before the run's own event, so later attempts count.
- * Jobs that arrive before their run are all kept.
+ * Returns a run's jobs from its current attempt or a later one. GitHub gives each attempt new job
+ * IDs under the same run ID. Later attempts are included because a re-run's jobs can arrive before
+ * the run's own event. If the run itself hasn't arrived yet, this returns all of its jobs.
  */
 export function currentJobs(
   { runs, jobsByRun }: Pick<RunState, 'runs' | 'jobsByRun'>,
@@ -286,7 +286,7 @@ export function currentJobs(
   return jobs.filter((job) => job.runAttempt >= attempt)
 }
 
-/** `currentJobs` for every run that has jobs. */
+/** Calls `currentJobs` for every run that has jobs. */
 export function currentJobsByRun(state: Pick<RunState, 'runs' | 'jobsByRun'>): JobsByRun {
   return new Map([...state.jobsByRun.keys()].map((runId) => [runId, currentJobs(state, runId)]))
 }

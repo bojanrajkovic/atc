@@ -6,7 +6,7 @@ import { connectionStore } from '@/lib/stores/connection'
 export function useConnection(): void {
   useEffect(() => {
     const manager = new ConnectionManager(window.location.origin)
-    // The manager retries on its own, so a failed first attempt needs no handling here.
+    // The manager retries a failed first attempt, so ignore the error here.
     manager.connect().catch(() => {})
 
     const unsubscribe = connectionStore.subscribe((state, previous) => {

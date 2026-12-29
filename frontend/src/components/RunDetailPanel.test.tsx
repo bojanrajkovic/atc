@@ -55,7 +55,7 @@ describe('opening and closing', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
-  it('comes back after signing in again', async () => {
+  it('reopens after the user signs in again', async () => {
     openPanel()
     act(() => {
       connectionStore.setState({ status: 'unauthenticated' })
@@ -112,7 +112,7 @@ describe('contents', () => {
     expect(field(panel, 'Runner')).toBe('—')
   })
 
-  it('links to the run on GitHub in a new tab, without access to this one', () => {
+  it('links to the run on GitHub in a new tab, with rel="noopener noreferrer"', () => {
     openPanel({ htmlUrl: 'https://github.com/o/r/actions/runs/1' })
     const link = screen.getByRole('link', { name: 'Go to run' })
     expect(link.getAttribute('href')).toBe('https://github.com/o/r/actions/runs/1')

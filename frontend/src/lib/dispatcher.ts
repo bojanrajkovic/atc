@@ -11,8 +11,8 @@ import type { WireFrame } from '@/lib/types/generated/WireFrame'
 const warnedUnknownTypes = new Set<string>()
 
 /**
- * Whether this build can apply an event. A newer server can send a type that this build doesn't
- * know. Throwing would drop the whole batch, so the event is skipped, with one warning per type.
+ * Returns whether this build can apply an event, and logs one warning per unknown type. A newer
+ * server can send a type that this build doesn't know, and throwing would discard the whole batch.
  */
 function isKnownEvent(event: WebhookEvent): boolean {
   switch (event.type) {
@@ -41,10 +41,9 @@ class EventDispatcher {
   /**
    * Route an incoming wire frame.
    *
-   * Committed frames are RAF-coalesced into `buffer` so a burst of webhook
-   * events lands as a single store update. ConfigUpdate /
-   * ConfigReloadError frames are out-of-band (low volume, no per-frame
-   * batching needed) — they bypass RAF and apply immediately.
+   * Committed frames go into `buffer`, which is flushed once per animation frame, so a burst of
+   * webhook events causes a single store update. ConfigUpdate / ConfigReloadError frames are
+   * out-of-band (low volume, no per-frame batching needed) — they bypass RAF and apply immediately.
    *
    * Accepts either a `WireFrame` (the production wire shape) or a bare
    * `CommittedEvent` (a legacy shorthand used by tests and by the E2E

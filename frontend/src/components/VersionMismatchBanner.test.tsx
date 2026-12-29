@@ -22,7 +22,7 @@ function observe(...versions: string[]) {
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
 const banner = () => screen.getByRole('status')
 
-it('is hidden while the server keeps its version', () => {
+it('is hidden while the server version stays the same', () => {
   observe('v1', 'v1')
   render(<VersionMismatchBanner />)
   expect(screen.queryByRole('status')).toBeNull()
@@ -57,7 +57,7 @@ it('reloads right away on request', () => {
   expect(refreshNow).toHaveBeenCalledOnce()
 })
 
-it('keeps the countdown from screen readers, which would announce every second', () => {
+it('hides the countdown from screen readers, because they would announce every second', () => {
   observe('v1', 'v2')
   render(<VersionMismatchBanner />)
   expect(screen.getByText(/Refreshing in/).closest('[aria-hidden="true"]')).not.toBeNull()

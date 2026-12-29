@@ -14,7 +14,7 @@ export default defineConfig({
     name: 'unit',
     environment: 'jsdom',
     pool: 'threads',
-    // Vitest picks one worker on GitHub's runners, which runs the suite serially.
+    // On GitHub's runners, Vitest defaults to one worker and runs the suite serially.
     ...(process.env.CI ? { maxWorkers: 2 } : {}),
     // msw 3 ships ESM-only; jsdom's browser export condition nulls @mswjs/interceptors/ClientRequest unless inlined.
     server: { deps: { inline: [/msw/, /@mswjs\/interceptors/] } },

@@ -12,7 +12,7 @@ import {
 } from '@/lib/stores/runs'
 import { uiStore } from '@/lib/stores/ui'
 
-/** Every run in each kanban column: queued, in progress, and completed. */
+/** Returns the runs in the queued, in-progress, and completed columns, before the pool filter. */
 export function useColumns(): Columns {
   const runs = useStore(runStore, (s) => s.runs)
   const displayTtlSeconds = useStore(runStore, (s) => s.displayTtlSeconds)
@@ -26,12 +26,12 @@ export function useColumns(): Columns {
 
 const NO_JOBS: JobsByRun = new Map()
 
-/** The runs in each kanban column that match the pool filter. */
+/** Returns the runs in each kanban column that match the pool filter. */
 export function useVisibleColumns(): Columns {
   const [queued, inProgress, completed] = useColumns()
   const runs = useStore(runStore, (s) => s.runs)
   const filter = useStore(uiStore, (s) => s.activePoolFilter)
-  // Only the filter reads jobs. Without one, a job event doesn't re-render the board.
+  // Only the filter reads jobs, so without a filter, a job event doesn't re-render the board.
   const jobsByRun = useStore(runStore, (s) => (filter === null ? NO_JOBS : s.jobsByRun))
 
   const jobs = currentJobsByRun({ runs, jobsByRun })

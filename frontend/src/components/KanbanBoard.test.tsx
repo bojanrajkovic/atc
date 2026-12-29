@@ -24,7 +24,7 @@ const cardIds = (name: string) =>
     .queryAllByRole('article')
     .map((card) => card.dataset.runId)
 
-/** The run IDs of the cards in the tab order. */
+/** Returns the run IDs of the cards in the tab order. */
 const tabStops = () =>
   [...document.querySelectorAll<HTMLElement>('.run-card-activate[tabindex="0"]')].map(
     (button) => button.closest<HTMLElement>('.run-card')?.dataset.runId,
@@ -135,7 +135,7 @@ describe('pool filter', () => {
     expect(screen.getByRole('button', { name: 'Clear pool filter' })).toBeTruthy()
   })
 
-  it('moves the tab stop and the arrow keys past hidden cards', () => {
+  it('skips hidden cards when it sets the tab stop and handles arrow keys', () => {
     uiStore.setState({ activePoolFilter: poolKey(['linux', 'x64']) })
     render(<KanbanBoard />)
     expect(tabStops()).toEqual(['2'])
@@ -161,7 +161,7 @@ describe('keyboard navigation', () => {
     // fireEvent returns false when the handler called preventDefault.
     !fireEvent.keyDown(document.activeElement ?? document.body, init)
 
-  it('starts with one tab stop, on the first card of the first column that has one', () => {
+  it('starts with one tab stop, on the first card of the first non-empty column', () => {
     runStore.getState().loadSnapshot([run(2n, { status: 'InProgress' })], [])
     render(<KanbanBoard />)
     expect(tabStops()).toEqual(['2'])
@@ -176,13 +176,13 @@ describe('keyboard navigation', () => {
     expect(focusedRun()).toBe('2')
     expect(tabStops()).toEqual(['2'])
 
-    // The empty middle column is skipped.
+    // ArrowRight skips the empty middle column.
     press({ key: 'ArrowRight' })
     expect(focusedRun()).toBe('3')
     expect(tabStops()).toEqual(['3'])
   })
 
-  it('stays put at the edge, and still stops the page from scrolling', () => {
+  it('keeps focus on the same card at the edge, and still prevents page scrolling', () => {
     renderFocused('2')
     expect(press({ key: 'ArrowDown' })).toBe(true)
     expect(focusedRun()).toBe('2')
@@ -200,13 +200,13 @@ describe('keyboard navigation', () => {
     expect(focusedRun()).toBe('1')
   })
 
-  it('makes a card the tab stop when it gets focus some other way', () => {
+  it('makes a card the tab stop when something other than an arrow key focuses it', () => {
     renderFocused('2')
     expect(tabStops()).toEqual(['2'])
   })
 })
 
-describe('focus when the focused card goes away', () => {
+describe('focus when the focused card disappears', () => {
   const focus = (runId: string) =>
     act(() =>
       document
@@ -236,13 +236,13 @@ describe('focus when the focused card goes away', () => {
     expect(tabStops()).toEqual(['1'])
   })
 
-  it('does nothing when the last run goes', () => {
+  it('leaves focus on <body> when the last run disappears', () => {
     focus('2')
     act(() => runStore.setState({ runs: new Map() }))
     expect(document.activeElement).toBe(document.body)
   })
 
-  it('leaves focus alone when it was elsewhere', () => {
+  it("doesn't move focus that's outside the board", () => {
     const outside = document.body.appendChild(document.createElement('button'))
     focus('2')
     act(() => outside.focus())

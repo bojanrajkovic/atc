@@ -280,7 +280,7 @@ test.describe('URL deep link', () => {
   test('deep link — Esc-closing a deep-linked panel restores focus to the URL run card', async ({
     page,
   }) => {
-    // Nobody clicked a card to open this panel, so focus must go to the card of the run it shows.
+    // The URL opened this panel, so closing it must focus the card of the run that it shows.
     await preparePage(page, snapshotWith([makeWorkflowRun(1), makeWorkflowRun(2)]))
     await page.goto('/?run=1')
     await page.waitForSelector('[role="dialog"]', { timeout: 5_000 })
@@ -318,7 +318,7 @@ test.describe('URL deep link', () => {
     expect(focusedRunId).toBe('1')
   })
 
-  test('deep link — closing the panel after Back focuses the card of the run it shows', async ({
+  test('deep link — after Back, closing the panel focuses the card of the run that it showed', async ({
     page,
   }) => {
     await preparePage(page, snapshotWith([makeWorkflowRun(1), makeWorkflowRun(2)]))
@@ -349,7 +349,7 @@ test.describe('URL deep link', () => {
     await expect(page.locator('article[data-run-id="1"] .run-card-activate')).toBeFocused()
   })
 
-  test('deep link — Back to a run link while signed out keeps the link and opens it after sign-in', async ({
+  test('deep link — going back to a run link while signed out keeps the link, and signing in opens the run', async ({
     page,
   }) => {
     await preparePage(page, snapshotWith([makeWorkflowRun(1)]))

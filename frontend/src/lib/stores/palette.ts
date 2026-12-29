@@ -21,7 +21,7 @@ export interface PaletteState {
   exitSubmenu(): void
 }
 
-/** Storage can throw, for example in a sandboxed iframe. The palette works without it. */
+/** Loads the saved run IDs. Returns an empty list when storage throws, as in a sandboxed iframe. */
 function loadRecentRunIds(): bigint[] {
   try {
     const saved = sessionStorage.getItem(RECENT_KEY)
@@ -54,11 +54,11 @@ paletteStore.subscribe(({ recentRunIds }, previous) => {
   try {
     sessionStorage.setItem(RECENT_KEY, JSON.stringify(recentRunIds.map(String)))
   } catch {
-    // See loadRecentRunIds.
+    // Storage can throw here too. The palette works without saved runs.
   }
 })
 
-// Forgets a recent run when it leaves the dashboard.
+// Removes a recent run from the list when the run leaves the dashboard.
 runStore.subscribe(({ runs }, previous) => {
   if (runs === previous.runs) return
   const { recentRunIds } = paletteStore.getState()

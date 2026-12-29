@@ -78,7 +78,7 @@ describe('recent runs', () => {
     expect(second.paletteStore.getState().recentRunIds).toEqual([9007199254740993n, 100n])
   })
 
-  it('keeps saved runs until the first snapshot, then forgets the ones that are gone', async () => {
+  it('keeps saved runs until the first snapshot, then removes the ones that are gone', async () => {
     sessionStorage.setItem('atc.palette.recent', '["1","2"]')
     const { paletteStore, runStore } = await loadStore()
     expect(paletteStore.getState().recentRunIds).toEqual([1n, 2n])

@@ -25,8 +25,8 @@ const cmdOrCtrl = process.platform === 'darwin' ? 'Meta' : 'Control'
 // ---------------------------------------------------------------------------
 
 /**
- * Standard page setup, with hover turned off so that no hover card opens during a test.
- * See {@link setupMockedPage}.
+ * Sets up the page with hover disabled, so hover cards stay closed during a test. See
+ * {@link setupMockedPage}.
  */
 async function setupPage(page: Page): Promise<void> {
   await setupMockedPage(page, { stubHover: true })

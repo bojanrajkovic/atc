@@ -162,7 +162,6 @@ describe('runnerPools', () => {
     expect(poolsFor(job, run)).toMatchObject([{ queued: 1 }])
   })
 
-  // GitHub sends no final event for a job that never started when its run is cancelled.
   it('ignores a queued job whose run completed', () => {
     const job = createMockJob({ id: 1n, runId: 10n, status: 'Queued', labels: ['ubuntu-latest'] })
     const run = createMockRun({ id: 10n, status: 'Completed', conclusion: 'Cancelled' })

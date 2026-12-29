@@ -214,8 +214,8 @@ describe('ConnectionManager — 401-aware connection states', () => {
       await manager.connect()
       expect(connectionStore.getState().status).toBe('unauthenticated')
 
-      // retry() clears the reason and asks for a reconnect. In the app, useConnection makes the
-      // reconnect() call; its own test covers that.
+      // retry() clears the reason and requests a reconnect. In the app, useConnection then calls
+      // reconnect().
       connectionStore.getState().retry()
       expect(connectionStore.getState().authReason).toBe(null)
       manager.reconnect()

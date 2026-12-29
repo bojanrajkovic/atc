@@ -91,7 +91,7 @@ export function RunDetailPanel() {
   const [shownRun, setShownRun] = useState(run)
   if (run !== undefined && run !== shownRun) setShownRun(run)
 
-  // The run can disappear while its panel is open. Before the snapshot loads, every run looks missing.
+  // Closes the panel when its run disappears. Until the snapshot loads, every run looks missing.
   const isConnected = useStore(connectionStore, (s) => s.status === 'connected')
   const isMissing = isConnected && selectedRunId !== null && run === undefined
   useEffect(() => {
