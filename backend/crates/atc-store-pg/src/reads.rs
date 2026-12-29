@@ -32,7 +32,7 @@ pub(super) fn parse_run_status(s: &str) -> Result<RunStatus, PersistError> {
     }
 }
 
-pub(super) fn parse_job_status(s: &str) -> Result<JobStatus, PersistError> {
+pub(crate) fn parse_job_status(s: &str) -> Result<JobStatus, PersistError> {
     match s {
         "Queued" => Ok(JobStatus::Queued),
         "Waiting" => Ok(JobStatus::Waiting),

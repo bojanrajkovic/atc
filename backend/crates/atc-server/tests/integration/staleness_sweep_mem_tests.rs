@@ -39,23 +39,20 @@ async fn stale_job_is_swept() {
         .await
         .expect("seed run");
     store
-        .apply_job_event(JobEventEnvelope {
-            created_at: now - chrono::Duration::hours(72),
-            started_at: None,
-            ..make_job_event(
-                job_id,
-                run_id,
-                "test-org",
-                "test-repo",
-                JobEvent::Queued {
-                    labels: vec!["ubuntu-latest".to_string()],
-                    steps: vec![],
-                },
-            )
-        })
+        .apply_job_event(make_job_event(
+            job_id,
+            run_id,
+            "test-org",
+            "test-repo",
+            JobEvent::Queued {
+                labels: vec!["ubuntu-latest".to_string()],
+                steps: vec![],
+            },
+        ))
         .await
         .expect("seed stale job");
 
+    clock.advance(chrono::Duration::hours(72));
     let mut rx = store.subscribe();
     store.sweep_stale(THRESHOLD).await;
 
@@ -93,20 +90,16 @@ async fn already_completed_job_is_not_reswept() {
         .await
         .expect("seed run");
     store
-        .apply_job_event(JobEventEnvelope {
-            created_at: now - chrono::Duration::hours(72),
-            started_at: None,
-            ..make_job_event(
-                job_id,
-                run_id,
-                "test-org",
-                "test-repo",
-                JobEvent::Queued {
-                    labels: vec!["ubuntu-latest".to_string()],
-                    steps: vec![],
-                },
-            )
-        })
+        .apply_job_event(make_job_event(
+            job_id,
+            run_id,
+            "test-org",
+            "test-repo",
+            JobEvent::Queued {
+                labels: vec!["ubuntu-latest".to_string()],
+                steps: vec![],
+            },
+        ))
         .await
         .expect("seed job");
 
@@ -134,6 +127,7 @@ async fn already_completed_job_is_not_reswept() {
         .await
         .expect("real completion");
 
+    clock.advance(chrono::Duration::hours(72));
     store.sweep_stale(THRESHOLD).await;
 
     let job = store
@@ -148,6 +142,46 @@ async fn already_completed_job_is_not_reswept() {
          flagged: Completed -> Completed is an admitted idempotent replay, not a \
          rejected transition, so only an atomic recheck-and-write closes this race"
     );
+}
+
+/// The sweep skips a job if the store accepted an event for it within the
+/// threshold, even when GitHub's timestamps in the payload are older.
+#[tokio::test]
+async fn old_job_with_recent_event_is_not_swept() {
+    let now = fixed_test_timestamp();
+    let clock = Arc::new(TestClock::new(now));
+    let store = InMemoryStore::new_for_test(clock.clone(), Duration::from_hours(1), 256);
+
+    let run_id = RunId(9_600_301);
+    let job_id = JobId(9_600_302);
+    let queued = make_job_event(
+        job_id,
+        run_id,
+        "test-org",
+        "test-repo",
+        JobEvent::Queued {
+            labels: vec!["ubuntu-latest".to_string()],
+            steps: vec![],
+        },
+    );
+    store
+        .apply_run_event(make_run_event(run_id, RunEvent::Requested))
+        .await
+        .expect("seed run");
+    store
+        .apply_job_event(queued.clone())
+        .await
+        .expect("seed job");
+
+    clock.advance(chrono::Duration::hours(72));
+    store
+        .apply_job_event(queued)
+        .await
+        .expect("apply the same payload again");
+    store.sweep_stale(THRESHOLD).await;
+
+    let job = store.get_job(&job_id).await.expect("job should exist");
+    assert_eq!(job.status, atc_core::JobStatus::Queued);
 }
 
 /// A run with no jobs, past the threshold, is force-completed with

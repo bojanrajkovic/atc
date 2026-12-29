@@ -75,6 +75,9 @@ pub(crate) struct StateData {
     pub(crate) runs: HashMap<RunId, WorkflowRun>,
     /// Primary map of jobs by ID.
     pub(crate) jobs: HashMap<JobId, Job>,
+    /// The time the store last accepted an event for each job. The staleness
+    /// sweep measures a job's age from this time.
+    pub(crate) job_last_activity: HashMap<JobId, DateTime<Utc>>,
     /// Jobs grouped by parent run.
     pub(crate) jobs_by_run: HashMap<RunId, HashSet<JobId>>,
     /// Jobs grouped by repository.
@@ -86,9 +89,16 @@ impl StateData {
         Self {
             runs: HashMap::new(),
             jobs: HashMap::new(),
+            job_last_activity: HashMap::new(),
             jobs_by_run: HashMap::new(),
             jobs_by_repo: HashMap::new(),
         }
+    }
+
+    fn is_stale_job(&self, job: &Job, now: DateTime<Utc>, threshold: Duration) -> bool {
+        self.job_last_activity
+            .get(&job.id)
+            .is_some_and(|&t| atc_core::state_machine::is_stale_job(job.status, t, now, threshold))
     }
 
     /// Whether `run_id` currently has at least one non-`Completed` job at
@@ -361,6 +371,7 @@ impl InMemoryStore {
         // Remove expired jobs from primary map, collect affected run IDs
         let mut affected_run_ids = HashSet::new();
         for job_id in &expired_job_ids {
+            state.job_last_activity.remove(job_id);
             if let Some(job) = state.jobs.remove(job_id) {
                 affected_run_ids.insert(job.run_id);
             }
@@ -441,7 +452,7 @@ impl InMemoryStore {
             state
                 .jobs
                 .values()
-                .filter(|j| atc_core::state_machine::is_stale_job(j, now, threshold))
+                .filter(|j| state.is_stale_job(j, now, threshold))
                 .map(|j| j.id)
                 .collect()
         };
@@ -501,7 +512,7 @@ impl InMemoryStore {
         let Some(existing) = state.jobs.get(&job_id).cloned() else {
             return false;
         };
-        if !atc_core::state_machine::is_stale_job(&existing, now, threshold) {
+        if !state.is_stale_job(&existing, now, threshold) {
             return false;
         }
         let Some(parent) = state.runs.get(&existing.run_id) else {
@@ -815,6 +826,7 @@ impl InMemoryStore {
         // Transition validated — commit via CoW remove-then-insert.
         state.jobs.remove(&job_id);
         state.jobs.insert(job_id, job);
+        state.job_last_activity.insert(job_id, self.clock.now());
 
         // Update secondary indexes on first sight
         if is_new {
