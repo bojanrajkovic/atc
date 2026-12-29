@@ -132,7 +132,7 @@ Swept runs and jobs go through the normal write path and reach clients as ordina
 
 ATC watches the directory that holds `ATC_CONFIG_FILE` and reloads `runner_pools` when the file changes. It watches the directory because Kubernetes updates a ConfigMap by swapping a symlink. A `subPath` mount never receives that swap, so reload doesn't work with one.
 
-A bad file leaves the current pools in place and shows an error notice in the UI. Every other setting needs a restart, and ATC logs a warning when one of them changes in the file.
+If the file is invalid, ATC keeps the current pools, and the UI shows an error notice. Every other setting needs a restart, and ATC logs a warning when one of them changes in the file.
 
 ## GitHub login
 

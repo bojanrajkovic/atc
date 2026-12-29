@@ -7,10 +7,11 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { connectionStore } from '@/lib/stores/connection'
 
-/** Says that the server rejected a config change and still uses the previous config. */
+/** Tells the user that the server rejected a config change and still uses the previous config. */
 function ConfigErrorNotice({ reason }: { reason: string }) {
   return (
-    // The live region in Notices announces the notice, so this overrides Alert's default role, which would announce it again.
+    // `Notices` announces this error in its live region. Alert's default role would announce it a
+    // second time.
     <Alert role="note" variant="destructive">
       <TriangleAlertIcon />
       <AlertTitle>Config reload failed on server</AlertTitle>
@@ -29,7 +30,10 @@ function ConfigErrorNotice({ reason }: { reason: string }) {
   )
 }
 
-/** Counts down to the page reload. `Notices` does the reload, because this can be closed. */
+/**
+ * Counts down to the page reload. `Notices` reloads the page, because the user can close this
+ * countdown before it ends.
+ */
 function ReloadNotice({ reloadAt }: { reloadAt: number }) {
   const [openedAt] = useState(Date.now)
   const [now, setNow] = useState(openedAt)
@@ -64,7 +68,7 @@ function ReloadNotice({ reloadAt }: { reloadAt: number }) {
   )
 }
 
-/** Shows a button that opens the list of notices. Hidden while there are none. */
+/** Shows a button that opens the list of notices, if there are any. */
 export function Notices() {
   const configError = useStore(connectionStore, (s) => s.configReloadError)
   const reloadAt = useStore(connectionStore, (s) => s.serverReloadAt)
@@ -73,7 +77,7 @@ export function Notices() {
   const [isOpen, setIsOpen] = useState(false)
   if (isOpen && count === 0) setIsOpen(false)
 
-  // Opens the list for a reload, because a page that reloads without warning looks broken.
+  // Opens the list for a scheduled reload, because a page that reloads without warning looks broken.
   const [shownReloadAt, setShownReloadAt] = useState<number | null>(null)
   if (reloadAt !== shownReloadAt) {
     setShownReloadAt(reloadAt)

@@ -24,7 +24,7 @@ const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
 const list = () => screen.queryByRole('dialog', { name: 'Notices' })
 const announcement = () => screen.getByRole('status', { name: 'Notices' }).textContent
 
-it('shows no button without notices', () => {
+it('hides the button when there are no notices', () => {
   observe('v1', 'v1')
   render(<Notices />)
   expect(screen.queryByRole('button')).toBeNull()
@@ -54,7 +54,7 @@ it('opens by itself for a new version and counts down once a second', () => {
   expect(list()?.textContent).toContain('Refreshing in 30s')
   wait(1_000)
   expect(list()?.textContent).toContain('Refreshing in 29s')
-  // Screen readers would announce every second of a countdown.
+  // The announcement leaves out the countdown, because screen readers would read out every second.
   expect(announcement()).toBe('A new build is available. The page will refresh shortly.')
 })
 
@@ -69,7 +69,7 @@ it('reloads the page once, even when the list is closed', () => {
   expect(refreshNow).toHaveBeenCalledOnce()
 })
 
-it('starts over and opens again when a third version arrives', () => {
+it('restarts the countdown and reopens the list when a third version arrives', () => {
   observe('v1', 'v2')
   render(<Notices />)
   fireEvent.click(screen.getByRole('button', { name: '1 notice' }))
@@ -80,7 +80,7 @@ it('starts over and opens again when a third version arrives', () => {
   expect(refreshNow).not.toHaveBeenCalled()
 })
 
-it('reloads right away on request', () => {
+it('reloads the page when the user clicks Refresh now', () => {
   observe('v1', 'v2')
   render(<Notices />)
   fireEvent.click(screen.getByRole('button', { name: 'Refresh now' }))

@@ -96,7 +96,7 @@ test.describe('Config hot reload', () => {
     await expect(page.getByText('3/20')).toBeVisible()
   })
 
-  test('ConfigReloadError WireFrame adds a dismissible notice without breaking the dashboard', async ({
+  test('a ConfigReloadError frame adds a dismissible notice and leaves the dashboard unchanged', async ({
     page,
   }) => {
     await page.route('**/v1/state', (route) => {

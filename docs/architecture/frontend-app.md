@@ -109,8 +109,8 @@ Arrow keys move between cards in the kanban. Only one card is in the tab order a
 
 A button beside the connection light shows how many notices there are and opens a list of them. It's hidden when there are none.
 
-- **New version.** The server sends its version on every connection. If it changes, the page reloads after 30 seconds. The list opens by itself to warn the user, and offers to reload right away. Closing the list doesn't stop the reload.
-- **Config error.** The server reports a rejected config reload. The list keeps the latest error for 60 seconds.
+- **New version.** The server sends its version on every connection. If it changes, the page reloads after 30 seconds. The list opens by itself to warn the user, and its **Refresh now** button reloads the page immediately. Closing the list doesn't stop the reload.
+- **Config error.** The server reports a rejected config reload. The list shows the latest error for 60 seconds.
 
 ## Screen readers
 

@@ -36,7 +36,7 @@ test.describe('Version-mismatch notice (issue #47)', () => {
     await expect(page.locator('[aria-label="Workflow run updates"]')).toBeAttached()
   })
 
-  test('no notice on first ServerHello (session-reference is set silently)', async ({ page }) => {
+  test('the first ServerHello stores the version without showing a notice', async ({ page }) => {
     await page.evaluate(() => {
       // biome-ignore lint/suspicious/noExplicitAny: dev-mode global bridge intentionally untyped
       const dispatcher = (window as any).eventDispatcher
@@ -46,7 +46,7 @@ test.describe('Version-mismatch notice (issue #47)', () => {
     await expect(page.getByText(/new build is available/i)).toHaveCount(0)
   })
 
-  test('a second ServerHello with a different version opens the notice without moving focus; Refresh now triggers reload', async ({
+  test('a ServerHello with a different version opens the list of notices without moving focus, and Refresh now reloads the page', async ({
     page,
   }) => {
     const settings = page.getByRole('button', { name: 'Settings' })
