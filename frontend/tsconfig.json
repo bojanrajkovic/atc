@@ -1,14 +1,15 @@
 {
   "compilerOptions": {
-    "baseUrl": ".",
     "paths": {
-      "$lib": ["src/lib"],
-      "$lib/*": ["src/lib/*"]
+      "$lib": ["./src/lib"],
+      "$lib/*": ["./src/lib/*"],
+      "@/*": ["./src/*"]
     },
 
     "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "jsx": "react-jsx",
     "isolatedModules": true,
     "resolveJsonModule": true,
     "esModuleInterop": true,
@@ -29,5 +30,5 @@
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["node", "svelte", "vite/client"]
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte", "vite.config.ts", "e2e/**/*.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.svelte", "vite.config.ts", "e2e/**/*.ts"]
 }

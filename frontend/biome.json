@@ -85,6 +85,7 @@
       "!!**/pnpm-lock.yaml",
       "!!**/.impeccable",
       "!!**/src/lib/types/generated",
+      "!!**/src/components/ui",
       "!!**/test-results",
       "!!**/playwright-report",
       "!!**/coverage"
