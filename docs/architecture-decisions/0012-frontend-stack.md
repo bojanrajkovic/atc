@@ -101,8 +101,5 @@ Rejected: HSL/RGB lack perceptual uniformity across hues, making consistent visu
 
 ## References
 
-- Ideation: [`docs/ideation/architecture-research.md`](../ideation/architecture-research.md) — webhook-backend + SPA architecture
-- Ideation: [`docs/ideation/design-research.md`](../ideation/design-research.md) — visual language, Concourse/Linear references, animation requirements
-- UI decomposition: [`docs/ideation/ui-decomposition/framework-evaluation.md`](../ideation/ui-decomposition/framework-evaluation.md) — shadcn-svelte vs Skeleton vs Melt UI vs Bits UI evaluation
 - Design system config: [`.impeccable.md`](../../.impeccable.md) — brand, color tokens, type scale, accessibility targets
 - Frontend architecture: [`docs/architecture/frontend-app.md`](../architecture/frontend-app.md) — component tree, store contracts, animation patterns

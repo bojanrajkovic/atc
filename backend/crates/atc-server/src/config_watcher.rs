@@ -366,9 +366,8 @@ async fn process_reload(
 
     match reload_runner_pools(config_path) {
         Ok(new_caps) => {
-            // Compare and replace under the same write guard — Decision 7 in
-            // the design plan (TOCTOU-safe; the equality check is inside the
-            // guard so a hypothetical concurrent writer can't slip in).
+            // Compare and replace under the same write guard, so another
+            // writer can't change the value in between.
             let mut guard = app_state.runner_pool_capacities.write().await;
             if *guard == new_caps {
                 tracing::debug!(

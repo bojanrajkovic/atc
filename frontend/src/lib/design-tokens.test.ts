@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest'
 // AAA misses (< 7:1 but >= 4.5:1) are reported as informational output only.
 
 // ========================= OKLCH -> contrast math =========================
-// Ported from docs/ideation/status-token-playground.html:756–793
 
 interface OklchTriple {
   L: number // 0–100 percentage form
@@ -68,7 +67,6 @@ type TokenName =
   | 'stale'
   | 'skipped'
 
-// Theme hue map from docs/ideation/status-token-playground.html:753
 const themeHueMap = {
   warm: 70,
   radar: 155,

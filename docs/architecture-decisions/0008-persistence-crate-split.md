@@ -119,7 +119,6 @@ Rejected: the constraint the whole exercise resolves.
 ## References
 
 - Issue: [#169 — refactor: extract atc-persist + atc-store-{pg,mem} crates](https://github.com/coderinserepeat/atc/issues/169)
-- Design plan: [`docs/design-plans/2026-05-15-persistence-crate-split.md`](../design-plans/2026-05-15-persistence-crate-split.md)
 - [ADR 0005](0005-persistentstore-trait-relocation.md) — superseded geographic claim about trait location
 - [ADR 0006](0006-stores-own-background-task-lifecycle.md) — preserved: stores still own `subscribe()` + `shutdown()`
 - [ADR 0007](0007-outbox-retention-policy.md) — outbox retention tasks owned by `PgStore`, unchanged by the split

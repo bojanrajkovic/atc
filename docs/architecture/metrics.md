@@ -74,7 +74,7 @@ Every metric ATC emits MUST ship with documentation in this section covering its
 - No replica or pod label is baked into any application metric — replica identity is added by the collector at ingest time. The exact label name depends on the collector path: Prometheus scrape discovery injects `pod` and `instance`; OTLP collectors with `resource_to_telemetry_conversion` (e.g., Grafana Alloy) promote resource attributes, so `k8s.pod.name` arrives as `k8s_pod_name`. Dashboard queries and PromQL examples in this doc use `k8s_pod_name` (the OTLP path).
 - Use HTTP semantic conventions for HTTP-shaped metrics: `http.request.method`, `http.response.status_code`, `http.route`, `url.scheme`. The `axum-otel-metrics` middleware emits these on the request-duration histogram.
 
-Every new metric MUST extend [Operational metrics](#operational-metrics) with the seven-element block before merge. The doc-staleness gate (`scripts/check-docs-lefthook.sh`) blocks the push if backend metric changes land without a matching update here.
+Every new metric MUST extend [Operational metrics](#operational-metrics) with the seven-element block before merge.
 
 The seven elements:
 
@@ -138,7 +138,7 @@ The link-not-parent design is intentional: `drain.pass` is a per-tick root (see 
 
 `tracing-opentelemetry` only exports a span to the OTel pipeline when it closes. A span attached to a `tokio::spawn`-ed future via `.instrument(span)` closes when the task ends — for long-lived background tasks (the listener loop, the drain loop, the eviction loop) that means "at process shutdown." Under normal operation the span never exports, and a SIGKILL or OOM kill loses it entirely.
 
-The fix is per-tick roots: decorate the handler function (`listener.recv`, `drain.pass`, `eviction.sweep`) with `#[tracing::instrument(name = "...", ...)]` directly. Each iteration is then a fresh root that exports as soon as it returns. `drain.broadcast` stays a child of `drain.pass` because it is constructed inside the instrumented `drain_pass` function. The rationale was first written in `docs/design-plans/2026-05-13-eviction-fold-into-in-memory-store.md` (§ "Postscript") and extended to listener/drain in issue #170.
+The fix is per-tick roots: decorate the handler function (`listener.recv`, `drain.pass`, `eviction.sweep`) with `#[tracing::instrument(name = "...", ...)]` directly. Each iteration is then a fresh root that exports as soon as it returns. `drain.broadcast` stays a child of `drain.pass` because it is constructed inside the instrumented `drain_pass` function.
 
 ### Shutdown ordering
 

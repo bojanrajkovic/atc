@@ -12,8 +12,6 @@ import { makeRunEvent, sendWS } from './lib/ws-mock'
  *
  * Tab-in entry and tabindex invariants are covered in run-card-interactivity.test.ts.
  * All scenarios use focusFirstCard() for deterministic focus entry.
- *
- * @see docs/design-plans/2026-05-01-kanban-keyboard-nav.md
  */
 
 // ---------------------------------------------------------------------------

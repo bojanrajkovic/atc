@@ -117,7 +117,7 @@ required.
 
 ## Footnote — operator-declared capacity (issue #16)
 
-Issue #16 (closed by [`docs/design-plans/2026-05-13-issue-16-runner-pool-capacity.md`](../design-plans/2026-05-13-issue-16-runner-pool-capacity.md)) introduces operator-declared pool capacity. This does **not** undo this ADR: capacity is operator config, not derived state.
+Issue #16 introduces operator-declared pool capacity. This does **not** undo this ADR: capacity is operator config, not derived state.
 
 The delivery path:
 
@@ -130,7 +130,7 @@ No backend `atc_runner_pool_*` Prometheus gauge is reintroduced — that path wo
 
 ### Extension — unbounded pools (issue #176)
 
-Issue #176 (closed by [`docs/design-plans/2026-05-15-issue-176-unbounded-runner-pools.md`](../design-plans/2026-05-15-issue-176-unbounded-runner-pools.md)) extends operator-declared capacity to cover the "no renderable ceiling" case. Operators declare a pool unbounded by writing `capacity: null` in the YAML config; the key must be present. The wire-snapshot field `RunnerPoolCapacity.capacity` becomes `Option<u32>` (`number | null` on the TS side).
+Issue #176 extends operator-declared capacity to cover the "no renderable ceiling" case. Operators declare a pool unbounded by writing `capacity: null` in the YAML config; the key must be present. The wire-snapshot field `RunnerPoolCapacity.capacity` becomes `Option<u32>` (`number | null` on the TS side).
 
 The frontend composes `RunnerPoolStats.total` as a `RunnerPoolTotal` adjacent-tagged enum during the merge: `Bounded(u32)` when the operator declared an integer, `Unbounded` when the operator declared `null`, `Undeclared` when the pool has no matching declaration. This is a frontend-emitted shape — the backend does not re-derive `RunnerPoolTotal`; the wire only carries `RunnerPoolCapacity` declarations and the frontend's merge produces the three-way discrimination. The ADR's architectural boundary is unchanged.
 

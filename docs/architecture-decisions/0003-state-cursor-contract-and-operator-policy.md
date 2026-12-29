@@ -173,9 +173,6 @@ independent run-row TTL) is a Phase 2 schema decision.
 - ADR 0002 — [PostgreSQL outbox + symmetric replicas for live state](./0002-state-externalization-postgres-outbox.md)
 - ADR 0004 — [Frontend-derived pool stats](./0004-frontend-derived-pool-stats.md)
 - Issue: [#7 — design: externalize live state to support multi-replica deployments](https://github.com/bojanrajkovic/atc/issues/7)
-- Research: [`docs/architecture/state-externalization-research/`](../architecture/state-externalization-research/README.md)
-  - [`frontend-impact.md`](../architecture/state-externalization-research/frontend-impact.md) — cursor rename impact, optional hardening
-  - [`rollout-and-implementation.md`](../architecture/state-externalization-research/rollout-and-implementation.md) — phased rollout plan
 - Frontend cursor handling: `frontend/src/lib/connection.ts:14` (private field), `:116` (comparator)
 - Helm multi-replica guard (Phase 4): `deploy/helm/atc/templates/deployment.yaml` (top of file)
 - Chart storage-mode docs (Phase 4): `deploy/helm/atc/values.yaml` (the two-mode block under `config.databaseUrl`)

@@ -382,8 +382,7 @@ pub fn spawn_drain_task(
                 // will go stale and traffic gets routed away.
                 last_drain_pass_at.store(clock.now().timestamp_millis(), Ordering::Relaxed);
                 // Publish the broadcast cursor. Read by `state_handler` as the
-                // PG-mode `lastSeq` (commit-order cursor — see ADR 0003
-                // implementation notes). Using `MAX(outbox.seq)` directly is unsafe:
+                // PG-mode `lastSeq` (commit-order cursor — see ADR 0003). Using `MAX(outbox.seq)` directly is unsafe:
                 // BIGSERIAL is allocated pre-commit and can commit out of
                 // order, which would let `MAX(seq)` advance past data that
                 // hasn't materialised in a concurrent snapshot view.

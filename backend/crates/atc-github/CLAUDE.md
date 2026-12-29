@@ -19,4 +19,3 @@ GitHub webhook parsing and HMAC-SHA256 signature verification for ATC. Translate
 ## Key References
 
 - Architecture: `docs/architecture/backend-server.md` § GitHub API Integration
-- Design plan: `docs/design-plans/2026-04-11-gh-webhooks.md`

@@ -177,12 +177,10 @@ Design plans, ADRs, and implementation tickets use numbering schemes to coordina
 
 **Keep in:**
 
-- ADRs (`docs/architecture-decisions/`), design plans (`docs/design-plans/`), ideation (`docs/ideation/`) — these documents *are* the historical record. Acceptance criteria belong in design plans by design; the numbers are useful inside the plan, they just shouldn't escape into the code.
-  - **Exception — phase markers in design plans.** `Phase N` markers do *not* belong even inside `docs/design-plans/`. Use topic-titled section headers under `## Implementation Steps` (e.g., `### Config scaffolding`, `### GitHub OAuth client in atc-github`) rather than `### Phase N — …`, and reference work by its topic ("the OAuth routes step"), not by phase number ("Phase 4"). Acceptance-criteria numbering (`AC1`, `AC2.1`) still stays — only phase numbers are out, because they add a coordination label the topic title already carries.
+- ADRs (`docs/architecture-decisions/`).
 - Commit messages and CHANGELOG.
 - The `Last verified: YYYY-MM-DD (#N closed: …)` line at the top of CLAUDE.md / AGENTS.md (authorship metadata).
 - Captured external history — e.g., webhook fixture commit messages from real GitHub Actions output (data, not authored content).
-- Definitional references that explain what the term means rather than using it (e.g., the `(AC1, AC2, …)` parenthetical in `docs/planning-workflow.md`).
 
 **Audit hint:** when stripping one class, sweep the others at the same time. The starter regex `rg 'Phase \d|AC[0-9]|\bT[0-9]+[a-z]?\b|fn (phase|ac|t)[0-9]'` catches all four common patterns; tune as new schemes appear.
 
@@ -208,7 +206,6 @@ Validates commit messages against Conventional Commits format via commitlint.
 The strongest gate — runs before code reaches the remote:
 - Unit tests (cargo test + vitest)
 - E2E tests (playwright)
-- Documentation staleness check
 
 ## Continuous Integration
 
@@ -267,7 +264,7 @@ gh attestation verify oci://ghcr.io/bojanrajkovic/atc:latest -R bojanrajkovic/at
 
 - Create a branch from `main`
 - Make your changes with conventional commits
-- Push — pre-push hooks run tests and doc-staleness checks
+- Push — pre-push hooks run tests
 - Open a PR against `main`
 - PRs require passing CI checks
 - **Squash merges**: This repo uses squash merges. The PR description becomes the squashed commit body verbatim, so write it for someone running `git log` months later, not for a reviewer with the PR tab open.

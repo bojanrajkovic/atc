@@ -58,4 +58,3 @@ If the brand is removed (PoolKey becomes a plain string alias), TypeScript emits
 ## Related
 
 - Implementation: `frontend/src/lib/filters/pool.ts`, `frontend/src/lib/filters/pool.test.ts`
-- Design plan: `docs/design-plans/2026-04-25-interactivity.md`

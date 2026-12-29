@@ -93,7 +93,6 @@ Rust 1.94 + Axum backend, Svelte 5 + Vite + Tailwind v4 frontend, single binary,
 | CI pipeline | [`docs/architecture/ci-pipeline.md`](docs/architecture/ci-pipeline.md) |
 | Release pipeline | [`docs/architecture/release-pipeline.md`](docs/architecture/release-pipeline.md) |
 | Architecture decisions (ADRs) | [`docs/architecture-decisions/`](docs/architecture-decisions/) |
-| Design plans (per-feature) | [`docs/design-plans/`](docs/design-plans/) |
 | Contributing, conventions, setup | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 
 ## License

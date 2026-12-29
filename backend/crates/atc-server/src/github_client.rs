@@ -33,7 +33,7 @@ const USER_AGENT: &str = concat!("atc-server/", env!("CARGO_PKG_VERSION"));
 const MAX_PAGES: u32 = 500;
 
 /// A GitHub identity: `id` and `login` only. Neither is sensitive — `login`
-/// is stored as display data (see the design doc's "Data model" section).
+/// is stored as display data.
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct GitHubUser {
     pub id: i64,

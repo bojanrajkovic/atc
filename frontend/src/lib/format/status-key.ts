@@ -88,7 +88,8 @@ export function resolveStatusKey(run: Pick<WorkflowRun, 'status' | 'conclusion'>
   if (run.status === 'Queued') return 'Queued'
   if (run.status === 'InProgress') return 'InProgress'
   // run.status === 'Completed' — must be exhaustive on RunConclusion.
-  if (run.conclusion === null) return 'Cancelled' // bare-Completed fallback (see docs/design-plans/2026-04-17-run-cards.md, "StatusKey normalization at the boundary")
+  // A completed run can briefly have no conclusion. Map it here so StatusIcon doesn't have to handle null.
+  if (run.conclusion === null) return 'Cancelled'
   return conclusionToKey(run.conclusion)
 }
 

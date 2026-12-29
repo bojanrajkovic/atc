@@ -70,8 +70,7 @@ const STALENESS_THRESHOLD_FLOOR: Duration = Duration::from_secs(24 * 60 * 60);
 const STALENESS_THRESHOLD_CEILING: Duration = Duration::from_secs(365 * 24 * 60 * 60);
 
 /// Default `auth.github.repo_auth_ttl`: 1 hour. Staleness window for the
-/// cached GitHub repo-authorization set; see the design doc's "Configuration
-/// surface" section.
+/// cached GitHub repo-authorization set.
 fn default_repo_auth_ttl() -> Duration {
     Duration::from_secs(60 * 60)
 }
@@ -138,8 +137,7 @@ impl std::fmt::Debug for GitHubConfig {
 }
 
 /// Auth mode. `None` (default) preserves today's behavior byte-for-byte;
-/// `Github` opts into the native `auth.github` OAuth web flow. See the
-/// design doc's "Configuration surface" section.
+/// `Github` opts into the native `auth.github` OAuth web flow.
 #[derive(Debug, Clone, Default, serde::Deserialize, serde::Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum AuthMode {
@@ -599,13 +597,12 @@ pub fn reload_runner_pools(path: &Path) -> Result<Vec<RunnerPoolCapacity>, Reloa
 
 /// Snapshot of scalar `Config` fields captured at process startup.
 ///
-/// The hot-reload watcher restricts itself to `runner_pools` (Decision 9 in
-/// `docs/design-plans/2026-05-15-issue-172-hot-reload-runner-pools.md`).
-/// Scalar fields require per-field reload safety analysis and remain
-/// restart-only. The watcher diffs each reload's file against this snapshot
-/// and emits a `tracing::warn!` per changed scalar — diagnostic only, never
-/// applied — so operators editing a scalar know the change won't take effect
-/// until the next pod roll.
+/// The hot-reload watcher restricts itself to `runner_pools`. Scalar fields
+/// require per-field reload safety analysis and remain restart-only. The
+/// watcher diffs each reload's file against this snapshot and emits a
+/// `tracing::warn!` per changed scalar — diagnostic only, never applied — so
+/// operators editing a scalar know the change won't take effect until the next
+/// pod roll.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScalarSnapshot {
     pub http_addr: SocketAddr,
@@ -1045,7 +1042,7 @@ runner_pools:
         // A YAML file containing both `runner_pools` and a scalar field
         // (`http_addr`) must reload the pools without complaint — the narrow
         // schema deliberately ignores scalar fields so editing one is a no-op
-        // on the reload path (Decision 9). The watcher emits a separate
+        // on the reload path. The watcher emits a separate
         // diagnostic warn-log via `ScalarSnapshot::diff`; that path is tested
         // in `config_watcher_tests.rs`.
         let file = write_yaml(

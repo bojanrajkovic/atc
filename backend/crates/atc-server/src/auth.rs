@@ -230,9 +230,8 @@ fn get_cookie(headers: &HeaderMap, name: &str) -> Option<String> {
     })
 }
 
-/// 302 Found to `location`. `axum::response::Redirect::to` sends 303 See
-/// Other, which the design doc's flow diagrams don't call for — every
-/// redirect in this module is spec'd as a plain 302.
+/// 302 Found to `location`. Every redirect in this module is a 302;
+/// `axum::response::Redirect::to` sends a 303 See Other instead.
 fn redirect_302(location: &str) -> Response {
     (StatusCode::FOUND, [(header::LOCATION, location)]).into_response()
 }
@@ -271,8 +270,7 @@ fn random_token_failed(e: getrandom::Error, what: &str) -> Response {
 }
 
 /// PKCE S256 challenge: base64url(sha256(verifier)), no padding. GitHub
-/// only supports `S256`; `plain` is rejected — see the design doc's
-/// "Locked decisions" table.
+/// only supports `S256`; `plain` is rejected.
 fn pkce_challenge(verifier: &str) -> String {
     let mut hasher = Sha256::new();
     hasher.update(verifier.as_bytes());
@@ -553,8 +551,7 @@ async fn callback_handler(
                 }
                 // `refresh_session_repos` never extends `expires_at` (it's the
                 // absolute session lifetime, independent of the repo-staleness
-                // clock it does update — see the design doc's "Data model"
-                // section) — so the cookie's Max-Age must reflect the time
+                // clock it does update) — so the cookie's Max-Age must reflect the time
                 // remaining until the DB row's real expiry, not a fresh
                 // `max_session_ttl`. Reissuing the full TTL here would tell the
                 // browser to keep a cookie alive well past when the server

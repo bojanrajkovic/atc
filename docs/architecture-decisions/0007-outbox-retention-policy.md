@@ -86,7 +86,6 @@ Defaults: retention = 7 days (tunable via `ATC_OUTBOX_RETENTION`, humantime); he
 ## References
 
 - Issue: [#67](https://github.com/coderinserepeat/atc/issues/67)
-- Design plan: [`docs/design-plans/2026-05-14-outbox-retention.md`](../design-plans/2026-05-14-outbox-retention.md)
 - Implementation: `backend/crates/atc-server/src/persist/pg.rs` (`spawn_outbox_heartbeat`, `spawn_outbox_sweep`, `OUTBOX_RETENTION_FLOOR`)
 - Migration: `backend/crates/atc-server/migrations/0004_outbox_watermarks.sql`
 - Operator surface: [`docs/architecture/deployment.md`](../architecture/deployment.md) § `ATC_OUTBOX_RETENTION`

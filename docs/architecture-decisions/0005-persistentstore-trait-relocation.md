@@ -11,7 +11,7 @@ Last verified: 2026-05-23
 Phase 2b introduced a `PersistentStore` trait in `atc-core` with a single production impl:
 `impl PersistentStore for RunStateMachine`. `AppState` held `pg_store: Option<Arc<dyn PersistentStore + Send + Sync>>` to enable durable shadow writes alongside the in-memory path.
 
-Phase 2c changed the webhook write path to own and drive its own `sqlx::Transaction`. The Phase 2c plan (D2, `docs/design-plans/2026-05-04-phase-2c-outbox.md:67-80`) concluded that `Arc<dyn PersistentStore>` was incompatible with the new path: `&self` from a trait object cannot yield the `&mut Transaction<'_, Postgres>` that sqlx requires for executor binding. The field was dropped from `AppState`, and the trait survived only in `tests/persist_pg_tests.rs` as a test seam.
+Phase 2c changed the webhook write path to own and drive its own `sqlx::Transaction`. The Phase 2c plan (D2) concluded that `Arc<dyn PersistentStore>` was incompatible with the new path: `&self` from a trait object cannot yield the `&mut Transaction<'_, Postgres>` that sqlx requires for executor binding. The field was dropped from `AppState`, and the trait survived only in `tests/persist_pg_tests.rs` as a test seam.
 
 This left the webhook handler with two diverging code paths: ~50 lines branching on `pg_pool.is_some()` for the PG path (open tx → upsert → outbox → notify → commit) versus ~30 lines for the in-memory path (lock seq → apply to RunStateMachine → broadcast → return "processed"). The two paths shared no code, had diverging response bodies (`"accepted"` vs `"processed"`), and were increasingly difficult to test uniformly.
 
@@ -82,12 +82,11 @@ Both modes now return `{"status":"accepted","seq":<u64>}` on success. The in-mem
 
 ## Supersedes
 
-- Phase 2c plan D2 (`docs/design-plans/2026-05-04-phase-2c-outbox.md:67-80`): "the webhook handler cannot use `Arc<dyn PersistentStore>` — `&self` cannot yield `&mut Transaction`." The impl can own its transaction, making this constraint moot.
-- Phase 2c plan D2 (`docs/design-plans/2026-05-04-phase-2c-outbox.md:234-235`): issue #50 as open question. Issue closed by this PR.
+- Phase 2c plan D2: "the webhook handler cannot use `Arc<dyn PersistentStore>` — `&self` cannot yield `&mut Transaction`." The impl can own its transaction, making this constraint moot.
+- Phase 2c plan D2: issue #50 as open question. Issue closed by this PR.
 
 ## See Also
 
 - Issue [#50](https://github.com/bojanrajkovic/atc/issues/50) — Reconcile `PersistentStore` trait with transactional outbox
 - Issue [#69](https://github.com/bojanrajkovic/atc/issues/69) — Resolved by PR #103: unified `/v1/state` and `/readyz` read paths through `read_snapshot` / `liveness_check` trait methods; atc-core reduced to pure transition functions; all persistence concerns moved to `atc-server::persist`.
-- `docs/design-plans/2026-05-07-issue-50-persistentstore-trait-relocation.md` — Full implementation plan with all acceptance criteria
 - Forward-looking research on decomposed and composed alternative backends — Phase 7 of the implementation plan; deferred to a separate PR.
