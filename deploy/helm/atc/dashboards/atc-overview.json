@@ -2339,7 +2339,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 24,
+        "w": 12,
         "x": 0,
         "y": 93
       },
@@ -2411,6 +2411,85 @@
           "editorMode": "code",
           "expr": "sum(rate(atc_pg_outbox_rows_deleted_total{job=\"$job\"}[$__rate_interval]))",
           "legendFormat": "rows deleted/s",
+          "range": true,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 63,
+      "type": "timeseries",
+      "title": "Runs and jobs completed as Stale (1h)",
+      "description": "Runs and jobs that the staleness sweep completed because GitHub never sent a final webhook. A steady rate means lost deliveries or a staleness_threshold that is too short. See docs/operator/metric-interpretation-guide.md.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 93
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (kind) ((atc_staleness_swept_total{job=\"$job\",k8s_pod_name=~\"$pod\"} unless atc_staleness_swept_total{job=\"$job\",k8s_pod_name=~\"$pod\"} offset 1h) or increase(atc_staleness_swept_total{job=\"$job\",k8s_pod_name=~\"$pod\"}[1h]))",
+          "legendFormat": "{{kind}}",
           "range": true,
           "refId": "A"
         }
@@ -3490,6 +3569,345 @@
           "editorMode": "code",
           "expr": "sum by (channel) (rate(atc_ws_lagged_evictions_total{job=\"$job\",k8s_pod_name=~\"$pod\"}[$__rate_interval]))",
           "legendFormat": "{{channel}}",
+          "range": true,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 64,
+      "type": "row",
+      "title": "GitHub login",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 147
+      }
+    },
+    {
+      "id": 65,
+      "type": "timeseries",
+      "title": "Logins by outcome (1h)",
+      "description": "Finished login attempts. This panel is empty unless auth.mode is github. See docs/operator/metric-interpretation-guide.md.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 148
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (outcome) ((atc_auth_logins_total{job=\"$job\",k8s_pod_name=~\"$pod\"} unless atc_auth_logins_total{job=\"$job\",k8s_pod_name=~\"$pod\"} offset 1h) or increase(atc_auth_logins_total{job=\"$job\",k8s_pod_name=~\"$pod\"}[1h]))",
+          "legendFormat": "{{outcome}}",
+          "range": true,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 66,
+      "type": "timeseries",
+      "title": "Rejected requests by surface + reason (1h)",
+      "description": "stale_authorization rejections are normal. The browser signs in again on its own. A steady origin_mismatch rate suggests a wrong public_origin. See docs/operator/metric-interpretation-guide.md.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 148
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (surface, reason) ((atc_auth_rejections_total{job=\"$job\",k8s_pod_name=~\"$pod\"} unless atc_auth_rejections_total{job=\"$job\",k8s_pod_name=~\"$pod\"} offset 1h) or increase(atc_auth_rejections_total{job=\"$job\",k8s_pod_name=~\"$pod\"}[1h]))",
+          "legendFormat": "{{surface}} {{reason}}",
+          "range": true,
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 67,
+      "type": "timeseries",
+      "title": "Login time waiting for GitHub — p50 / p95 (1h)",
+      "description": "Time that the login callback waits for GitHub, by phase. In the exchange phase, ATC exchanges the login code for a token. In the repos phase, it reads the user and their repositories. See docs/operator/metric-interpretation-guide.md.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 156
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.5, sum by (phase) ((atc_auth_callback_duration_seconds{job=\"$job\",k8s_pod_name=~\"$pod\"} unless atc_auth_callback_duration_seconds{job=\"$job\",k8s_pod_name=~\"$pod\"} offset 1h) or increase(atc_auth_callback_duration_seconds{job=\"$job\",k8s_pod_name=~\"$pod\"}[1h])))",
+          "legendFormat": "{{phase}} p50",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (phase) ((atc_auth_callback_duration_seconds{job=\"$job\",k8s_pod_name=~\"$pod\"} unless atc_auth_callback_duration_seconds{job=\"$job\",k8s_pod_name=~\"$pod\"} offset 1h) or increase(atc_auth_callback_duration_seconds{job=\"$job\",k8s_pod_name=~\"$pod\"}[1h])))",
+          "legendFormat": "{{phase}} p95",
+          "range": true,
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 68,
+      "type": "timeseries",
+      "title": "Expired login flows and sessions deleted (1h)",
+      "description": "The session sweep deletes login flows and sessions after they expire. See docs/operator/metric-interpretation-guide.md.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 156
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (kind) ((atc_auth_swept_total{job=\"$job\",k8s_pod_name=~\"$pod\"} unless atc_auth_swept_total{job=\"$job\",k8s_pod_name=~\"$pod\"} offset 1h) or increase(atc_auth_swept_total{job=\"$job\",k8s_pod_name=~\"$pod\"}[1h]))",
+          "legendFormat": "{{kind}}",
           "range": true,
           "refId": "A"
         }
