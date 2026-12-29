@@ -223,7 +223,7 @@ async fn parse_failure_logs_at_error_with_delivery_id() {
 
 #[tokio::test]
 #[serial_test::serial]
-async fn invalid_transition_logs_warn_with_delivery_id() {
+async fn invalid_transition_logs_info_with_delivery_id() {
     let (app, _state) = common::build_app_no_secret();
 
     // Drive the run to Completed first (accepted), outside the capture window.
@@ -258,8 +258,8 @@ async fn invalid_transition_logs_warn_with_delivery_id() {
     let line = find(&events, "transition invalid; rejecting");
     assert_eq!(
         line.level,
-        Level::WARN,
-        "invalid transition must log at WARN"
+        Level::INFO,
+        "late events are expected, so they must log at INFO"
     );
     assert_eq!(
         line.fields.get("delivery_id").map(String::as_str),

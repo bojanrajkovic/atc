@@ -22,7 +22,6 @@ If Prometheus is missing samples from an hour ago, the query briefly counts ever
 | Condition | Meaning |
 |---|---|
 | `atc_pg_write_failures_total{kind="transient"}` keeps rising | Writes to Postgres are failing, and webhooks get a 503. |
-| `atc_pg_write_failures_total{kind="parity"}` keeps rising | Webhooks are being rejected as invalid transitions. |
 | `atc_pg_drain_passes_total` is flat on a replica | The drain has stopped. A healthy idle replica runs about 0.2 passes a second. |
 | `atc_pg_drain_unknown_kind_total` is above 0 | A replica read an outbox row it doesn't understand, probably because versions are mixed. |
 | `atc_pg_outbox_oldest_row_age_seconds` rises past the retention setting | The outbox sweep isn't deleting rows. |
@@ -44,12 +43,15 @@ The usual cause is a transaction-mode pooler. See [listening through PgBouncer](
 
 | Metric | Meaning |
 |---|---|
-| `atc_pg_write_failures_total{kind}` | Failed webhook writes. `parity` is a rejected transition, which returns 200. `transient` is a database error, which returns 503. |
+| `atc_pg_write_failures_total{kind="transient"}` | Webhook writes that failed with a database error. ATC returns 503 for them. |
+| `atc_pg_late_events_total{kind, from, to}` | Events rejected because the run or job had already moved past them. ATC returns 200 for these events. `from` is the stored status, and `to` is the event's status. |
 | `atc_pg_notify_emitted_total{kind}` | Committed events, split into `run` and `job`. |
 | `atc_pg_notify_received_total` | Notifications this replica received. Every replica receives all of them, so rates should match across replicas. |
 | `atc_pg_listener_recv_errors_total` | Failed listener reads, connection checks, and reconnects. One increase is a recovery. A steady rate means the listener can't reconnect. |
 
-Each rejected transition also logs a warning with the status it was trying to reach.
+Late events are normal. GitHub doesn't deliver webhooks in order, so an `in_progress` event can arrive after `completed`. ATC leaves the stored status unchanged and logs both statuses at `info`.
+
+When a late event is from an earlier run attempt, `from` and `to` can look like a valid transition, such as `InProgress` to `Completed`. The log line includes both attempt numbers. If the transition looks valid and the attempt numbers match, ATC rejected an event that it should have accepted. Report that as a bug.
 
 ## Drain
 

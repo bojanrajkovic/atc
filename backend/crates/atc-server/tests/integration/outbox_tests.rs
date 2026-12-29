@@ -62,7 +62,7 @@ async fn insert_stub_run(pool: &atc_store_pg::TracedPool, run_id: i64) {
     .unwrap();
 }
 
-/// Insert a Completed run directly (to trigger parity rejection on subsequent Requested webhook).
+/// Insert a Completed run directly, so that a Requested webhook arrives late.
 async fn insert_completed_run(pool: &atc_store_pg::TracedPool, run_id: i64) {
     sqlx::query(
         r#"
@@ -260,14 +260,13 @@ async fn payload_roundtrips_as_envelope() {
 // Atomicity (rollback path)
 // ---------------------------------------------------------------------------
 
-/// Parity rejection (invalid run state transition) rolls back the outbox INSERT.
+/// Rejecting a late event rolls back the outbox INSERT.
 ///
-/// Pre-insert a Completed run directly. Fire workflow_run.requested (Queued target),
-/// which fails the predicate `WHERE status = ANY(['Queued'])` — Completed is not in
-/// predecessors_of(Queued). The transaction rolls back; outbox stays at 0 rows.
+/// Insert a Completed run directly, then send workflow_run.requested. The UPSERT
+/// rejects Completed -> Queued, and the transaction rolls back.
 #[tokio::test]
 #[serial_test::serial]
-async fn parity_rejection_rolls_back_outbox() {
+async fn late_event_rolls_back_outbox() {
     let (pool, _c, db_url) = common::start_pg().await;
     let (app, state, _rx) = common::build_pg_app(pool.clone(), &db_url).await;
 
@@ -275,8 +274,6 @@ async fn parity_rejection_rolls_back_outbox() {
     let run_id = 24290980517i64;
     insert_completed_run(&pool, run_id).await;
 
-    // Fire the Requested webhook — predicate for Queued is [Queued], but row is Completed
-    // → InvalidTransition → parity rejection → transaction rolled back
     let (status, json) = post_webhook(
         app,
         "workflow_run",
@@ -284,7 +281,11 @@ async fn parity_rejection_rolls_back_outbox() {
     )
     .await;
 
-    assert_eq!(status, StatusCode::OK, "parity rejection returns 200");
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "the server must return 200 for a late event"
+    );
     assert_eq!(json["status"], "rejected", "body must be 'rejected'");
 
     // Outbox must still have 0 rows — the INSERT was rolled back with the transaction
@@ -405,16 +406,19 @@ async fn job_upsert_rejection_rolls_back_stub_run() {
     );
     assert_eq!(count_rows(&pool, "outbox").await, 2, "2 outbox rows");
 
-    // Step 3: workflow_job.queued again — Completed → Queued is a backward transition.
-    // predecessors_of(Queued) = [Queued]; Completed is not in that set → parity rejection.
-    // The transaction (including the outbox INSERT) is rolled back.
+    // Step 3: workflow_job.queued arrives late. The UPSERT rejects
+    // Completed -> Queued, and the transaction rolls back.
     let (status, json) = post_webhook(
         app.clone(),
         "workflow_job",
         &common::fixture_workflow_job_queued(),
     )
     .await;
-    assert_eq!(status, StatusCode::OK, "parity rejection returns 200");
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "the server must return 200 for a late event"
+    );
     assert_eq!(json["status"], "rejected", "body must be 'rejected'");
 
     // End state: runs=1, job=Completed (not rolled back to Queued), outbox=2
@@ -440,18 +444,18 @@ async fn job_upsert_rejection_rolls_back_stub_run() {
 // Error policy (subset testable without failure injection)
 // ---------------------------------------------------------------------------
 
-/// Parity rejection returns HTTP 200 with body `{"status":"rejected"}`
-/// and increments the parity counter by 1.
+/// The server responds to a late event with HTTP 200 and
+/// `{"status":"rejected"}`. It increments `atc_pg_late_events_total` and leaves
+/// `atc_pg_write_failures_total` unchanged.
 #[tokio::test]
 #[serial_test::serial]
-async fn parity_rejection_returns_200_rejected() {
+async fn late_event_returns_200_rejected() {
     common::ensure_recorder_installed();
     common::reset_metrics();
 
     let (pool, _c, db_url) = common::start_pg().await;
     let (app, state, _rx) = common::build_pg_app(pool.clone(), &db_url).await;
 
-    // Pre-insert Completed run to force parity rejection on Requested
     let run_id = 24290980517i64;
     insert_completed_run(&pool, run_id).await;
 
@@ -462,18 +466,25 @@ async fn parity_rejection_returns_200_rejected() {
     )
     .await;
 
-    assert_eq!(status, StatusCode::OK, "parity rejection must return 200");
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "the server must return 200 for a late event"
+    );
     assert_eq!(json["status"], "rejected", "body status must be 'rejected'");
 
     let snapshot = common::snapshot_metrics();
-    let parity = common::counter_value(
-        &snapshot,
-        "atc_pg_write_failures_total",
-        &write_failure_attrs("parity"),
-    );
     assert_eq!(
-        parity, 1,
-        "parity counter must increment by 1; got parity={parity}",
+        common::counter_value(
+            &snapshot,
+            "atc_pg_late_events_total",
+            &common::late_event_attrs("run", "Completed", "Queued"),
+        ),
+        1,
+    );
+    assert!(
+        !common::metric_present(&snapshot, "atc_pg_write_failures_total"),
+        "a late event isn't a write failure"
     );
     state.shutdown.cancel();
 }
@@ -508,15 +519,6 @@ async fn success_returns_200_accepted() {
     );
 
     let snapshot = common::snapshot_metrics();
-    assert_eq!(
-        common::counter_value(
-            &snapshot,
-            "atc_pg_write_failures_total",
-            &write_failure_attrs("parity"),
-        ),
-        0,
-        "parity counter must not increment on success"
-    );
     assert_eq!(
         common::counter_value(
             &snapshot,
@@ -786,15 +788,6 @@ async fn pg_mode_does_not_write_in_memory_state() {
     );
 
     let snapshot = common::snapshot_metrics();
-    assert_eq!(
-        common::counter_value(
-            &snapshot,
-            "atc_pg_write_failures_total",
-            &write_failure_attrs("parity"),
-        ),
-        0,
-        "parity counter must not increment on success"
-    );
     assert_eq!(
         common::counter_value(
             &snapshot,

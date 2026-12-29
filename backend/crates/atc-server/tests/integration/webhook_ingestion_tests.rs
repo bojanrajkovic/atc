@@ -627,7 +627,7 @@ async fn in_memory_invalid_transition_returns_rejected() {
         "persist.read_snapshot(None).last_seq must equal the broadcast seq after a successful apply"
     );
 
-    // Backward transition: Completed → InProgress (parity rejection).
+    // The InProgress event arrives after the run completed.
     let body = fixture_workflow_run_in_progress();
     let resp2 = app
         .clone()
