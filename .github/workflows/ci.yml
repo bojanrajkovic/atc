@@ -90,7 +90,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends mold cmake pkg-config perl
 
-      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           install: false
 
@@ -211,7 +211,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           install: false
 
@@ -306,7 +306,7 @@ jobs:
       # drag in Rust/Node/cargo-tools it never uses. With `install: true` the
       # action runs `mise install` which compiles the cargo: tools from
       # source — minutes of overhead for a job that only needs `helm`.
-      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           install: false
 
@@ -337,7 +337,7 @@ jobs:
       # mise install: false + explicit subset so this job doesn't drag in
       # Rust/Node/cargo-tools it never uses. See the helm-lint job above
       # for the rationale.
-      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           install: false
 
@@ -363,7 +363,7 @@ jobs:
       # Rust/Node/cargo-tools (Rust comes from the inline image build via
       # the Dockerfile's own toolchain). See the helm-lint job above for
       # the broader rationale.
-      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
           install: false
 
