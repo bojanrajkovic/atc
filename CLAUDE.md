@@ -1,6 +1,6 @@
 # ATC
 
-ATC (Actions Traffic Control) is a real-time GitHub Actions dashboard. A Rust server takes GitHub webhooks, stores run and job state, and streams changes over WebSocket to a Svelte app embedded in its binary. State lives in Postgres, or in memory for development.
+ATC (Actions Traffic Control) is a real-time GitHub Actions dashboard. A Rust server takes GitHub webhooks, stores run and job state, and streams changes over WebSocket to a React app embedded in its binary. State lives in Postgres, or in memory for development.
 
 Read the `CLAUDE.md` in the directory you're changing. It lists mistakes that the compiler and linters don't catch.
 
@@ -14,7 +14,7 @@ Read the `CLAUDE.md` in the directory you're changing. It lists mistakes that th
 | `backend/crates/atc-persist` | The `PersistentStore` trait. |
 | `backend/crates/atc-store-mem`, `atc-store-pg` | The two stores. |
 | `backend/crates/atc-server` | The HTTP server, and the only executable. |
-| `frontend/` | Svelte 5 app. `.impeccable.md` holds its design rules. |
+| `frontend/` | React 19 app. `.impeccable.md` holds its design rules. |
 | `menubar/` | macOS menu bar app, a Swift package. |
 | `deploy/helm/atc/` | Helm chart. |
 | `docs/architecture/` | How each part works and why. |

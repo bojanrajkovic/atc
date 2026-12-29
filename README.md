@@ -2,7 +2,7 @@
 
 Real-time GitHub Actions dashboard. One pane of glass across every org you control, driven by webhooks (no polling, no rate-limit math), with per-step progress, runner-pool saturation, and one-click jumps back to GitHub.
 
-ATC ships as a single Rust binary that serves a Svelte 5 SPA, ingests GitHub webhooks, and pushes updates over WebSocket. State lives in either Postgres (production, multi-replica) or in-process memory (dev only).
+ATC ships as a single Rust binary that serves a React SPA, ingests GitHub webhooks, and pushes updates over WebSocket. State lives in either Postgres (production, multi-replica) or in-process memory (dev only).
 
 ## Operator note — authentication
 
@@ -80,7 +80,7 @@ gh attestation verify oci://ghcr.io/bojanrajkovic/atc:latest -R bojanrajkovic/at
 
 ## Stack
 
-Rust + Axum backend, Svelte 5 + Vite + Tailwind v4 frontend, single binary, distroless container, Helm chart. Two storage modes: external Postgres (production, multi-replica) or in-process memory (dev only). See [`docs/architecture/backend-server.md`](docs/architecture/backend-server.md) for how webhooks reach the browser.
+Rust + Axum backend, React 19 + Vite + Tailwind v4 frontend, single binary, distroless container, Helm chart. Two storage modes: external Postgres (production, multi-replica) or in-process memory (dev only). See [`docs/architecture/backend-server.md`](docs/architecture/backend-server.md) for how webhooks reach the browser.
 
 ## Documentation
 

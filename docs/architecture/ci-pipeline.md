@@ -6,7 +6,7 @@
 flowchart LR
     PR[Pull request] --> C{Which paths changed?}
     C -->|backend| B[Rust checks] --> BR[Backend Result]
-    C -->|frontend| F[Svelte checks] --> FR[Frontend Result]
+    C -->|frontend| F[React checks] --> FR[Frontend Result]
     C -->|deploy/helm| H[Chart checks] --> HR[Helm Result]
     PR --> P[Title and dependency review]
 ```
