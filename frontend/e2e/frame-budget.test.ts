@@ -104,10 +104,9 @@ test.describe('Frame-budget tracing (informational)', () => {
     })
 
     await page.goto('/')
-    // Wait for the app to reach "connected" state (same pattern as aria-live.test.ts).
-    await expect(page.locator('[aria-label="Workflow run updates"]')).toBeAttached({
-      timeout: 10_000,
-    })
+    await page.waitForFunction(
+      () => window.__stores?.connectionStore.getState().status === 'connected',
+    )
 
     // --- Start CDP tracing ---
     const cdpSession = await context.newCDPSession(page)
