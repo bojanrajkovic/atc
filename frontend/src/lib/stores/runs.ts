@@ -14,6 +14,8 @@ export type JobsByRun = ReadonlyMap<bigint, readonly Job[]>
 
 export interface JobStats {
   readonly completed: number
+  /** Jobs that failed or timed out. `completed` counts them too. */
+  readonly failed: number
   readonly total: number
   readonly runnerSummary: string | null
 }
@@ -294,6 +296,8 @@ export function currentJobsByRun(state: Pick<RunState, 'runs' | 'jobsByRun'>): J
 export function jobStats(jobs: readonly Job[]): JobStats {
   return {
     completed: jobs.filter((job) => job.status === 'Completed').length,
+    failed: jobs.filter(({ conclusion }) => conclusion === 'Failure' || conclusion === 'TimedOut')
+      .length,
     total: jobs.length,
     runnerSummary: summarizeRunners(jobs),
   }

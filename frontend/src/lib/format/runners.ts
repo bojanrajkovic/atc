@@ -3,7 +3,8 @@ import type { Job } from '@/lib/types/generated/Job'
 export function summarizeRunners(jobs: readonly Job[]): string | null {
   const names = new Set<string>()
   for (const job of jobs) {
-    if (job.runner !== null) names.add(job.runner.name)
+    // GitHub sends a runner with an empty name for a job that was cancelled before it started.
+    if (job.runner?.name) names.add(job.runner.name)
   }
   if (names.size === 0) return null
   if (names.size === 1) {

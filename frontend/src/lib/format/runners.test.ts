@@ -81,6 +81,11 @@ describe('format/runners', () => {
     })
   })
 
+  it('ignores the unnamed runner of a job that was cancelled before it started', () => {
+    const unnamed = createMockJob({ runner: { id: 0n, name: '', groupName: null } })
+    expect(summarizeRunners([unnamed])).toBeNull()
+  })
+
   describe('Handles partial runner coverage', () => {
     it('returns the single runner name when one job has runner and others do not', () => {
       const jobs = [

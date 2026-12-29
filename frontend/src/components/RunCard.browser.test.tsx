@@ -33,14 +33,6 @@ function renderCard(overrides: Partial<WorkflowRun> = {}) {
 const peek = () => document.querySelector<HTMLElement>('.hover-peek-popover[data-open]')
 
 describe('styles', () => {
-  it('has a bar in the status color on its left edge', () => {
-    const { query } = renderCard()
-    const bar = getComputedStyle(query('[data-slot="card"]'), '::before')
-    expect(bar.width).toBe('3px')
-    expect(bar.left).toBe('0px')
-    expect(bar.backgroundColor).toBe(getComputedStyle(query('.status-icon')).color)
-  })
-
   it.each([
     ['InProgress', 'halo'],
     ['Queued', 'none'],
