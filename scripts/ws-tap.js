@@ -2,11 +2,9 @@
 // message on its own line to stdout, exits on close. Uses Node's built-in
 // WebSocket (Node 22+; the mise-pinned Node 25 in .mise.toml satisfies that).
 //
-// Used by the AC11 multi-replica smoke-test runbook in
-// docs/architecture/deployment.md — wscat is readline/TTY-bound and silently
-// produces no output when stdout is redirected to a file, so any scripted
-// single-delivery assertion needs a pipe-friendly client. wscat remains the
-// right tool for interactive WebSocket debugging.
+// Used by docs/operator/multi-replica-smoke-test.md. wscat needs a terminal and
+// silently prints nothing when stdout is redirected to a file, so a scripted
+// check needs this instead.
 //
 // Usage:
 //   node scripts/ws-tap.js ws://host:port/v1/ws > capture.log

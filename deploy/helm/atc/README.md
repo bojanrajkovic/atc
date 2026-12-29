@@ -4,7 +4,7 @@
 
 ## Overview
 
-ATC (Actions Traffic Control) is a real-time GitHub Actions dashboard. This Helm chart packages the ATC server for deployment to any conformant Kubernetes cluster (≥1.29). It creates a single Deployment with a ClusterIP Service and ServiceAccount, with optional routing resources (Ingress, Gateway API HTTPRoute) that can be toggled independently. Observability is exported via OpenTelemetry (OTLP/HTTP) when enabled — operators run a collector that exposes whatever scrape format their backend prefers. The chart is shipped with secure-by-default Pod Security Standards (restricted) enforcement baked in.
+ATC (Actions Traffic Control) is a real-time GitHub Actions dashboard. This Helm chart packages the ATC server for deployment to any conformant Kubernetes cluster (≥1.32). It creates a single Deployment with a ClusterIP Service and ServiceAccount, with optional routing resources (Ingress, Gateway API HTTPRoute) that can be toggled independently. Observability is exported via OpenTelemetry (OTLP/HTTP) when enabled — operators run a collector that exposes whatever scrape format their backend prefers. The chart is shipped with secure-by-default Pod Security Standards (restricted) enforcement baked in.
 
 For architecture details and design decisions, see [`docs/architecture/deployment.md`](../../../docs/architecture/deployment.md).
 
@@ -88,7 +88,7 @@ helm install atc oci://ghcr.io/bojanrajkovic/charts/atc \
 
 **Sticky sessions are NOT required** and are discouraged outside specific cost-tuning scenarios. Each replica serves `/v1/state` and `/v1/ws` independently; clients reconnect-then-snapshot via `/v1/state`+`lastSeq` and resume from any replica.
 
-For the full multi-replica smoke-test runbook (`kubectl`/`curl` commands, a Node WebSocket tap at `scripts/ws-tap.js`, single-delivery and snapshot-convergence assertions, and the re-run reset procedure), see the [Multi-replica smoke test](../../../docs/architecture/deployment.md#multi-replica-smoke-test) section in `deployment.md`.
+To check that events reach every replica, run the [multi-replica smoke test](../../../docs/operator/multi-replica-smoke-test.md).
 
 ## Values Reference
 

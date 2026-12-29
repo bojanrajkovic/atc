@@ -155,7 +155,7 @@ jobs:
           # which cargo + cc-rs auto-select as the linker/cc for the
           # aarch64-unknown-linux-musl target, sidestepping the
           # `aws-lc-sys` glibc-vs-musl symbol mismatch documented under
-          # release-pipeline.md's Native arm64 Decision.
+          # docs/architecture/release-pipeline.md § Building.
           - target: aarch64-unknown-linux-musl
             runner: ubuntu-24.04-arm
             rustflags: "-C target-feature=+crt-static"

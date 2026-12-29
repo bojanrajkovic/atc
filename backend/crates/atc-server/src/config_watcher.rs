@@ -5,11 +5,9 @@
 //! results via a process-internal broadcast channel; the WebSocket handler in
 //! `ws.rs` wraps these into the wire `WireFrame` shape and forwards to clients.
 //!
-//! See `docs/architecture/deployment.md` § "Hot-reload" for the operator-facing
-//! behavior (kubelet propagation timing, missing-file semantics, scalar-drift
-//! warn-log) and `docs/architecture/backend-server.md` for the in-process
-//! integration (second broadcast channel on `AppState`, `RwLock`-wrapped
-//! capacities, shutdown integration).
+//! `docs/architecture/deployment.md` § "Runner pools and hot-reload" describes
+//! the operator-facing behavior, and `docs/architecture/backend-server.md`
+//! § "Config reload" explains why the watcher follows the parent directory.
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -64,7 +62,7 @@ const DEBOUNCE: Duration = Duration::from_millis(500);
 /// `atc_config_reload_total{result,reason}` is a cached `Counter<u64>` with
 /// pre-built attribute slices for each (result, reason) combination —
 /// matching the cached-instrument convention in `docs/architecture/metrics.md`
-/// § "Metric and span authoring contract". Allocating attribute slices on
+/// § "Cached instrument convention". Allocating attribute slices on
 /// the emit path would defeat the convention.
 ///
 /// `atc_config_runner_pools` is registered as an `ObservableGauge<f64>` whose

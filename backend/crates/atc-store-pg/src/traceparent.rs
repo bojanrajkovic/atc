@@ -11,7 +11,7 @@
 //! is parsed back into an OTel `SpanContext` and attached as a span LINK to
 //! the `drain.broadcast` span. Link (not parent) because the drain's per-tick
 //! root invariant is load-bearing — see
-//! `docs/architecture/metrics.md` § "Task-lifetime root spans".
+//! `docs/architecture/metrics.md` § "Following an event across traces".
 //!
 //! Format reference: https://www.w3.org/TR/trace-context/#traceparent-header
 //! Layout: `00-{32-hex-trace-id}-{16-hex-span-id}-{2-hex-flags}` (55 chars).

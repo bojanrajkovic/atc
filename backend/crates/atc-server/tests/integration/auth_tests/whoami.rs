@@ -79,7 +79,7 @@ async fn whoami_with_stale_session_reports_stale_true() {
 /// alongside this test: that spawn didn't carry the caller's ambient span
 /// in, so the `TracedPool`-instrumented DELETE exported as a disconnected
 /// root instead of nesting under the request's `http.request` span (see
-/// docs/architecture/metrics.md § "Background-task boundaries").
+/// docs/architecture/metrics.md § "Spans").
 #[tokio::test]
 #[serial_test::serial]
 async fn expired_session_delete_nests_under_request_span() {

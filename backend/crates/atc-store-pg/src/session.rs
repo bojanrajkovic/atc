@@ -293,7 +293,7 @@ impl SessionStore {
             // caller's span in explicitly via `.instrument()` so the
             // `TracedPool`-instrumented DELETE nests under the request's
             // span instead of exporting as a disconnected root (see
-            // docs/architecture/metrics.md § "Background-task boundaries").
+            // docs/architecture/metrics.md § "Spans").
             let pool = self.pool.clone();
             let span = tracing::Span::current();
             tokio::spawn(

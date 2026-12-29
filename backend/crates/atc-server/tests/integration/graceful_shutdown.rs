@@ -7,7 +7,7 @@
 //! 1. The WS client receives `Message::Close(_)` with code 1001 within the
 //!    WS phase-2 budget (~2.5 s).
 //! 2. All background-task handles plus both spawned serve tasks complete within
-//!    the aggregate shutdown budget (~13 s).
+//!    the aggregate shutdown budget (about 20 s).
 //!
 //! Docker/OrbStack required. Set `DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock`
 //! if using OrbStack.

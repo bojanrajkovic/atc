@@ -1,7 +1,7 @@
 //! Persistence error types for domain event stores.
 //!
 //! Defines [`PersistError`] and its conversion from [`StateMachineError`].
-//! The persistence trait and its backends live in `atc-server::persist` (ADR 0005).
+//! The persistence trait lives in `atc-persist` (ADR 0008).
 
 use crate::StateMachineError;
 

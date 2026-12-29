@@ -287,7 +287,7 @@ pub async fn ws_handler(
 /// On `shutdown.cancelled()`, emits `Close(1001 "going away")` and returns.
 /// Catch-up after reconnect is the frontend's responsibility via `/v1/state`
 /// on a healthy replica (see `docs/architecture/backend-server.md` §
-/// "Supervision and Shutdown").
+/// "Snapshot and stream").
 ///
 /// Lagged handling is symmetric across both channels: missing events on
 /// either stream closes the socket, and the client's reconnect handler

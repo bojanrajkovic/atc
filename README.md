@@ -80,7 +80,7 @@ gh attestation verify oci://ghcr.io/bojanrajkovic/atc:latest -R bojanrajkovic/at
 
 ## Stack
 
-Rust + Axum backend, Svelte 5 + Vite + Tailwind v4 frontend, single binary, distroless container, Helm chart. Two storage modes: external Postgres (production, multi-replica) or in-process memory (dev only). See [`docs/architecture/backend-server.md`](docs/architecture/backend-server.md) for the seven-crate workspace layout, wire contracts, and shutdown model.
+Rust + Axum backend, Svelte 5 + Vite + Tailwind v4 frontend, single binary, distroless container, Helm chart. Two storage modes: external Postgres (production, multi-replica) or in-process memory (dev only). See [`docs/architecture/backend-server.md`](docs/architecture/backend-server.md) for how webhooks reach the browser.
 
 ## Documentation
 
@@ -88,6 +88,7 @@ Rust + Axum backend, Svelte 5 + Vite + Tailwind v4 frontend, single binary, dist
 |----------|-------|
 | Operators (Helm chart, multi-replica, OTel, retention) | [`docs/architecture/deployment.md`](docs/architecture/deployment.md) |
 | Helm install + values | [`deploy/helm/atc/README.md`](deploy/helm/atc/README.md) |
+| Operators (authentication, metrics, smoke test) | [`docs/operator/`](docs/operator/) |
 | Backend architecture | [`docs/architecture/backend-server.md`](docs/architecture/backend-server.md) |
 | Frontend architecture | [`docs/architecture/frontend-app.md`](docs/architecture/frontend-app.md) |
 | Observability (metrics + spans + OTel pipeline) | [`docs/architecture/metrics.md`](docs/architecture/metrics.md) |

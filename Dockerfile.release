@@ -1,5 +1,5 @@
 # Release-only runtime image — see docs/architecture/release-pipeline.md
-# § Container matrix for why this exists alongside the regular `Dockerfile`
+# § Building for why this exists alongside the regular `Dockerfile`
 # (which stays the reference source build; this one just copies a binary
 # `release.yml`'s build-binaries job already compiled).
 #

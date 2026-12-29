@@ -14,9 +14,7 @@
   import { uiStore } from '$lib/stores/ui.svelte'
   import { formatUrlForRunId, parseRunIdFromUrl } from '$lib/url-state'
 
-  // URL ↔ selectedRunId sync (issue #38). See docs/architecture/frontend-app.md
-  // § App Shell URL sync for the canonical write-up of the three-piece plumbing
-  // and the two-flag loop guard.
+  // URL ↔ selectedRunId sync. See docs/architecture/frontend-app.md § "Deep links".
   let initialRunId: bigint | null = parseRunIdFromUrl(window.location.href)
   let initialUrlPending = $state(true)
 
