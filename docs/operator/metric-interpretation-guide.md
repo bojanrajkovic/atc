@@ -1,8 +1,21 @@
 # Metric interpretation guide
 
-This guide explains what each ATC metric means and when to act on it. The chart includes a [Grafana dashboard](../architecture/deployment.md#grafana-dashboard) that covers most of them. It has no panels for the staleness sweep or GitHub login.
+This guide explains what each ATC metric means and when to act on it. The Helm chart includes a [Grafana dashboard](../architecture/deployment.md#grafana-dashboard) with panels for every `atc_` metric.
 
 Examples group by `k8s_pod_name`, the label Grafana Alloy adds. If Prometheus scrapes your collector, use `pod`.
+
+## Counting rare events
+
+ATC creates `atc_staleness_swept_total`, `atc_auth_logins_total`, and `atc_auth_rejections_total` when their first event happens. `increase()` needs an earlier value to compare with, so it misses that event. The dashboard panels for these metrics count a new series from zero instead. To do that in your own queries, use this form:
+
+```promql
+sum by (kind) (
+  (atc_staleness_swept_total unless atc_staleness_swept_total offset 1h)
+  or increase(atc_staleness_swept_total[1h])
+)
+```
+
+If Prometheus is missing samples from an hour ago, the query briefly counts every event since the replica started.
 
 ## What to alert on
 
