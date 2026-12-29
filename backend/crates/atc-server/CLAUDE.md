@@ -13,7 +13,7 @@ The HTTP server: webhooks, REST snapshot, WebSocket stream, login, config reload
 
 ## Tests
 
-- Mark a test `#[serial_test::serial]` if it reads the in-memory OpenTelemetry exporters or calls a handler that emits into them. `#[serial]` doesn't hold back unmarked tests. CI runs `cargo test`, where tests share a process, so a missing marker can pass under nextest and fail in CI.
-- Use the exporter harness in `tests/integration/common`. OpenTelemetry providers are global to the process, so a test that installs its own takes over from the harness.
-- Read the response body to the end before asserting on the `http.request` span. The span closes with the body.
+- Mark a test `#[serial_test::serial]` if it reads the in-memory OpenTelemetry exporters or calls a handler that emits into them. Unmarked tests can still run at the same time as a `#[serial]` test. CI runs `cargo test`, where tests share a process, so a missing marker can pass under nextest and fail in CI.
+- Use the exporter harness in `tests/integration/common`. OpenTelemetry providers are global to the process, so a test that installs its own replaces the harness's.
+- Read the response body to the end before asserting on the `http.request` span. The span closes when the body ends.
 - Never stop the container from `start_pg()`. Every test process shares it. To test an outage, start a private container as `db_readyz_tests.rs` does.

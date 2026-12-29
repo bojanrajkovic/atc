@@ -2,7 +2,7 @@
 
 ATC (Actions Traffic Control) is a real-time GitHub Actions dashboard. A Rust server takes GitHub webhooks, stores run and job state, and streams changes over WebSocket to a Svelte app embedded in its binary. State lives in Postgres, or in memory for development.
 
-Read the `CLAUDE.md` in the directory you're changing. It lists mistakes the code won't warn you about.
+Read the `CLAUDE.md` in the directory you're changing. It lists mistakes that the compiler and linters don't catch.
 
 ## Layout
 
@@ -23,7 +23,7 @@ Read the `CLAUDE.md` in the directory you're changing. It lists mistakes the cod
 
 ## Working here
 
-- `just --list` shows every command. `just lint`, `just check`, and `just test` cover the whole repo.
+- `just --list` shows every command. `just lint`, `just check`, and `just test` cover the backend and frontend, and the first two also cover the chart. For the menu bar app, run `make test` in `menubar/`. CI doesn't build it.
 - Run `just setup` in a new clone or worktree. Then run `pnpm build` in `frontend/`, because the backend embeds `frontend/dist` and won't compile without it.
 - Run backend tests with `cargo nextest run -p <crate> <filter>`. They need Docker. Playwright tests run only under `just test-e2e` and in CI, not in the pre-push hook.
 - After changing an exported Rust type, run `just types`. Never edit `frontend/src/lib/types/generated/`.
@@ -40,4 +40,4 @@ Read the `CLAUDE.md` in the directory you're changing. It lists mistakes the cod
 
 - When a change alters behavior that a doc describes, update the doc in the same PR.
 - Document reasons, operator settings, failure behavior, and traps. Leave out what a reader can learn from the code, and history such as plan phases or acceptance-criteria numbers.
-- Add a trap to a directory's `CLAUDE.md` once it has caught someone. Each `CLAUDE.md` needs an `AGENTS.md` symlink beside it.
+- When someone makes a mistake that nothing warned them about, add it to that directory's `CLAUDE.md`. Each `CLAUDE.md` needs an `AGENTS.md` symlink beside it.

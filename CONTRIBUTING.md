@@ -7,7 +7,8 @@ Install [mise](https://mise.jdx.dev) and [Docker](https://www.docker.com) (or [O
 ```bash
 git clone git@github.com:bojanrajkovic/atc.git
 cd atc
-just setup                      # installs tools, packages, and git hooks
+mise install                    # installs just and the other tools
+mise exec -- just setup                      # installs packages and git hooks
 (cd frontend && pnpm build)     # the backend embeds this build
 just dev                        # backend and frontend dev servers
 ```
@@ -88,4 +89,4 @@ When a review finds a bug, look for the same mistake elsewhere and fix those pla
 
 ## Releases
 
-release-please keeps a release PR open. Merging it tags the version, and the tag builds and publishes the binaries, container image, and Helm chart. See [`docs/architecture/release-pipeline.md`](docs/architecture/release-pipeline.md).
+release-please keeps a release PR open. Merging it tags the version. The tag starts a workflow that builds and publishes the binaries, container image, and Helm chart. See [`docs/architecture/release-pipeline.md`](docs/architecture/release-pipeline.md).
