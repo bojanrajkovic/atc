@@ -1,17 +1,20 @@
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
-import { runnerPools } from '@/lib/stores/runners'
-import { runStore } from '@/lib/stores/runs'
+import { oldestQueuedAt, runnerPools } from '@/lib/stores/runners'
+import { type RunState, runStore } from '@/lib/stores/runs'
 import type { RunnerPoolStats } from '@/lib/types/generated/RunnerPoolStats'
 
+const selectJobState = ({ runs, jobsByRun, runnerPoolCapacities }: RunState) => ({
+  runs,
+  jobsByRun,
+  runnerPoolCapacities,
+})
+
 export function useRunnerPools(): readonly RunnerPoolStats[] {
-  const state = useStore(
-    runStore,
-    useShallow(({ runs, jobsByRun, runnerPoolCapacities }) => ({
-      runs,
-      jobsByRun,
-      runnerPoolCapacities,
-    })),
-  )
-  return runnerPools(state)
+  return runnerPools(useStore(runStore, useShallow(selectJobState)))
+}
+
+/** Returns when the job that has waited longest for a runner was created, or null if none waits. */
+export function useOldestQueuedAt(): string | null {
+  return oldestQueuedAt(useStore(runStore, useShallow(selectJobState)))
 }

@@ -16,7 +16,7 @@ export function CapacityBar({ used, total }: { used: number; total: number }) {
       // Base UI divides by max, and an operator can declare a capacity of 0.
       max={Math.max(total, 1)}
       getAriaValueText={() => `${used} of ${total}`}
-      className="w-16"
+      className="w-full"
     >
       <Meter.Track className="h-1.5 overflow-hidden rounded-full bg-muted">
         <Meter.Indicator
