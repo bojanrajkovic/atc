@@ -22,7 +22,7 @@ The constraints from ADR-0012 still hold. The dashboard must handle bursts of ev
 - **Staying on Svelte.** Svelte has fewer component libraries and examples than React.
 - **MobX.** It tracks dependencies on its own, like Svelte's runes, so the stores would have changed less. The React Compiler assumes that values don't change in place, and MobX changes them in place.
 - **React context for shared state.** Every consumer re-renders on every change, and code outside React can't write to it.
-- **shadcn on Radix.** shadcn supports both Radix and Base UI. We chose Base UI because airway, another project by the same maintainer, already uses it.
+- **shadcn on Radix or React Aria.** shadcn supports both, but Base UI is its default, and shadcn has more components for Base UI than for either alternative.
 
 ## Consequences
 
