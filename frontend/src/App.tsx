@@ -2,14 +2,12 @@ import { MotionConfig } from 'motion/react'
 import { useStore } from 'zustand'
 import { AriaLiveRegion } from '@/components/AriaLiveRegion'
 import { CommandPalette } from '@/components/CommandPalette'
-import { ConfigReloadErrorBanner } from '@/components/ConfigReloadErrorBanner'
 import { KanbanBoard } from '@/components/KanbanBoard'
 import { LoginScreen } from '@/components/LoginScreen'
 import { RunDetailPanel } from '@/components/RunDetailPanel'
 import { RunnerBar } from '@/components/RunnerBar'
 import { TopBar } from '@/components/TopBar'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { VersionMismatchBanner } from '@/components/VersionMismatchBanner'
 import { useConnection } from '@/hooks/use-connection'
 import { useRunDeepLink } from '@/hooks/use-run-deep-link'
 import { useShortcuts } from '@/hooks/use-shortcuts'
@@ -33,8 +31,6 @@ export function App() {
             <div className="flex h-dvh flex-col overflow-hidden">
               <TopBar />
               <RunnerBar />
-              <ConfigReloadErrorBanner />
-              <VersionMismatchBanner />
               <main className="min-h-0 flex-1">
                 <KanbanBoard />
               </main>

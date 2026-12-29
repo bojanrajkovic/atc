@@ -105,16 +105,18 @@ Arrow keys move between cards in the kanban. Only one card is in the tab order a
 - A link to an unknown run is removed with `replaceState`. `pushState` would trap the back button.
 - Run IDs are compared as `bigint`. They can be too large for a JavaScript number, and comparing URL strings would add false history entries.
 
-## Banners
+## Notices
 
-- **New version.** The server sends its version on every connection. If it changes, a banner offers a refresh and reloads the page after 30 seconds.
-- **Config error.** The server reports a rejected config reload. The banner shows the latest error for 60 seconds.
+A button beside the connection light shows how many notices there are and opens a list of them. It's hidden when there are none.
+
+- **New version.** The server sends its version on every connection. If it changes, the page reloads after 30 seconds. The list opens by itself to warn the user, and its **Refresh now** button reloads the page immediately. Closing the list doesn't stop the reload.
+- **Config error.** The server reports a rejected config reload. The list shows the latest error for 60 seconds.
 
 ## Screen readers
 
 An ARIA live region announces run changes. Up to three changes in one flush are read out one by one. More are collected for 200 ms and summarized, such as "5 runs queued, 2 completed".
 
-Snapshots are never announced, so connecting doesn't read out every run. The two banners have their own live regions, so they don't interrupt run announcements.
+Snapshots are never announced, so connecting doesn't read out every run. Notices have their own live region, so they don't interrupt run announcements.
 
 ## Colors
 

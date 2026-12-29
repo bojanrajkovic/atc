@@ -3,7 +3,7 @@ import { expect, test } from './lib/fixtures'
 import { bigintReplacer, WS_MOCK_INIT_SCRIPT } from './lib/ws-mock'
 
 /**
- * E2E smoke test for the version-mismatch banner (issue #47).
+ * E2E smoke test for the version-mismatch notice (issue #47).
  *
  * The full wire-handshake flow happens through `eventDispatcher.dispatch()`
  * because the existing JS-level WS mock does not deliver `message` events
@@ -11,7 +11,7 @@ import { bigintReplacer, WS_MOCK_INIT_SCRIPT } from './lib/ws-mock'
  * `ServerHello` and `GoingAway` frames are dispatched through the post-snapshot
  * dispatcher path, which is the same path live frames travel.
  */
-test.describe('Version-mismatch banner (issue #47)', () => {
+test.describe('Version-mismatch notice (issue #47)', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(WS_MOCK_INIT_SCRIPT)
 
@@ -36,22 +36,21 @@ test.describe('Version-mismatch banner (issue #47)', () => {
     await expect(page.locator('[aria-label="Workflow run updates"]')).toBeAttached()
   })
 
-  test('no banner on first ServerHello (session-reference is set silently)', async ({ page }) => {
+  test('the first ServerHello stores the version without showing a notice', async ({ page }) => {
     await page.evaluate(() => {
       // biome-ignore lint/suspicious/noExplicitAny: dev-mode global bridge intentionally untyped
       const dispatcher = (window as any).eventDispatcher
       dispatcher.dispatch({ kind: 'ServerHello', version: 'v1.0.0' })
     })
 
-    // The banner role="status" container should not be present yet.
-    await expect(
-      page.getByRole('status').filter({ hasText: /new build is available/i }),
-    ).toHaveCount(0)
+    await expect(page.getByText(/new build is available/i)).toHaveCount(0)
   })
 
-  test('a second ServerHello with a different version shows the banner; Refresh now triggers reload', async ({
+  test('a ServerHello with a different version opens the list of notices without moving focus, and Refresh now reloads the page', async ({
     page,
   }) => {
+    const settings = page.getByRole('button', { name: 'Settings' })
+    await settings.focus()
     await page.evaluate(() => {
       // biome-ignore lint/suspicious/noExplicitAny: dev-mode global bridge intentionally untyped
       const dispatcher = (window as any).eventDispatcher
@@ -64,9 +63,9 @@ test.describe('Version-mismatch banner (issue #47)', () => {
       dispatcher.dispatch({ kind: 'ServerHello', version: 'v1.1.0' })
     })
 
-    // Banner appears.
-    const banner = page.getByRole('status').filter({ hasText: /new build is available/i })
-    await expect(banner).toBeVisible()
+    const list = page.getByRole('dialog', { name: 'Notices' })
+    await expect(list).toContainText('A new build is available')
+    await expect(settings).toBeFocused()
 
     // Reload spy: stub connectionStore.refreshNow before clicking the button
     // so the test page doesn't actually navigate away.

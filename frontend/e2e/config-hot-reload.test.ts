@@ -11,7 +11,7 @@ import { bigintReplacer, sendWS, WS_MOCK_INIT_SCRIPT } from './lib/ws-mock'
  * Mocks a snapshot with one pool at running=3/capacity=10, then dispatches
  * a `ConfigUpdate` WireFrame raising capacity to 20. The CapacityBar must
  * re-render to `3/20` without a page reload. A subsequent
- * `ConfigReloadError` frame must surface the `ConfigReloadErrorBanner`
+ * `ConfigReloadError` frame must add a notice
  * with the backend's reason text, dismissible via the close button, while
  * keeping the dashboard intact (issue #203).
  */
@@ -96,7 +96,7 @@ test.describe('Config hot reload', () => {
     await expect(page.getByText('3/20')).toBeVisible()
   })
 
-  test('ConfigReloadError WireFrame surfaces dismissible banner without breaking the dashboard', async ({
+  test('a ConfigReloadError frame adds a dismissible notice and leaves the dashboard unchanged', async ({
     page,
   }) => {
     await page.route('**/v1/state', (route) => {
@@ -119,17 +119,19 @@ test.describe('Config hot reload', () => {
       }),
     )
 
-    // The ConfigReloadErrorBanner appears with the backend's reason text.
-    const banner = page.getByRole('status').filter({ hasText: /config reload/i })
-    await expect(banner).toBeVisible()
-    await expect(banner).toContainText('capacity must be >= 1')
+    // The notice shows the backend's reason text.
+    const button = page.getByRole('button', { name: '1 notice' })
+    await button.click()
+    const list = page.getByRole('dialog', { name: 'Notices' })
+    await expect(list).toContainText('capacity must be >= 1')
 
-    // The dashboard remains intact behind the banner.
+    // The dashboard remains intact behind the list.
     await expect(meter).toBeVisible()
     await expect(page.getByText('3/10')).toBeVisible()
 
-    // Clicking the Dismiss button hides the banner.
-    await banner.getByRole('button', { name: /dismiss/i }).click()
-    await expect(banner).toBeHidden()
+    // Dismissing the only notice removes the list and its button.
+    await list.getByRole('button', { name: /dismiss/i }).click()
+    await expect(list).toBeHidden()
+    await expect(button).toBeHidden()
   })
 })
