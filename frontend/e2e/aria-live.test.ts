@@ -30,8 +30,10 @@ test.describe('ARIA live region', () => {
     })
 
     await page.goto('/')
-    // Wait for the app to connect
-    await expect(page.locator('[aria-label="Workflow run updates"]')).toBeAttached()
+    // The app doesn't announce events that arrive before it connects.
+    await page.waitForFunction(
+      () => window.__stores?.connectionStore.getState().status === 'connected',
+    )
   })
 
   test('live region mounts with correct ARIA attributes', async ({ page }) => {

@@ -265,6 +265,71 @@ jobs:
         with:
           subject-path: ${{ steps.archive.outputs.path }}
 
+  build-menubar:
+    name: Build Menu Bar App
+    needs: create-release
+    runs-on: macos-26
+    # Notarization usually takes a few minutes, but Apple's queue can be slow.
+    timeout-minutes: 60
+    # This environment stores the Developer ID certificate and the notary key.
+    # Only jobs that run from a `v*` tag can use the environment.
+    environment: macos-signing
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # codesign reads the certificate from a keychain. This step creates a
+      # temporary keychain with a random password.
+      - name: Import the signing certificate
+        id: certificate
+        env:
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/release.keychain-db"
+          password=$(openssl rand -hex 24)
+          printf '%s' "$BUILD_CERTIFICATE_BASE64" | base64 --decode -o "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          rm "$RUNNER_TEMP/certificate.p12"
+          # Lets codesign use the key without a prompt.
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain"
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk -F'"' '/Developer ID Application/ { print $2; exit }')
+          [ -n "$identity" ] || { echo "::error::BUILD_CERTIFICATE_BASE64 must contain a valid Developer ID Application certificate and its private key"; exit 1; }
+          echo "identity=$identity" >> "$GITHUB_OUTPUT"
+
+      - name: Build, sign, and notarize
+        working-directory: menubar
+        env:
+          CERT_NAME: ${{ steps.certificate.outputs.identity }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          key="$RUNNER_TEMP/notary.p8"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$NOTARY_KEY_P8" > "$key"
+          make dist VERSION="${GITHUB_REF_NAME#v}" CERT_NAME="$CERT_NAME" \
+            NOTARY_AUTH="--key '$key' --key-id '$NOTARY_KEY_ID' --issuer '$NOTARY_ISSUER_ID'"
+
+      - name: Attest the zip
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: menubar/dist/ATCMenubar-*.zip
+
+      - name: Upload the zip to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" menubar/dist/ATCMenubar-*.zip --clobber
+
   # Container builds run on each platform's native GitHub-hosted runner —
   # amd64 on ubuntu-24.04, arm64 on ubuntu-24.04-arm — the same runners
   # build-binaries just used for the matching *-unknown-linux-musl target.
