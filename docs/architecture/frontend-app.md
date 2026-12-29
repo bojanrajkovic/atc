@@ -50,7 +50,7 @@ flowchart TD
 ```
 
 - **Only a stale session redirects on its own.** It lets an unattended dashboard recover. A new visitor would be sent to GitHub without warning, and the back button would send them there again.
-- **The popup must open synchronously.** Browsers allow it only while a user's click still counts, and an `await` can lose that.
+- **The popup must open synchronously.** Browsers allow a popup only shortly after a click, and may block one that opens after an `await`.
 - **The popup reports back over a `BroadcastChannel`.** Visiting GitHub can cut the link between a popup and the page that opened it.
 - **The client waits one second after the popup closes.** The popup closes right after it sends its message, so the message can arrive second.
 - **The sign-in button always works.** Clicking it cancels an open popup first. The server keeps one login flow per browser, so two at once would break each other.
@@ -83,9 +83,9 @@ The command palette and the run detail panel can be open together. They're sibli
 
 - **Escape closes the newest one first.** Bits UI tracks open layers in the order they opened, so this needs no code here.
 - **Only the first backdrop shows.** A CSS sibling rule hides the second. Bits UI's `data-nested` attribute doesn't help, because neither dialog is inside the other.
-- **Focus returns by lookup, not by reference.** A card is recreated when its run changes column, so a saved element would be gone. Closing the panel finds the card by its `data-run-id`.
+- **Closing the panel looks up the card again to restore focus.** A card is recreated when its run changes column, so a saved element would be gone. The lookup uses the card's `data-run-id`.
 
-Arrow keys move between cards in the kanban. Only one card is in the tab order at a time. This stops by itself when a dialog opens, because focus leaves the grid.
+Arrow keys move between cards in the kanban. Only one card is in the tab order at a time. Arrow-key navigation stops when a dialog opens, because focus leaves the grid.
 
 ## Deep links
 
@@ -111,7 +111,7 @@ Snapshots are never announced, so connecting doesn't read out every run. The two
 
 One CSS variable, `--hue`, sets the theme. Surfaces, text, and borders derive from it in OKLCH, where equal lightness values look equally bright. Status colors have fixed hues, so red means failure in every theme.
 
-A test checks every status color against its background, in each theme and mode. The build fails below WCAG AA contrast, 4.5:1.
+A test checks every status color against its background, in each theme and mode. The build fails if any contrast ratio is below 4.5:1, the WCAG AA minimum.
 
 ## Tests
 

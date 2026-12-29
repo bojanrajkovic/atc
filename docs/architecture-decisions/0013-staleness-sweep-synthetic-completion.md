@@ -8,7 +8,7 @@ ATC learns about changes only from webhooks. If the final webhook for a job is l
 
 ## Decision
 
-Every 5 minutes, ATC finds runs and jobs with no activity for `ATC_STALENESS_THRESHOLD` and completes them with the conclusion `Stale`. The change goes through the normal write path, so clients receive it as an ordinary event.
+ATC regularly finds runs and jobs with no activity for `ATC_STALENESS_THRESHOLD` and completes them with the conclusion `Stale`. The change goes through the normal write path, so clients receive it as an ordinary event.
 
 **A mistake corrects itself.** If the real completion arrives later, its conclusion replaces `Stale`. The completion time stays at the time of the sweep.
 
@@ -16,7 +16,7 @@ Every 5 minutes, ATC finds runs and jobs with no activity for `ATC_STALENESS_THR
 
 **`Waiting` jobs are never swept.** They're waiting for a person, and `Waiting` can't move directly to `Completed`.
 
-**A run is swept only when it has no unfinished jobs.** A run's `updated_at` doesn't change while a long job runs. Jobs from an earlier attempt don't count, or an abandoned one would protect the run forever.
+**A run is swept only when it has no unfinished jobs.** A run's `updated_at` doesn't change while a long job runs. Jobs from an earlier attempt don't count. Otherwise, an abandoned job would stop the run from ever being swept.
 
 **The threshold is 48 hours by default and at least 24.** GitHub lets a hosted job wait in the queue for 24 hours. A job swept while queued can't show as running later, because completed jobs don't reopen.
 

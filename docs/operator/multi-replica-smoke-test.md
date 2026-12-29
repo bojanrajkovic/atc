@@ -73,10 +73,10 @@ done
 echo "PASS: both replicas delivered event $seq once"
 ```
 
-To run it again, send the same payload. ATC accepts a repeated status as a new event. It rejects a payload with an earlier status than the run already has, so use a `completed` one.
+To run it again, send the same payload. ATC accepts a repeated status as a new event. It rejects a payload whose status is earlier than the run's current status, so use a payload with the status `completed`.
 
 ## If it fails
 
 - **`webhook not accepted: {"status":"rejected"}`:** the run is already further along. Use a payload from another run.
-- **One replica got no event:** compare `atc_pg_drain_passes_total` between replicas. If one is flat, check its logs for database errors.
+- **One replica got no event:** check that replica's `/readyz`. `drain_stale` means its database reads are failing, so look for errors in its logs. If `atc_pg_drain_passes_total` is flat, its drain task has stopped.
 - **Events take about 5 seconds:** notifications aren't arriving. See [listening through PgBouncer](../architecture/deployment.md#listening-through-pgbouncer).

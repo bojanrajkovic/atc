@@ -20,7 +20,7 @@ GitHub can't sign in, so `POST /v1/webhooks/github` must stay outside any login.
 
 ### Set up the GitHub App
 
-Create a GitHub App only for login. Your existing webhooks don't change.
+Create a separate GitHub App for login. Your existing webhooks don't change.
 
 1. Give it one permission: **Metadata, read-only**.
 2. Set the callback URL to `<public_origin>/v1/auth/github/callback`.
@@ -59,10 +59,10 @@ When a repository changes between public and private, ATC can take up to `repo_a
 
 ATC stores no GitHub tokens. It reads the user's repository list at login, then discards the token.
 
-- **After `repo_auth_ttl`, the list is stale** and ATC asks the browser to sign in again. This happens in a popup, or by redirect if the popup is blocked. Nobody has to do anything while they're still signed in to GitHub.
+- **After `repo_auth_ttl`, the list is stale** and ATC asks the browser to sign in again. This happens in a popup, or by redirect if the popup is blocked. Users who are still signed in to GitHub don't have to do anything.
 - **After `max_session_ttl`, the session ends**, however active it was.
 
-An open WebSocket keeps the access it started with until it disconnects.
+ATC checks access only when a WebSocket opens, so a change takes effect when the client reconnects.
 
 ATC checks the WebSocket's `Origin` header against `public_origin` in this mode. If the dashboard loads but never connects, make sure `public_origin` matches the address in the browser.
 
@@ -211,9 +211,9 @@ See [Cloudflare Access policies](https://developers.cloudflare.com/cloudflare-on
 
 ### Other proxies
 
-- **Traefik:** use two routers, and attach the auth middleware only to the one that isn't for webhooks.
-- **Envoy Gateway:** use two `HTTPRoute`s, and target the `SecurityPolicy` at the one that isn't for webhooks. The chart can't set annotations on its `HTTPRoute`.
-- **Istio:** use an `AuthorizationPolicy` with a path match for each case.
+- **Traefik:** use one router for the webhook path and one for everything else, and attach the auth middleware to the second.
+- **Envoy Gateway:** use one `HTTPRoute` for the webhook path and one for everything else, and target the `SecurityPolicy` at the second. The chart can't set annotations on its `HTTPRoute`.
+- **Istio:** use an `AuthorizationPolicy` with one path match for the webhook endpoint and one for everything else.
 
 If your proxy can't set rules by path, create a second Ingress without login for the webhook path only.
 

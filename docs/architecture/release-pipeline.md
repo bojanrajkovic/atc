@@ -1,6 +1,6 @@
 # Release pipeline
 
-release-please collects changes into a release pull request. Merging it creates a tag, and the tag builds and publishes everything.
+release-please collects changes into a release pull request. Merging it creates a tag, which starts the workflow that builds and publishes everything.
 
 ```mermaid
 flowchart TD
@@ -22,15 +22,15 @@ The binaries, image, and chart share one version. `feat` raises the minor versio
 
 release-please treats the repository as one package. Separate packages would all try to create the same `v<version>` tag, and only the first would succeed.
 
-release-please can't update `Cargo.lock`, so a `refresh-lockfile` job commits it to the release PR. Without that, `cargo build --locked` fails.
+release-please can't update `Cargo.lock`, so a `refresh-lockfile` job updates it and commits it to the release PR. Without that, `cargo build --locked` fails.
 
-Both use a GitHub App token. GitHub doesn't start workflows for commits made with `GITHUB_TOKEN`, so the release PR would have no CI.
+release-please and the `refresh-lockfile` job both use a GitHub App token. GitHub doesn't start workflows for commits made with `GITHUB_TOKEN`, so the release PR would have no CI.
 
 ## Building
 
 - **Every platform builds on its own architecture.** `aws-lc-sys` fails to link against musl when cross-compiled, and emulation is several times slower.
 - **Container images reuse the Linux binaries.** `Dockerfile.release` only copies one in. The main `Dockerfile` builds from source, for anyone building their own image.
-- **Release builds use no caches.** A pull request could have written to the cache, and these artifacts are signed.
+- **Release builds run without caches.** A pull request could have written to the cache, and the workflow would then sign artifacts built from that content.
 - **The checkout includes full git history.** The binary reads its version from `git describe`.
 
 ## Verifying a download

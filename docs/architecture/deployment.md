@@ -15,7 +15,7 @@ flowchart LR
 
 Set `config.databaseUrl` or `existingSecret.database` to use Postgres. Without either, ATC keeps state in memory and loses it on restart.
 
-Running more than one replica requires Postgres. In-memory replicas would each hold different data. The chart refuses to render if `replicaCount`, or `autoscaling.maxReplicas` when autoscaling is on, is above 1 without a database.
+Running more than one replica requires Postgres. In-memory replicas would each hold different data. Rendering the chart fails if `replicaCount`, or `autoscaling.maxReplicas` when autoscaling is on, is above 1 without a database.
 
 Any replica can serve any client, so don't use sticky sessions. They'd only hide delivery problems.
 
@@ -79,7 +79,7 @@ The chart mounts the ConfigMap as a directory. Don't change it to a `subPath` mo
 
 `auth.mode: none`, the default, leaves the dashboard open to anyone who can reach it. Put it on a private network or behind an authenticating proxy.
 
-`auth.mode: github` has users sign in with GitHub and shows them only repositories they can access. It requires Postgres, `auth.github.clientId`, `auth.github.publicOrigin`, and a client secret in `existingSecret.authGithubClientSecret`. The chart won't accept the secret as a plain value, and it refuses to render when something is missing.
+`auth.mode: github` has users sign in with GitHub and shows them only repositories they can access. It requires Postgres, `auth.github.clientId`, `auth.github.publicOrigin`, and a client secret in `existingSecret.authGithubClientSecret`. The client secret can't be set as a plain value, and rendering fails when a required setting is missing.
 
 The [authentication guide](../operator/authentication.md) covers setup for both.
 
@@ -98,7 +98,7 @@ An empty list and null mean different things. `ingress: []` blocks all inbound t
 
 ## Autoscaling and disruption budgets
 
-With `autoscaling.enabled`, the autoscaler sets the replica count and `replicaCount` is ignored. Each utilization target needs a matching resource request, and the chart refuses to render without one. Kubernetes would otherwise never scale.
+With `autoscaling.enabled`, the autoscaler sets the replica count and `replicaCount` is ignored. Each utilization target needs a matching resource request, and rendering fails without it. Kubernetes can't calculate utilization without a request, so it would never scale.
 
 `podDisruptionBudget.enabled` keeps replicas available while nodes drain. The default, `minAvailable: 1`, suits two replicas. With three or more, use `maxUnavailable: 1`. You can set only one of the two.
 

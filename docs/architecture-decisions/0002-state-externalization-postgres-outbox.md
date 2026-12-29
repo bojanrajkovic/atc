@@ -12,7 +12,7 @@ ATC kept all state in the memory of one process. With more than one replica, eac
 
 **One transaction writes both.** Otherwise a snapshot could include a `seq` whose change isn't committed yet. The update checks the current status in its `WHERE` clause, using the allowed transitions from `atc-core`, so the rules stay in one place.
 
-**`NOTIFY` only wakes replicas up.** Its payload is a `seq`, and replicas read the event from the outbox. Payloads are limited to about 8,000 bytes, and a job event can be larger. A lost notification also loses no data.
+**`NOTIFY` only wakes replicas up.** Its payload is a `seq`, and replicas read the event from the outbox. Payloads are limited to about 8,000 bytes, and a job event can be larger. The event is already in the outbox, so a lost notification only delays it.
 
 **The outbox stores only what GitHub reported.** Pool stats and other derived values are computed by the frontend, as [ADR-0004](0004-frontend-derived-pool-stats.md) explains.
 
@@ -20,7 +20,7 @@ ATC kept all state in the memory of one process. With more than one replica, eac
 
 ## Rejected alternatives
 
-- **Redis pub/sub** has no way to replay missed events.
+- **Redis pub/sub** can't replay missed events.
 - **Redis streams** would mean modeling relational data by hand and changing the cursor format.
 - **A message queue** such as NATS or RabbitMQ adds a second stateful service, and a database would still be needed.
 - **A leader that holds state in memory** loses it when the leader restarts.

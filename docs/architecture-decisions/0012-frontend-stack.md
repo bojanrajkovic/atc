@@ -4,7 +4,7 @@
 
 ## Context
 
-The dashboard shows data pushed from the server. It has to handle bursts of events without redrawing everything. It ships as static files inside a Rust binary, so there's no Node server in production. Its themes all come from one hue.
+The dashboard shows data pushed from the server. It has to handle bursts of events without redrawing everything. It ships as static files inside a Rust binary, so there's no Node server in production. Each theme is built from a single hue.
 
 ## Decision
 

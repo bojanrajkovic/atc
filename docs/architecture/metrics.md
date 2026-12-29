@@ -1,6 +1,6 @@
 # Metrics and traces
 
-How ATC produces metrics and traces, and what to follow when you add one. The [metric interpretation guide](../operator/metric-interpretation-guide.md) lists every metric and explains its values.
+This page explains how ATC produces metrics and traces, and the conventions for adding one. The [metric interpretation guide](../operator/metric-interpretation-guide.md) lists every metric and explains its values.
 
 ## OpenTelemetry pipeline
 
@@ -23,7 +23,7 @@ JSON logs put event fields at the top level. Don't name a field `timestamp`, `le
 ### Metrics
 
 - Name metrics `atc_<subsystem>_<what>`, and end them with `_total` for counters, `_seconds` for times, or `_bytes` for sizes.
-- Keep attribute values few and free of personal data.
+- Give each attribute a small set of possible values, and leave out personal data.
 - Leave replica identity to the collector, which adds it as `k8s_pod_name` or `pod`.
 - Add each new metric to the interpretation guide.
 
@@ -117,6 +117,6 @@ This depends on an unstable feature of `opentelemetry_sdk`, `spec_unstable_metri
 
 ## Build information
 
-`atc_build_info` is always 1 and carries the version, commit, and toolchain as labels. The startup log line has the same fields, for when metrics are off.
+`atc_build_info` is always 1. Its labels are the version, commit, and toolchain. The startup log line has the same fields, for when metrics are off.
 
 `version` comes from `git describe`, so it matches the image tag. `Cargo.toml` can be ahead of the tag on a release candidate. The build reads lightweight tags, because release-please creates those and plain `git describe` ignores them.

@@ -18,7 +18,7 @@ flowchart TD
     wire --> core["atc-core<br/>(domain)"]
 ```
 
-The client types have their own crate. The trait returns them, so the trait crate must name them. Keeping them apart means the trait crate doesn't depend on `serde` or `ts-rs`.
+The client types have their own crate. The trait returns them, so the trait crate must depend on them. Keeping them apart means the trait crate doesn't depend on `serde` or `ts-rs`.
 
 The trait crate doesn't depend on sqlx either. `LivenessError` holds a boxed error, so a database failure can pass through it.
 
@@ -26,8 +26,8 @@ The trait crate doesn't depend on sqlx either. `LivenessError` holds a boxed err
 
 - **Client types in `atc-core`** would make the domain crate depend on GitHub webhook parsing.
 - **Client types in `atc-persist`** would bring serialization into the trait crate.
-- **Moving the broadcast channel to the server** wouldn't help, because stores would still have to name the event type to send it.
-- **Broadcasting a tuple instead of a named type** solves it for events but not for the snapshot.
+- **Moving the broadcast channel to the server** wouldn't help, because stores would still have to depend on the event type to send it.
+- **Broadcasting a tuple instead of a named type** removes the dependency for events, but the snapshot still needs its type.
 
 ## Consequences
 

@@ -119,7 +119,7 @@ runnerPools:
 
 `labels` is a non-empty array of unique strings (server-side canonicalized to sorted + deduplicated form). `capacity` is required on every entry: an integer ≥ 1 declares a bounded pool, `null` declares the pool unbounded. Omitting the `capacity` key is rejected at server startup — `null` is the canonical way to declare unboundedness.
 
-`values.schema.json` rejects malformed entries (empty labels, `capacity: 0`, unknown sibling keys) at `helm install` / `helm upgrade` time; the server additionally rejects duplicate canonicalized label sets across the list at startup and rejects the missing-`capacity`-key case via its custom `Deserialize` impl. Empty list (the default) renders no `ConfigMap` and no volume mount. Hot-reload is not supported — pool changes require a Pod restart in this chart version.
+`values.schema.json` rejects malformed entries (empty labels, `capacity: 0`, unknown sibling keys) at `helm install` / `helm upgrade` time; the server additionally rejects duplicate canonicalized label sets across the list at startup and rejects the missing-`capacity`-key case via its custom `Deserialize` impl. Empty list (the default) renders no `ConfigMap` and no volume mount. ATC picks up pool changes [without a restart](../../../docs/architecture/deployment.md#runner-pools-and-hot-reload).
 
 ### OpenTelemetry export
 

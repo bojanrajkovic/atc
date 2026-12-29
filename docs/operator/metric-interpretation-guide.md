@@ -1,6 +1,6 @@
 # Metric interpretation guide
 
-What each ATC metric means and when it needs attention. The chart includes a [Grafana dashboard](../architecture/deployment.md#grafana-dashboard) that covers all of them.
+This guide explains what each ATC metric means and when to act on it. The chart includes a [Grafana dashboard](../architecture/deployment.md#grafana-dashboard) that covers most of them. It has no panels for the staleness sweep or GitHub login.
 
 Examples group by `k8s_pod_name`, the label Grafana Alloy adds. If Prometheus scrapes your collector, use `pod`.
 
@@ -17,7 +17,7 @@ Examples group by `k8s_pod_name`, the label Grafana Alloy adds. If Prometheus sc
 
 GitHub doesn't retry a failed webhook delivery. After an outage, redeliver the failed ones from the webhook's settings page on GitHub.
 
-A replica that gets no notifications still delivers events, up to 5 seconds late. This alert finds one:
+A replica that gets no notifications still delivers events, up to 5 seconds late. This alert fires when a replica stops receiving notifications:
 
 ```promql
 sum(increase(atc_pg_notify_emitted_total[15m])) > 0
@@ -49,7 +49,7 @@ Each rejected transition also logs a warning with the status it was trying to re
 | `atc_pg_wake_coalesced_total` | Notifications that arrived during a pass. A high rate means many events or a slow drain. |
 | `atc_pg_outbox_lag_seconds` | Age of an event when it's broadcast. It counts from the start of the write transaction, so it includes write time as well as drain delay. |
 | `atc_pg_broadcast_watermark` | The highest `seq` this replica has broadcast. The replica with the lowest value is furthest behind. |
-| `atc_pg_min_pending_seq` | The lowest `seq` the drain must go back for. Absent when the drain is caught up. |
+| `atc_pg_min_pending_seq` | The lowest `seq` that the drain still has to reread. Absent when the drain is caught up. |
 
 Two histograms record one value per process, so `rate()` returns nothing for them. Read the last value instead:
 
@@ -58,7 +58,7 @@ max by (k8s_pod_name) (histogram_sum(last_over_time(atc_pg_drain_startup_seconds
 ```
 
 - `atc_pg_drain_startup_seconds` is the time from startup to the end of the first pass.
-- `atc_pg_drain_shutdown_remaining_rows` is the number of outbox rows left unread at shutdown. Other replicas still deliver those rows. There's no value when the count failed or took over a second, and the log has a warning.
+- `atc_pg_drain_shutdown_remaining_rows` is the number of outbox rows left unread at shutdown. Other replicas still deliver those rows. If the count fails or takes over a second, ATC logs a warning instead of recording a value.
 
 ## Outbox retention
 
@@ -68,7 +68,7 @@ max by (k8s_pod_name) (histogram_sum(last_over_time(atc_pg_drain_startup_seconds
 | `atc_pg_outbox_oldest_row_age_seconds` | Age of the oldest row. It stays near the retention setting. Absent when the outbox is empty. |
 | `atc_pg_outbox_min_replica_watermark` | The lowest watermark of any live replica. The sweep keeps rows above it. Absent until a replica has sent a heartbeat. |
 
-The two gauges update every 30 seconds. Replicas should agree on the minimum watermark. One that keeps differing has a stalled heartbeat.
+The two gauges update every 30 seconds. Replicas should agree on the minimum watermark. If one replica's value stays different, its heartbeat has stalled.
 
 If rows stop being deleted, check that webhooks are arriving and that `atc_pg_outbox_min_replica_watermark` is still rising.
 
@@ -98,7 +98,7 @@ These metrics appear only with `auth.mode = "github"`.
 
 | Metric | Meaning |
 |---|---|
-| `atc_auth_logins_total{outcome}` | Finished login attempts. `exchange_failed` points at GitHub, and `session_error` points at Postgres. |
+| `atc_auth_logins_total{outcome}` | Finished login attempts. `exchange_failed` means a request to GitHub failed, and `session_error` means a Postgres query failed. |
 | `atc_auth_rejections_total{surface,reason}` | Rejected requests. A steady `origin_mismatch` rate suggests a wrong `public_origin`. |
 | `atc_auth_callback_duration_seconds{phase}` | Time spent waiting for GitHub during login. |
 | `atc_auth_swept_total{kind}` | Expired login flows and sessions deleted. |
@@ -109,10 +109,10 @@ These metrics appear only with `auth.mode = "github"`.
 
 `http_server_request_duration_seconds` covers every API route, labeled by method, route, and status.
 
-ATC reports its own CPU, memory, and disk use as `process_*` gauges. For CPU, use `process_cpu_usage_percent`, which is a share of the whole host and identifies the process. `process_cpu_utilization_percent` adds up all cores, so it can pass 100, and has no process labels.
+ATC reports its own CPU, memory, and disk use as `process_*` gauges. For CPU, use `process_cpu_usage_percent`. It's a percentage of the whole host, and its labels identify the process. `process_cpu_utilization_percent` lacks those labels, and it can exceed 100 because it adds up all cores.
 
 ATC doesn't report open file descriptors or process start time. Get those from your container runtime or node exporter.
 
-## No metric for display TTL
+## Display TTL
 
-`ATC_DISPLAY_TTL` has no metric. It changes only on restart, and `/v1/state` includes the current value.
+Read the current `ATC_DISPLAY_TTL` from `/v1/state`. It changes only on restart, so ATC doesn't export it as a metric.

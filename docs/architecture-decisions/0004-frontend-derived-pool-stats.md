@@ -22,6 +22,6 @@ ATC doesn't guess whether a pool scales on its own. Runner group IDs looked like
 
 ## Consequences
 
-- Webhook writes don't have to coordinate over derived data.
+- Concurrent webhook writes can commit without extra locks to keep the stats correct.
 - Events are smaller, and the calculation exists in one place.
 - There are no Prometheus metrics for pool usage. Adding them would mean computing the stats on the server again.

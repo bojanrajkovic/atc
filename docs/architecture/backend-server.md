@@ -22,9 +22,9 @@ flowchart LR
 - **Replaying an event is safe.** GitHub redelivers webhooks, so an event that matches the current status is accepted.
 - **The first conclusion wins.** A replayed completion doesn't change the recorded conclusion or completion time.
 
-`repo_id` is GitHub's numeric repository ID, which decides who can see a run. It's optional in event envelopes because the outbox can hold rows written before the field existed. A run without one picks it up from the next event that carries it. Jobs have no `repo_id` and use their parent run's.
+`repo_id` is GitHub's numeric repository ID, which decides who can see a run. It's optional in event envelopes because the outbox can hold rows written before the field existed. If a run has no `repo_id`, the store sets it from the next event that includes one. Jobs have no `repo_id` and use their parent run's.
 
-Events the staleness sweep creates must carry the run's real `repo_id`. Without it, the WebSocket filter hides them from every signed-in user.
+Events that the staleness sweep creates must include the run's real `repo_id`. Without it, the WebSocket filter hides them from every signed-in user.
 
 ## Storage modes
 
@@ -37,7 +37,7 @@ Events the staleness sweep creates must carry the run's real `repo_id`. Without 
 
 The server exits at startup if the URL scheme is wrong, or if it can't connect, start its listener, or run migrations. If the database fails later, the process stays up and `/readyz` returns 503.
 
-The connection pool waits 5 seconds for a connection instead of sqlx's default 30. During an outage, webhooks then fail quickly with a 503, and the failed delivery can be sent again.
+The connection pool waits 5 seconds for a connection instead of sqlx's default 30. During an outage, webhooks then fail quickly with a 503, and someone can redeliver them from GitHub.
 
 ## Webhook ingestion
 
@@ -48,10 +48,10 @@ A webhook gets one of these responses:
 | 200 `accepted` | The change is committed. The body includes its `seq`. |
 | 200 `rejected` | The change isn't a valid transition, so sending it again won't help. |
 | 200 `ok`, `skipped` | A ping, or an event type ATC doesn't use. |
-| 400, 401, 422 | A missing header, a bad signature, or an unreadable payload. |
+| 400, 401, 422 | A missing header, a body that is too large, a bad signature, or an unreadable payload. |
 | 503 | The store failed. |
 
-Each outcome writes one log line with GitHub's delivery ID, except a request with no `X-GitHub-Event` header, which logs nothing. Accepted events log at `debug` because there's one for every delivery. The rest log at `info` or above, so the default level shows whether webhooks are arriving.
+ATC logs one line for each outcome, with GitHub's delivery ID. There are two exceptions. A request without an `X-GitHub-Event` header isn't logged, and a body that ATC can't read, such as one over 2 MiB, is logged without the ID. Accepted events log at `debug` because there's one for every delivery. The rest log at `info` or above, so the default level shows whether webhooks are arriving.
 
 A job event can arrive before its run's event. The Postgres store then inserts a placeholder run to satisfy the foreign key, and leaves it out of snapshots until the real run event arrives.
 
@@ -116,17 +116,17 @@ A re-run keeps the same run ID and raises `run_attempt`. The stores compare atte
 - **Snapshots include jobs from the run's attempt or later.** GitHub sends no run event when a re-run is queued, so attempt 2's jobs can arrive while the run is still on attempt 1. An equality check would hide them.
 - **A job from a later attempt ignores its run's display TTL.** The old attempt may have aged out already, and the new job still needs to be visible.
 
-Old attempts' jobs are filtered when read, not deleted, so events that arrive out of order stay harmless. The frontend applies the same filter.
+A new attempt doesn't delete the old attempt's jobs. The stores filter them out of snapshots instead, so events can arrive in any order. The frontend applies the same filter.
 
 ## Staleness sweep
 
-GitHub sometimes never sends the final webhook for a run or job. Every 5 minutes, both stores look for entries that haven't progressed within `staleness_threshold` and complete them with the conclusion `Stale`.
+GitHub sometimes never sends the final webhook for a run or job. Both stores regularly look for runs and jobs that haven't progressed within `staleness_threshold` and complete them with the conclusion `Stale`. Postgres mode sweeps every 5 minutes and in-memory mode every minute.
 
 - A `Waiting` job is never swept, because it can't move directly to `Completed`.
 - A run is swept only when all its jobs are finished. Its `updated_at` doesn't change while a long job runs, so age alone would sweep healthy runs.
 - Jobs are swept before runs, so a run can be completed in the same pass as its last job.
 
-Swept entries go through the normal write path and reach clients as ordinary events. [ADR-0013](../architecture-decisions/0013-staleness-sweep-synthetic-completion.md) covers the design.
+Swept runs and jobs go through the normal write path and reach clients as ordinary events. [ADR-0013](../architecture-decisions/0013-staleness-sweep-synthetic-completion.md) covers the design.
 
 ## Config reload
 
@@ -167,7 +167,7 @@ sequenceDiagram
 
 - GitHub returns 200 for a failed token exchange, so ATC checks the body for an `error` field.
 - GitHub's REST API rejects requests that have no `User-Agent`.
-- Following `Link` headers stops with an error after 500 pages, in case GitHub returns a loop.
+- ATC follows `Link` headers for up to 500 pages and then returns an error, in case GitHub returns a loop.
 - Every signed-in user can see public repositories that send ATC webhooks. Each replica checks visibility with unauthenticated requests and caches the answer for `repo_auth_ttl`. A failed check hides that repository until the next refresh, and login continues.
 
 ### Access checks
@@ -180,9 +180,9 @@ sequenceDiagram
 
 `/v1/ws` also returns 403 when the `Origin` header doesn't match `public_origin`. Browsers attach cookies to WebSocket requests from any site, so all three checks run before the upgrade.
 
-ATC filters snapshots and events in the request handler, after the store returns them. A run without a `repo_id` is hidden from signed-in users, and so is a job whose run isn't in the snapshot. Events for hidden repositories are dropped from the stream. Runner pool config and `lastSeq` go to everyone.
+ATC filters snapshots and events in the request handler, after the store returns them. A run without a `repo_id` is hidden from signed-in users, and so is a job whose run isn't in the snapshot. Events for hidden repositories are dropped from the stream. ATC sends runner pool config and `lastSeq` to every signed-in user.
 
-A WebSocket keeps the access it had when it opened. Someone who loses access to a repository keeps receiving its events until that connection closes.
+ATC checks access only when a WebSocket opens. Someone who loses access to a repository keeps receiving its events until that connection closes.
 
 ## Supervision and shutdown
 

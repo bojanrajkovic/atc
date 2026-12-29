@@ -14,13 +14,13 @@ make dist TEAM_ID=XXXXXXXXXX   # signed, notarized zip in dist/
 
 The app asks for the server's URL on first launch. The gear button changes it later.
 
-A copy in `/Applications` adds itself to the login items the first time it runs. It does this once, so it stays off if you turn it off.
+A copy in `/Applications` adds itself to the login items the first time it runs. It does this only once, so if you remove it from the login items, it stays removed.
 
 `make dist` needs a Developer ID Application certificate for `TEAM_ID` and notary credentials in the keychain profile named by `NOTARY_PROFILE`.
 
 ## Staying up to date
 
-The app doesn't apply events itself. Each WebSocket message tells it to fetch `/v1/state` again, so only the server turns events into state. Messages that arrive close together cause one fetch.
+The app doesn't apply events itself. Each committed-event message on the WebSocket tells it to fetch `/v1/state` again, so only the server turns events into state. Messages that arrive close together cause one fetch.
 
 ```mermaid
 sequenceDiagram

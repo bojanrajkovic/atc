@@ -3,8 +3,8 @@
 // WebSocket (Node 22+; the mise-pinned Node 25 in .mise.toml satisfies that).
 //
 // Used by docs/operator/multi-replica-smoke-test.md. wscat needs a terminal and
-// silently prints nothing when stdout is redirected to a file, so a scripted
-// check needs this instead.
+// silently prints nothing when stdout is redirected to a file, so scripted
+// checks use this script instead.
 //
 // Usage:
 //   node scripts/ws-tap.js ws://host:port/v1/ws > capture.log

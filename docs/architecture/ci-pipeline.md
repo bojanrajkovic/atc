@@ -48,7 +48,7 @@ Renovate opens the update pull requests. `renovate.json` extends a shared config
 - **OpenTelemetry crates** update together, because their 0.x releases break each other.
 - **The Rust toolchain** updates `.mise.toml` and the `Dockerfile` together.
 
-Runtime dependency updates are `fix(deps)`, which makes a patch release. Tooling updates are `chore(deps)`, which doesn't.
+Runtime dependency updates use `fix(deps)` and cause a patch release. Tooling updates use `chore(deps)` and don't cause a release.
 
 ## Tool versions
 
