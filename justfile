@@ -20,18 +20,15 @@ lint:
 	pid1=$!
 	cd frontend && pnpm exec biome check . &
 	pid2=$!
-	cd frontend && pnpm exec eslint '**/*.svelte' &
-	pid3=$!
 	cd frontend && pnpm check &
-	pid4=$!
+	pid3=$!
 	helm lint deploy/helm/atc &
-	pid5=$!
+	pid4=$!
 	fail=0
 	wait $pid1 || fail=1
 	wait $pid2 || fail=1
 	wait $pid3 || fail=1
 	wait $pid4 || fail=1
-	wait $pid5 || fail=1
 	exit $fail
 
 # Lint Helm chart
@@ -69,12 +66,9 @@ fmt:
 	pid1=$!
 	cd frontend && pnpm exec biome format --write . &
 	pid2=$!
-	cd frontend && pnpm exec prettier --write '**/*.svelte' &
-	pid3=$!
 	fail=0
 	wait $pid1 || fail=1
 	wait $pid2 || fail=1
-	wait $pid3 || fail=1
 	exit $fail
 
 # Type-check / compile-check all code (parallel)

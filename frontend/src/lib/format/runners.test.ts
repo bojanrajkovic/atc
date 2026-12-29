@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createMockJob } from '$lib/test-utils/factories'
-import type { Job } from '$lib/types/generated/Job'
+import { createMockJob } from '@/lib/test-utils/factories'
+import type { Job } from '@/lib/types/generated/Job'
 import { summarizeRunners } from './runners'
 
 describe('format/runners', () => {

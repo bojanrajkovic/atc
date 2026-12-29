@@ -25,10 +25,8 @@ const cmdOrCtrl = process.platform === 'darwin' ? 'Meta' : 'Control'
 // ---------------------------------------------------------------------------
 
 /**
- * Standard page setup with the hover-media stub these keyboard-nav tests
- * require: an open HoverPeekPopover suppresses RunCard's auto-focus `$effect`
- * via the `!popoverOpen` guard, so `stubHover` keeps `canHover === false` and
- * the cursor can't steal focus mid-test. See {@link setupMockedPage}.
+ * Standard page setup, with hover turned off so that no hover card opens during a test.
+ * See {@link setupMockedPage}.
  */
 async function setupPage(page: Page): Promise<void> {
   await setupMockedPage(page, { stubHover: true })
@@ -649,12 +647,9 @@ test.describe('Suspension via natural focus scoping', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 3_000 })
 
-    // After Esc, palette's onCloseAutoFocus restores focus. Wait for a run-card
-    // to become the active element (RunDetailPanel's onCloseAutoFocus path or
-    // fallback). The important assertion is that queuedRuns[0] in the store is
-    // still runId=1 — the kanban context was not mutated while palette was open.
+    // Pressing arrows in the palette didn't change the board.
     const firstQueuedId = await page.evaluate(
-      () => window.__stores!.runStore!.queuedRuns[0]?.id?.toString() ?? null,
+      () => window.__stores!.runStore.getState().runs.keys().next().value?.toString() ?? null,
     )
     expect(firstQueuedId).toBe('1')
 
@@ -688,7 +683,7 @@ test.describe('Suspension via natural focus scoping', () => {
     // (or null, having fallen back to initialFocusRunId=1). The behavioral check is that
     // the panel is still open (focus not leaked back into kanban).
     const panelStillOpen = await page.evaluate(
-      () => window.__stores!.uiStore!.selectedRunId !== null,
+      () => window.__stores!.uiStore.getState().selectedRunId !== null,
     )
     expect(panelStillOpen).toBe(true)
 
@@ -722,7 +717,7 @@ test.describe('Suspension via natural focus scoping', () => {
     await focusFirstCard(page)
     expect(await focusedRunId(page)).toBe('1')
 
-    // Open panel first via click (sets lastTriggerRunId)
+    // Open the panel
     await page.locator('article.run-card[data-run-id="1"]').locator('.run-card-activate').click()
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 })
 
@@ -736,8 +731,12 @@ test.describe('Suspension via natural focus scoping', () => {
     await page.waitForTimeout(50)
 
     // Both dialogs still open
-    expect(await page.evaluate(() => window.__stores!.paletteStore!.paletteOpen)).toBe(true)
-    expect(await page.evaluate(() => window.__stores!.uiStore!.selectedRunId)).not.toBeNull()
+    expect(await page.evaluate(() => window.__stores!.paletteStore.getState().paletteOpen)).toBe(
+      true,
+    )
+    expect(
+      await page.evaluate(() => window.__stores!.uiStore.getState().selectedRunId),
+    ).not.toBeNull()
   })
 
   test('kanban-keyboard-nav — after panel closes, ArrowDown resumes kanban navigation', async ({
@@ -747,17 +746,17 @@ test.describe('Suspension via natural focus scoping', () => {
     await focusFirstCard(page)
     expect(await focusedRunId(page)).toBe('1')
 
-    // Open panel by clicking the first card's activator (sets lastTriggerRunId=1n)
+    // Open the panel from the first card
     await page.locator('article.run-card[data-run-id="1"]').locator('.run-card-activate').click()
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 })
 
     // Close the panel via Escape
     await page.keyboard.press('Escape')
-    await page.waitForFunction(() => window.__stores!.uiStore!.selectedRunId === null, {
+    await page.waitForFunction(() => window.__stores!.uiStore.getState().selectedRunId === null, {
       timeout: 3_000,
     })
 
-    // RunDetailPanel's onCloseAutoFocus returns focus to lastTriggerRunId's card.
+    // Focus returns to that run's card.
     // Wait for focus to land on a run-card-activate before pressing ArrowDown.
     await page.waitForFunction(
       () => document.activeElement?.classList.contains('run-card-activate'),
@@ -842,22 +841,18 @@ test.describe('Card-stable transitions and lost-trigger restoration', () => {
     await page.keyboard.press('ArrowDown')
     expect(await focusedRunId(page)).toBe('2')
 
-    // Evict queued-2 via SvelteMap reactive delete. The eviction $effect in
-    // RovingFocusProvider detects the missing run and calls
-    // restoreFocusToInitial() → focuses the first card of the first non-empty column.
-    await page.evaluate((id: string) => {
-      window.__stores!.runStore!.runs.delete(BigInt(id))
+    // Remove run 2, as retention does. Focus should move to the first card on the board.
+    await page.evaluate((evicted: string) => {
+      window.__stores!.runStore.setState(({ runs }) => ({
+        runs: new Map([...runs].filter(([id]) => id !== BigInt(evicted))),
+      }))
     }, '2')
 
-    // Wait for the eviction $effect + RunCard $effect + DOM update to settle.
-    // Use waitForFunction (retrying) rather than a snapshot read to avoid racing
-    // the Svelte tick that follows the SvelteMap reactive delete.
     await page.waitForFunction(
       () => document.activeElement?.classList.contains('run-card-activate'),
       { timeout: 3_000 },
     )
 
-    // Focus should have been restored to queued-1 (the new initialFocusRunId).
     expect(await focusedRunId(page)).toBe('1')
   })
 
@@ -870,40 +865,26 @@ test.describe('Card-stable transitions and lost-trigger restoration', () => {
     expect(await focusedRunId(page)).toBe('1')
 
     // Open panel by clicking queued-1's activator button.
-    // The click sets uiStore.lastTriggerRunId = 1n (canonical user path).
     await page.locator('article.run-card[data-run-id="1"]').locator('.run-card-activate').click()
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 })
 
-    // Evict queued-1 (the trigger card) by deleting its run from the store.
-    // The eviction $effect fires: selectedRunId (1n) references a missing run
-    // → sets selectedRunId = null. Because lastTriggerRunId === evictedId,
-    // the $effect also calls ctx.restoreFocusToInitial() directly — bypassing
-    // the Bits UI onCloseAutoFocus path (which would not fire because {#if run}
-    // collapses the dialog content, removing the close button from the DOM before
-    // FocusScope can see focus inside the scope at close time).
+    // Remove run 1, as retention does. The panel closes, and focus should move to the first card
+    // on the board because the card that opened the panel is gone.
     await page.evaluate(() => {
-      window.__stores!.runStore!.runs.delete(1n)
+      window.__stores!.runStore.setState(({ runs }) => ({
+        runs: new Map([...runs].filter(([id]) => id !== 1n)),
+      }))
     })
 
-    // Wait for selectedRunId to clear (panel fully closed by the eviction $effect).
-    await page.waitForFunction(() => window.__stores!.uiStore!.selectedRunId === null, {
+    await page.waitForFunction(() => window.__stores!.uiStore.getState().selectedRunId === null, {
       timeout: 3_000,
     })
 
-    // Wait for focus to land on a run-card-activate (restored via the eviction $effect).
-    // Use a generous timeout because restoreFocusToInitial() calls tick() before
-    // querying the DOM, and the Sheet exit animation may still be running.
     await page.waitForFunction(
       () => document.activeElement?.classList.contains('run-card-activate'),
       { timeout: 5_000 },
     )
 
-    // The original bug: focus was left on <body> because event.preventDefault() ran
-    // but the optional-chain ?.focus() silently no-opped. Assert regression is fixed.
-    const activeTag = await page.evaluate(() => document.activeElement?.tagName)
-    expect(activeTag).not.toBe('BODY')
-
-    // Focus should be on the new initialFocusRunId = queued-2 (id=2, since id=1 was evicted).
     expect(await focusedRunId(page)).toBe('2')
   })
 })
@@ -946,49 +927,62 @@ test.describe('kanban-keyboard-nav — pool-filter', () => {
 
     // Attach pool labels via direct store mutation — keeps the test self-contained
     // without having to construct valid JobEventEnvelope wire payloads.
-    // filterRunsByPool() reads jobsByRunId via runStore.applyJobEvent(); we inject
-    // minimal job records with the labels we need for the filter to match correctly.
     await page.evaluate(() => {
       const stores = window.__stores!
       // job 1n for run 1n → labels ['pool-a']
-      stores.runStore!.applyJobEvent({
-        runId: 1n,
-        jobId: 10n,
-        org: 'o',
-        repo: 'r',
-        name: 'j1',
-        createdAt: '2026-01-01T12:00:00Z',
-        startedAt: null,
-        completedAt: null,
-        runAttempt: 1,
-        action: { type: 'Queued', data: { labels: ['pool-a'], steps: [] } },
-      })
+      stores.runStore.getState().applyEvents([
+        {
+          type: 'Job',
+          data: {
+            runId: 1n,
+            jobId: 10n,
+            org: 'o',
+            repo: 'r',
+            name: 'j1',
+            createdAt: '2026-01-01T12:00:00Z',
+            startedAt: null,
+            completedAt: null,
+            runAttempt: 1,
+            action: { type: 'Queued', data: { labels: ['pool-a'], steps: [] } },
+          },
+        },
+      ])
       // job 2n for run 2n → labels ['pool-b']
-      stores.runStore!.applyJobEvent({
-        runId: 2n,
-        jobId: 20n,
-        org: 'o',
-        repo: 'r',
-        name: 'j2',
-        createdAt: '2026-01-01T12:00:00Z',
-        startedAt: null,
-        completedAt: null,
-        runAttempt: 1,
-        action: { type: 'Queued', data: { labels: ['pool-b'], steps: [] } },
-      })
+      stores.runStore.getState().applyEvents([
+        {
+          type: 'Job',
+          data: {
+            runId: 2n,
+            jobId: 20n,
+            org: 'o',
+            repo: 'r',
+            name: 'j2',
+            createdAt: '2026-01-01T12:00:00Z',
+            startedAt: null,
+            completedAt: null,
+            runAttempt: 1,
+            action: { type: 'Queued', data: { labels: ['pool-b'], steps: [] } },
+          },
+        },
+      ])
       // job 3n for run 3n → labels ['pool-a']
-      stores.runStore!.applyJobEvent({
-        runId: 3n,
-        jobId: 30n,
-        org: 'o',
-        repo: 'r',
-        name: 'j3',
-        createdAt: '2026-01-01T12:00:00Z',
-        startedAt: null,
-        completedAt: null,
-        runAttempt: 1,
-        action: { type: 'Queued', data: { labels: ['pool-a'], steps: [] } },
-      })
+      stores.runStore.getState().applyEvents([
+        {
+          type: 'Job',
+          data: {
+            runId: 3n,
+            jobId: 30n,
+            org: 'o',
+            repo: 'r',
+            name: 'j3',
+            createdAt: '2026-01-01T12:00:00Z',
+            startedAt: null,
+            completedAt: null,
+            runAttempt: 1,
+            action: { type: 'Queued', data: { labels: ['pool-a'], steps: [] } },
+          },
+        },
+      ])
     })
   }
 
@@ -1000,7 +994,9 @@ test.describe('kanban-keyboard-nav — pool-filter', () => {
     // Activate pool-a filter — run 2 (pool-b) becomes hidden.
     await page.evaluate(() => {
       // biome-ignore lint/suspicious/noExplicitAny: bypass PoolKey brand for test setter
-      window.__stores!.uiStore!.activePoolFilter = window.__stores!.poolKey!(['pool-a']) as any
+      window.__stores!.uiStore.setState({
+        activePoolFilter: window.__stores!.poolKey(['pool-a']) as any,
+      })
     })
     await expect(page.locator('.run-card[data-run-id="2"]')).toBeHidden({ timeout: 3_000 })
 
@@ -1018,7 +1014,7 @@ test.describe('kanban-keyboard-nav — pool-filter', () => {
 
     // Clear filter: all runs visible again, nav continues normally.
     await page.evaluate(() => {
-      window.__stores!.uiStore!.activePoolFilter = null
+      window.__stores!.uiStore.setState({ activePoolFilter: null })
     })
     await expect(page.locator('.run-card[data-run-id="2"]')).toBeVisible({ timeout: 3_000 })
 

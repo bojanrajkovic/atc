@@ -66,8 +66,8 @@ coverage:
         threshold: 1%
     patch:
       default:
-        # Patch coverage is a softer gate — vendored shadcn-svelte primitives
-        # (`frontend/src/lib/components/ui/**`) and test-only modules are
+        # Patch coverage is a softer gate — copied shadcn components
+        # (`frontend/src/components/ui/**`) and test-only modules are
         # excluded from vitest's coverage instrumentation, but the lcov path
         # mapping is approximate from Codecov's side, so allow some slack.
         threshold: 5%

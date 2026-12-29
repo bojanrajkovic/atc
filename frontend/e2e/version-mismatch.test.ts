@@ -44,7 +44,9 @@ test.describe('Version-mismatch banner (issue #47)', () => {
     })
 
     // The banner role="status" container should not be present yet.
-    await expect(page.getByRole('status', { name: /new build is available/i })).toHaveCount(0)
+    await expect(
+      page.getByRole('status').filter({ hasText: /new build is available/i }),
+    ).toHaveCount(0)
   })
 
   test('a second ServerHello with a different version shows the banner; Refresh now triggers reload', async ({
@@ -63,22 +65,20 @@ test.describe('Version-mismatch banner (issue #47)', () => {
     })
 
     // Banner appears.
-    const banner = page.getByRole('status', { name: /new build is available/i })
+    const banner = page.getByRole('status').filter({ hasText: /new build is available/i })
     await expect(banner).toBeVisible()
 
     // Reload spy: stub connectionStore.refreshNow before clicking the button
     // so the test page doesn't actually navigate away.
     await page.evaluate(() => {
-      // biome-ignore lint/suspicious/noExplicitAny: dev-mode global bridge intentionally untyped
-      const store = (window as any).__stores?.connectionStore
-      if (!store)
-        throw new Error('connectionStore bridge missing on window.__stores.connectionStore')
-        // biome-ignore lint/suspicious/noExplicitAny: stubbing for the test
+      // biome-ignore lint/suspicious/noExplicitAny: stubbing for the test
       ;(window as any).__refreshNowCalls = 0
-      store.refreshNow = () => {
-        // biome-ignore lint/suspicious/noExplicitAny: counter
-        ;(window as any).__refreshNowCalls += 1
-      }
+      window.__stores!.connectionStore.setState({
+        refreshNow: () => {
+          // biome-ignore lint/suspicious/noExplicitAny: counter
+          ;(window as any).__refreshNowCalls += 1
+        },
+      })
     })
 
     await page.getByRole('button', { name: /refresh now/i }).click()
@@ -102,11 +102,7 @@ test.describe('Version-mismatch banner (issue #47)', () => {
       // biome-ignore lint/suspicious/noExplicitAny: dev-mode global bridge intentionally untyped
       const dispatcher = (window as any).eventDispatcher
       dispatcher.dispatch({ kind: 'GoingAway', reason: 'server shutdown' })
-      // biome-ignore lint/suspicious/noExplicitAny: dev-mode global bridge intentionally untyped
-      const store = (window as any).__stores?.connectionStore
-      if (!store)
-        throw new Error('connectionStore bridge missing on window.__stores.connectionStore')
-      store.status = 'reconnecting'
+      window.__stores!.connectionStore.setState({ status: 'reconnecting' })
     })
 
     // The indicator should now read "Server restarting…" via the connection

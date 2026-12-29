@@ -4,11 +4,11 @@ import {
   MockWebSocket,
   setupConnectionTestServer,
   snapshotToJSON,
-} from '$lib/__tests__/connection-test-helpers'
-import { ConnectionManager } from '$lib/connection'
-import { connectionStore } from '$lib/stores/connection.svelte'
-import { runStore } from '$lib/stores/runs.svelte'
-import type { StateSnapshot } from '$lib/types/generated/StateSnapshot'
+} from '@/lib/__tests__/connection-test-helpers'
+import { ConnectionManager } from '@/lib/connection'
+import { connectionStore } from '@/lib/stores/connection'
+import { runStore } from '@/lib/stores/runs'
+import type { StateSnapshot } from '@/lib/types/generated/StateSnapshot'
 
 describe('ConnectionManager', () => {
   const baseUrl = 'http://localhost:3000'
@@ -31,10 +31,10 @@ describe('ConnectionManager', () => {
   afterEach(() => {
     server.resetHandlers()
     // Clear stores between tests
-    runStore.clear()
-    connectionStore.status = 'disconnected'
-    connectionStore.reconnectAttempt = 0
-    connectionStore.lastEventAt = null
+    runStore.getState().clear()
+    connectionStore.setState({ status: 'disconnected' })
+    connectionStore.setState({ reconnectAttempt: 0 })
+    connectionStore.setState({ lastEventAt: null })
     MockWebSocket.clearAll()
   })
 
@@ -63,7 +63,7 @@ describe('ConnectionManager', () => {
       await Promise.resolve()
 
       // After WebSocket close, should be in reconnecting state
-      expect(connectionStore.status).toBe('reconnecting')
+      expect(connectionStore.getState().status).toBe('reconnecting')
 
       manager.destroy()
       vi.useRealTimers()
@@ -227,13 +227,13 @@ describe('ConnectionManager', () => {
       await Promise.resolve()
 
       // Verify reconnecting state and attempt counter advanced
-      expect(connectionStore.status).toBe('reconnecting')
+      expect(connectionStore.getState().status).toBe('reconnecting')
 
       // Call the public reconnect() method
       manager.reconnect()
 
       // Verify attempt counter was reset
-      expect(connectionStore.reconnectAttempt).toBe(0)
+      expect(connectionStore.getState().reconnectAttempt).toBe(0)
 
       manager.destroy()
       timeoutSpy.mockRestore()
@@ -249,7 +249,7 @@ describe('ConnectionManager', () => {
       await vi.runAllTimersAsync()
 
       // Verify connected state
-      expect(connectionStore.status).toBe('connected')
+      expect(connectionStore.getState().status).toBe('connected')
 
       // Get current WS
       const previousWs = MockWebSocket.getLastInstance()
@@ -316,13 +316,13 @@ describe('ConnectionManager', () => {
       }
 
       await Promise.resolve()
-      expect(connectionStore.status).toBe('reconnecting')
+      expect(connectionStore.getState().status).toBe('reconnecting')
 
       // Call reconnect()
       manager.reconnect()
 
       // Should transition to connecting
-      expect(connectionStore.status).toBe('connecting')
+      expect(connectionStore.getState().status).toBe('connecting')
 
       manager.destroy()
       vi.useRealTimers()
@@ -331,7 +331,7 @@ describe('ConnectionManager', () => {
 
   describe('Max reconnect attempts — give up after cap', () => {
     it('stops scheduling reconnect timers once attempt count reaches MAX_RECONNECT_ATTEMPTS', async () => {
-      const { MAX_RECONNECT_ATTEMPTS } = await import('$lib/connection')
+      const { MAX_RECONNECT_ATTEMPTS } = await import('@/lib/connection')
 
       // Force the state fetch to fail so `connect()` never reaches the
       // success path (where `reconnectAttempt` would be reset to 0) — the
@@ -343,7 +343,7 @@ describe('ConnectionManager', () => {
       vi.useFakeTimers()
 
       const manager = new ConnectionManager(baseUrl)
-      connectionStore.reconnectAttempt = MAX_RECONNECT_ATTEMPTS
+      connectionStore.setState({ reconnectAttempt: MAX_RECONNECT_ATTEMPTS })
 
       const timeoutSpy = vi.spyOn(global, 'setTimeout')
       const callsBefore = timeoutSpy.mock.calls.length
@@ -356,7 +356,7 @@ describe('ConnectionManager', () => {
       // have been scheduled and the indicator should be `disconnected`.
       const reconnectCalls = timeoutSpy.mock.calls.slice(callsBefore)
       expect(reconnectCalls.length).toBe(0)
-      expect(connectionStore.status).toBe('disconnected')
+      expect(connectionStore.getState().status).toBe('disconnected')
 
       timeoutSpy.mockRestore()
       manager.destroy()
@@ -364,7 +364,7 @@ describe('ConnectionManager', () => {
     })
 
     it('manager.reconnect() re-arms the loop after the cap', async () => {
-      const { MAX_RECONNECT_ATTEMPTS } = await import('$lib/connection')
+      const { MAX_RECONNECT_ATTEMPTS } = await import('@/lib/connection')
 
       // Same setup as the previous test — fail state fetch so the cap trips.
       server.use(
@@ -374,21 +374,20 @@ describe('ConnectionManager', () => {
       vi.useFakeTimers()
 
       const manager = new ConnectionManager(baseUrl)
-      connectionStore.reconnectAttempt = MAX_RECONNECT_ATTEMPTS
+      connectionStore.setState({ reconnectAttempt: MAX_RECONNECT_ATTEMPTS })
 
       manager.connect().catch(() => {})
       await vi.runAllTimersAsync()
 
-      expect(connectionStore.status).toBe('disconnected')
+      expect(connectionStore.getState().status).toBe('disconnected')
 
       // Operator clicks the indicator → store fires requestReconnect →
-      // ConnectionManager.svelte calls manager.reconnect(). Here we call it
-      // directly since we're outside the Svelte effect.
+      // useConnection calls manager.reconnect(). Here the test calls it directly.
       manager.reconnect()
 
       // Counter resets and a fresh connect cycle starts.
-      expect(connectionStore.reconnectAttempt).toBe(0)
-      expect(connectionStore.status).toBe('connecting')
+      expect(connectionStore.getState().reconnectAttempt).toBe(0)
+      expect(connectionStore.getState().status).toBe('connecting')
 
       manager.destroy()
       vi.useRealTimers()

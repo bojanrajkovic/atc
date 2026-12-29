@@ -29,7 +29,7 @@ test.describe('Login screen and identity chrome', () => {
         body: JSON.stringify({ reason: 'auth_required' }),
       })
     })
-    // return_to is computed at click time (see LoginScreen.svelte), not baked
+    // return_to is computed at click time (see LoginScreen.tsx), not baked
     // into a static href — intercept the resulting navigation to verify it.
     let loginRequestUrl: string | null = null
     await page.route('**/v1/auth/github/login**', (route) => {

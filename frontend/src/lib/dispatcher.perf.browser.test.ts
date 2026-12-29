@@ -18,21 +18,21 @@
  *
  * Assertions (all deterministic, no bounded/gte checks):
  *   1. flushCount === BATCH_COUNT  (exactly N flushes, not "at most N")
- *   2. runStore.runs.size === TOTAL_EVENTS  (every event landed in store state)
+ *   2. runStore.getState().runs.size === TOTAL_EVENTS  (every event landed in store state)
  *   3. totalEventsReceived === TOTAL_EVENTS (no events dropped across all flushes)
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CommittedEvent } from '$lib/types/generated/CommittedEvent'
-import type { RunEventEnvelope } from '$lib/types/generated/RunEventEnvelope'
+import type { CommittedEvent } from '@/lib/types/generated/CommittedEvent'
+import type { RunEventEnvelope } from '@/lib/types/generated/RunEventEnvelope'
 
 const BATCH_SIZE = 100
 const BATCH_COUNT = 10
 const TOTAL_EVENTS = BATCH_SIZE * BATCH_COUNT // 1000
 
 describe('deterministic 1000-event burst coalescing', () => {
-  let eventDispatcher: typeof import('$lib/dispatcher')['eventDispatcher']
-  let runStore: typeof import('$lib/stores/runs.svelte')['runStore']
+  let eventDispatcher: typeof import('@/lib/dispatcher')['eventDispatcher']
+  let runStore: typeof import('@/lib/stores/runs')['runStore']
 
   // Manually-driven RAF queue. Populated by the stubbed requestAnimationFrame;
   // drained by tickRAF(). Declared outside beforeEach so tickRAF() can
@@ -73,15 +73,15 @@ describe('deterministic 1000-event burst coalescing', () => {
     })
 
     // Import AFTER stubs are registered.
-    const dispMod = await import('$lib/dispatcher')
-    const runsMod = await import('$lib/stores/runs.svelte')
+    const dispMod = await import('@/lib/dispatcher')
+    const runsMod = await import('@/lib/stores/runs')
     eventDispatcher = dispMod.eventDispatcher
     runStore = runsMod.runStore
 
     // Clean state.
     eventDispatcher.clear()
     eventDispatcher.setOnFlush(null)
-    runStore.clear()
+    runStore.getState().clear()
   })
 
   afterEach(() => {
@@ -143,7 +143,7 @@ describe('deterministic 1000-event burst coalescing', () => {
     expect(flushCount).toBe(BATCH_COUNT)
 
     // Assertion 2: every event landed in store state.
-    expect(runStore.runs.size).toBe(TOTAL_EVENTS)
+    expect(runStore.getState().runs.size).toBe(TOTAL_EVENTS)
 
     // Assertion 3: no events were dropped across all flushes.
     expect(totalEventsReceived).toBe(TOTAL_EVENTS)

@@ -1,23 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createMockRunEvent } from '$lib/test-utils/factories'
-import { runStore } from './runs.svelte'
+import { createMockRunEvent } from '@/lib/test-utils/factories'
+import { applyRunEvent } from '@/lib/test-utils/store'
+import { runStore } from './runs'
 
 describe('RunStore', () => {
   beforeEach(() => {
-    runStore.clear()
+    runStore.getState().clear()
   })
 
   afterEach(() => {
-    runStore.clear()
+    runStore.getState().clear()
   })
 
   describe('Create new run for unknown run ID', () => {
     it('should create a new run when given an envelope for an unknown run ID', () => {
       const runId = 1n
-      runStore.applyRunEvent(createMockRunEvent({ runId }))
+      applyRunEvent(createMockRunEvent({ runId }))
 
-      expect(runStore.runs.has(runId)).toBe(true)
-      const run = runStore.runs.get(runId)!
+      expect(runStore.getState().runs.has(runId)).toBe(true)
+      const run = runStore.getState().runs.get(runId)!
       expect(run.id).toBe(runId)
       expect(run.org).toBe('test-org')
       expect(run.repo).toBe('test-repo')
@@ -25,9 +26,9 @@ describe('RunStore', () => {
     })
 
     it('should handle Requested action creating a Queued run', () => {
-      runStore.applyRunEvent(createMockRunEvent({ runId: 2n }))
+      applyRunEvent(createMockRunEvent({ runId: 2n }))
 
-      const run = runStore.runs.get(2n)!
+      const run = runStore.getState().runs.get(2n)!
       expect(run.status).toBe('Queued')
       expect(run.conclusion).toBeNull()
     })
@@ -38,12 +39,12 @@ describe('RunStore', () => {
       const runId = 3n
 
       // Create initial Queued run (workflowName 'CI' comes from the factory default)
-      runStore.applyRunEvent(createMockRunEvent({ runId }))
-      expect(runStore.runs.get(runId)!.status).toBe('Queued')
+      applyRunEvent(createMockRunEvent({ runId }))
+      expect(runStore.getState().runs.get(runId)!.status).toBe('Queued')
 
       // Update to InProgress — GitHub often sends null workflow metadata in
       // subsequent events, so the prior 'CI' must be preserved.
-      runStore.applyRunEvent(
+      applyRunEvent(
         createMockRunEvent({
           runId,
           workflowName: null,
@@ -54,7 +55,7 @@ describe('RunStore', () => {
         }),
       )
 
-      const updated = runStore.runs.get(runId)!
+      const updated = runStore.getState().runs.get(runId)!
       expect(updated.status).toBe('InProgress')
       expect(updated.workflowName).toBe('CI') // Should be preserved from first event
       expect(updated.runStartedAt).toBe('2025-01-01T00:00:10Z')
@@ -64,10 +65,10 @@ describe('RunStore', () => {
       const runId = 4n
 
       // Create Queued (workflowName 'CI' from factory default)
-      runStore.applyRunEvent(createMockRunEvent({ runId }))
+      applyRunEvent(createMockRunEvent({ runId }))
 
       // Update to InProgress
-      runStore.applyRunEvent(
+      applyRunEvent(
         createMockRunEvent({
           runId,
           workflowName: null,
@@ -79,7 +80,7 @@ describe('RunStore', () => {
       )
 
       // Update to Completed
-      runStore.applyRunEvent(
+      applyRunEvent(
         createMockRunEvent({
           runId,
           workflowName: null,
@@ -90,7 +91,7 @@ describe('RunStore', () => {
         }),
       )
 
-      const completed = runStore.runs.get(runId)!
+      const completed = runStore.getState().runs.get(runId)!
       expect(completed.status).toBe('Completed')
       expect(completed.conclusion).toBe('Success')
       expect(completed.workflowName).toBe('CI') // Preserved from first event
@@ -100,7 +101,7 @@ describe('RunStore', () => {
       const runId = 5n
 
       // Initial event with all fields
-      runStore.applyRunEvent(
+      applyRunEvent(
         createMockRunEvent({
           runId,
           workflowName: 'MyWorkflow',
@@ -112,7 +113,7 @@ describe('RunStore', () => {
       )
 
       // Second event with nulls (typical for GitHub events)
-      runStore.applyRunEvent(
+      applyRunEvent(
         createMockRunEvent({
           runId,
           workflowName: null,
@@ -124,7 +125,7 @@ describe('RunStore', () => {
         }),
       )
 
-      const run = runStore.runs.get(runId)!
+      const run = runStore.getState().runs.get(runId)!
       expect(run.workflowName).toBe('MyWorkflow') // Preserved (optional field)
       expect(run.workflowPath).toBe('.github/workflows/my.yml') // Preserved (optional field)
       expect(run.branch).toBeNull() // Overwritten (backend always replaces)
@@ -138,13 +139,13 @@ describe('RunStore', () => {
       const envelope = createMockRunEvent({ runId })
 
       // Apply same event twice
-      runStore.applyRunEvent(envelope)
-      expect(runStore.runs.size).toBe(1)
-      const firstRun = runStore.runs.get(runId)!
+      applyRunEvent(envelope)
+      expect(runStore.getState().runs.size).toBe(1)
+      const firstRun = runStore.getState().runs.get(runId)!
 
-      runStore.applyRunEvent(envelope)
-      expect(runStore.runs.size).toBe(1) // Still 1, not 2
-      const secondRun = runStore.runs.get(runId)!
+      applyRunEvent(envelope)
+      expect(runStore.getState().runs.size).toBe(1) // Still 1, not 2
+      const secondRun = runStore.getState().runs.get(runId)!
 
       // Same run object (idempotent)
       expect(firstRun.status).toBe('Queued')
@@ -163,12 +164,12 @@ describe('RunStore', () => {
       })
 
       // Apply multiple times
-      runStore.applyRunEvent(completionEnvelope)
-      expect(runStore.runs.get(runId)!.conclusion).toBe('Success')
+      applyRunEvent(completionEnvelope)
+      expect(runStore.getState().runs.get(runId)!.conclusion).toBe('Success')
 
-      runStore.applyRunEvent(completionEnvelope)
-      expect(runStore.runs.get(runId)!.conclusion).toBe('Success')
-      expect(runStore.runs.size).toBe(1) // Still just one run
+      applyRunEvent(completionEnvelope)
+      expect(runStore.getState().runs.get(runId)!.conclusion).toBe('Success')
+      expect(runStore.getState().runs.size).toBe(1) // Still just one run
     })
   })
 
@@ -176,42 +177,36 @@ describe('RunStore', () => {
     it('reopens a completed run and clears its terminal conclusion', () => {
       const runId = 50n
       // Attempt 1 completes as Cancelled.
-      runStore.applyRunEvent(
-        createMockRunEvent({ runId, runAttempt: 1, action: { type: 'Requested' } }),
-      )
-      runStore.applyRunEvent(
+      applyRunEvent(createMockRunEvent({ runId, runAttempt: 1, action: { type: 'Requested' } }))
+      applyRunEvent(
         createMockRunEvent({
           runId,
           runAttempt: 1,
           action: { type: 'Completed', data: { conclusion: 'Cancelled' } },
         }),
       )
-      expect(runStore.runs.get(runId)!.status).toBe('Completed')
-      expect(runStore.runs.get(runId)!.conclusion).toBe('Cancelled')
+      expect(runStore.getState().runs.get(runId)!.status).toBe('Completed')
+      expect(runStore.getState().runs.get(runId)!.conclusion).toBe('Cancelled')
 
       // Attempt 2 (re-run) arrives in_progress. Mirrors the backend reset:
       // the run reopens and the stale Cancelled conclusion is dropped.
-      runStore.applyRunEvent(
-        createMockRunEvent({ runId, runAttempt: 2, action: { type: 'InProgress' } }),
-      )
+      applyRunEvent(createMockRunEvent({ runId, runAttempt: 2, action: { type: 'InProgress' } }))
 
-      const run = runStore.runs.get(runId)!
+      const run = runStore.getState().runs.get(runId)!
       expect(run.status).toBe('InProgress')
       expect(run.runAttempt).toBe(2)
       expect(run.conclusion).toBeNull()
-      expect(runStore.runs.size).toBe(1)
+      expect(runStore.getState().runs.size).toBe(1)
     })
 
     it('ignores a stale lower-attempt run event (no regression)', () => {
       const runId = 51n
       // Client already holds attempt 2, in progress.
-      runStore.applyRunEvent(
-        createMockRunEvent({ runId, runAttempt: 2, action: { type: 'InProgress' } }),
-      )
+      applyRunEvent(createMockRunEvent({ runId, runAttempt: 2, action: { type: 'InProgress' } }))
 
       // A delayed attempt-1 Completed frame arrives (e.g. older replica during
       // a rolling deploy). It must not overwrite or regress the live attempt.
-      runStore.applyRunEvent(
+      applyRunEvent(
         createMockRunEvent({
           runId,
           runAttempt: 1,
@@ -219,7 +214,7 @@ describe('RunStore', () => {
         }),
       )
 
-      const run = runStore.runs.get(runId)!
+      const run = runStore.getState().runs.get(runId)!
       expect(run.status).toBe('InProgress')
       expect(run.runAttempt).toBe(2)
       expect(run.conclusion).toBeNull()
@@ -228,7 +223,7 @@ describe('RunStore', () => {
     it('preserves sticky workflow metadata when a re-run reopens via an in_progress frame', () => {
       const runId = 52n
       // Attempt 1 established workflowName/workflowPath.
-      runStore.applyRunEvent(
+      applyRunEvent(
         createMockRunEvent({
           runId,
           runAttempt: 1,
@@ -241,7 +236,7 @@ describe('RunStore', () => {
       // Re-run's first frame is in_progress (attempt 2) with workflow metadata
       // omitted — GitHub sends null `workflow` on in_progress. The reset must
       // clear the terminal conclusion but keep the sticky metadata.
-      runStore.applyRunEvent(
+      applyRunEvent(
         createMockRunEvent({
           runId,
           runAttempt: 2,
@@ -251,7 +246,7 @@ describe('RunStore', () => {
         }),
       )
 
-      const run = runStore.runs.get(runId)!
+      const run = runStore.getState().runs.get(runId)!
       expect(run.status).toBe('InProgress')
       expect(run.runAttempt).toBe(2)
       expect(run.conclusion).toBeNull()

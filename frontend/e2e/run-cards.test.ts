@@ -199,8 +199,6 @@ test.describe('run-cards', () => {
       }),
     )
 
-    // Scope to the IN PROGRESS column to avoid transient crossfade ambiguity
-    // where both old and new DOM nodes briefly coexist.
     const inProgressCard = inProgressSection.locator('article[data-run-id="42"]')
     await expect(inProgressCard).toHaveAttribute('data-status', 'InProgress')
   })
@@ -259,7 +257,7 @@ test.describe('run-cards', () => {
 
     // Open SettingsPopover, click density toggle.
     await page.getByRole('button', { name: /settings/i }).click()
-    await page.locator('button[aria-label="Toggle compact density"]').click()
+    await page.getByRole('switch', { name: 'Toggle compact density' }).click()
 
     // Compact: all three hidden via [data-density="compact"] rules in app.css.
     await expect(meta).toBeHidden()
@@ -267,7 +265,7 @@ test.describe('run-cards', () => {
     await expect(runner).toBeHidden()
 
     // Toggle again → restored.
-    await page.locator('button[aria-label="Toggle compact density"]').click()
+    await page.getByRole('switch', { name: 'Toggle compact density' }).click()
     await expect(meta).toBeVisible()
     await expect(progress).toBeVisible()
     await expect(runner).toBeVisible()

@@ -1,5 +1,5 @@
-import type { Job } from '$lib/types/generated/Job'
-import type { WorkflowRun } from '$lib/types/generated/WorkflowRun'
+import type { Job } from '@/lib/types/generated/Job'
+import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
 
 /** Branded canonical identifier for a runner pool. Sort-and-join of label array. */
 export type PoolKey = string & { readonly __brand: 'PoolKey' }

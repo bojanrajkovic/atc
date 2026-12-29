@@ -5,10 +5,10 @@ import {
   MockWebSocket,
   setupConnectionTestServer,
   snapshotToJSON,
-} from '$lib/__tests__/connection-test-helpers'
-import { ConnectionManager } from '$lib/connection'
-import { connectionStore } from '$lib/stores/connection.svelte'
-import { runStore } from '$lib/stores/runs.svelte'
+} from '@/lib/__tests__/connection-test-helpers'
+import { ConnectionManager } from '@/lib/connection'
+import { connectionStore } from '@/lib/stores/connection'
+import { runStore } from '@/lib/stores/runs'
 
 /**
  * Pre-snapshot close-race regression test (issue #47, DoD #5 / AC10).
@@ -17,7 +17,7 @@ import { runStore } from '$lib/stores/runs.svelte'
  * `/v1/state` fetch. If the socket closed during the fetch:
  *   1. `ws.onclose` fires → `handleDisconnect()` runs → schedule reconnect
  *   2. The original `connect()` call could still complete its fetch path and
- *      set `connectionStore.status = 'connected'` against a now-dead socket.
+ *      set `connectionStore.getState().status = 'connected'` against a now-dead socket.
  *
  * `GoingAway` (also from this PR) makes this path likely on every redeploy
  * because the server's graceful-shutdown close arrives right around the
@@ -45,10 +45,10 @@ describe('ConnectionManager — pre-snapshot close race (issue #47 abort fix)', 
 
   afterEach(() => {
     server.resetHandlers()
-    runStore.clear()
-    connectionStore.status = 'disconnected'
-    connectionStore.reconnectAttempt = 0
-    connectionStore.lastEventAt = null
+    runStore.getState().clear()
+    connectionStore.setState({ status: 'disconnected' })
+    connectionStore.setState({ reconnectAttempt: 0 })
+    connectionStore.setState({ lastEventAt: null })
     MockWebSocket.clearAll()
   })
 
@@ -87,8 +87,8 @@ describe('ConnectionManager — pre-snapshot close race (issue #47 abort fix)', 
     // After a mid-fetch close, status MUST be 'reconnecting' (handleDisconnect
     // scheduled a retry) and MUST NOT be 'connected' (the original fetch must
     // not have landed against the dead socket).
-    expect(connectionStore.status).not.toBe('connected')
-    expect(connectionStore.status).toBe('reconnecting')
+    expect(connectionStore.getState().status).not.toBe('connected')
+    expect(connectionStore.getState().status).toBe('reconnecting')
 
     manager.destroy()
   })
@@ -113,6 +113,6 @@ describe('ConnectionManager — pre-snapshot close race (issue #47 abort fix)', 
     await connectPromise.catch(() => {})
     await new Promise((resolve) => setTimeout(resolve, 200))
 
-    expect(connectionStore.status).toBe('disconnected')
+    expect(connectionStore.getState().status).toBe('disconnected')
   })
 })

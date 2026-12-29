@@ -43,7 +43,7 @@ async function setupWithRuns(page: Page) {
 
   await page.goto('/')
   // Wait until kanban is populated
-  await expect(page.getByRole('heading', { name: 'QUEUED' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Queued' })).toBeVisible()
 }
 
 test.describe('Responsive layout', () => {
@@ -85,9 +85,7 @@ test.describe('Responsive layout', () => {
     expect(tracks.length).toBe(1)
   })
 
-  test('640px width: TopBar wraps to two rows (logo+connection / runnerbar+settings)', async ({
-    page,
-  }) => {
+  test('640px width: the runner pools get their own row in the TopBar', async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 800 })
     await setupWithRuns(page)
 
@@ -99,18 +97,16 @@ test.describe('Responsive layout', () => {
         return { top: r.top, bottom: r.bottom, midY: (r.top + r.bottom) / 2 }
       })
 
-    const logo = await getRect(page.getByLabel(/ATC — Actions Traffic Control/i))
+    const logo = await getRect(page.getByText('ATC', { exact: true }))
     const connection = await getRect(page.locator('header [role="status"]').first())
     const runnerBar = await getRect(page.locator('[data-runner-bar]'))
     const settings = await getRect(page.getByRole('button', { name: /settings/i }))
 
     const TOLERANCE = 4 // px — accounts for sub-pixel rounding
 
-    // Row 1: Logo and ConnectionIndicator share the same row (midpoints within tolerance)
+    // Row 1: logo, connection, settings
     expect(Math.abs(logo.midY - connection.midY)).toBeLessThanOrEqual(TOLERANCE)
-
-    // Row 2: RunnerBar and SettingsPopover share the same row (midpoints within tolerance)
-    expect(Math.abs(runnerBar.midY - settings.midY)).toBeLessThanOrEqual(TOLERANCE)
+    expect(Math.abs(logo.midY - settings.midY)).toBeLessThanOrEqual(TOLERANCE)
 
     // Row 2 is below row 1
     expect(runnerBar.top).toBeGreaterThan(logo.bottom - TOLERANCE)
@@ -126,7 +122,7 @@ test.describe('Responsive layout', () => {
         return (r.top + r.bottom) / 2
       })
 
-    const logoMidY = await getMidY(page.getByLabel(/ATC — Actions Traffic Control/i))
+    const logoMidY = await getMidY(page.getByText('ATC', { exact: true }))
     const connectionMidY = await getMidY(page.locator('header [role="status"]').first())
     const runnerBarMidY = await getMidY(page.locator('[data-runner-bar]'))
     const settingsMidY = await getMidY(page.getByRole('button', { name: /settings/i }))
@@ -156,7 +152,7 @@ test.describe('Responsive layout', () => {
     await page.setViewportSize({ width: 480, height: 800 })
     await setupWithRuns(page)
 
-    const queuedList = page.locator('[data-kanban-grid] [role="list"]').first()
+    const queuedList = page.locator('[data-kanban-grid] ul').first()
     const overflowY = await queuedList.evaluate((el) => getComputedStyle(el).overflowY)
     expect(overflowY).toBe('visible')
   })
@@ -174,7 +170,7 @@ test.describe('Responsive layout', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await setupWithRuns(page)
 
-    const queuedList = page.locator('[data-kanban-grid] [role="list"]').first()
+    const queuedList = page.locator('[data-kanban-grid] ul').first()
     const overflowY = await queuedList.evaluate((el) => getComputedStyle(el).overflowY)
     expect(overflowY).toBe('auto')
   })

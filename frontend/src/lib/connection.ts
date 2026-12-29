@@ -1,13 +1,13 @@
-import { liveRegion } from '$lib/aria/live-region.svelte'
-import { eventDispatcher } from '$lib/dispatcher'
-import type { AuthReason } from '$lib/stores/connection.svelte'
-import { connectionStore } from '$lib/stores/connection.svelte'
-import { paletteStore } from '$lib/stores/palette.svelte'
-import { runStore } from '$lib/stores/runs.svelte'
-import type { CommittedEvent } from '$lib/types/generated/CommittedEvent'
-import type { RunnerPoolCapacity } from '$lib/types/generated/RunnerPoolCapacity'
-import type { StateSnapshot } from '$lib/types/generated/StateSnapshot'
-import type { WireFrame } from '$lib/types/generated/WireFrame'
+import { liveRegion } from '@/lib/aria/live-region'
+import { eventDispatcher } from '@/lib/dispatcher'
+import type { AuthReason } from '@/lib/stores/connection'
+import { connectionStore } from '@/lib/stores/connection'
+import { paletteStore } from '@/lib/stores/palette'
+import { runStore } from '@/lib/stores/runs'
+import type { CommittedEvent } from '@/lib/types/generated/CommittedEvent'
+import type { RunnerPoolCapacity } from '@/lib/types/generated/RunnerPoolCapacity'
+import type { StateSnapshot } from '@/lib/types/generated/StateSnapshot'
+import type { WireFrame } from '@/lib/types/generated/WireFrame'
 
 /**
  * Type guard: does the parsed message already carry the outer `kind`
@@ -84,7 +84,7 @@ export class ConnectionManager {
     this.abortController = new AbortController()
     const { signal } = this.abortController
 
-    connectionStore.status = 'connecting'
+    connectionStore.setState({ status: 'connecting' })
     this.connected = false
     this.preConnectBuffer = []
     this.pendingConfigUpdate = null
@@ -113,7 +113,7 @@ export class ConnectionManager {
       // already covered by `connectionStore.status === 'connected'`. See
       // issue #47.
       if (frame.kind !== 'ServerHello' && frame.kind !== 'GoingAway') {
-        connectionStore.recordEvent()
+        connectionStore.getState().recordEvent()
       }
 
       if (this.connected) {
@@ -142,12 +142,12 @@ export class ConnectionManager {
           // The version check is snapshot-independent — apply now. First
           // ServerHello in a session sets the reference; later mismatches
           // arm the deploy-detected banner.
-          connectionStore.observeServerVersion(frame.version)
+          connectionStore.getState().observeServerVersion(frame.version)
           break
         case 'GoingAway':
           // Transient, single-shot. Mark the flag so the indicator can
           // render its "Server restarting" tooltip during the gap.
-          connectionStore.markGoingAway(frame.reason)
+          connectionStore.getState().markGoingAway(frame.reason)
           break
         default: {
           // Unknown kind from a newer backend; ignore silently here (the
@@ -228,12 +228,14 @@ export class ConnectionManager {
       // 0 ("no filter") when the field is missing — a pre-feature backend
       // replica during a rolling deploy emits no field, and the safe
       // posture is to keep showing completed rows rather than hide them.
-      runStore.loadSnapshot(
-        snapshot.runs,
-        snapshot.jobs,
-        snapshot.runnerPoolCapacities ?? [],
-        snapshot.displayTtlSeconds ?? 0,
-      )
+      runStore
+        .getState()
+        .loadSnapshot(
+          snapshot.runs,
+          snapshot.jobs,
+          snapshot.runnerPoolCapacities ?? [],
+          snapshot.displayTtlSeconds ?? 0,
+        )
       this.snapshotLastSeq = snapshot.lastSeq
 
       // Step 5b: Drain any pre-snapshot ConfigUpdate that arrived between
@@ -243,7 +245,7 @@ export class ConnectionManager {
       // CommittedEvents so derived computations see the latest pool config
       // when the events trigger recomputation.
       if (this.pendingConfigUpdate !== null) {
-        runStore.applyConfigUpdate(this.pendingConfigUpdate)
+        runStore.getState().applyConfigUpdate(this.pendingConfigUpdate)
         this.pendingConfigUpdate = null
       }
 
@@ -272,10 +274,12 @@ export class ConnectionManager {
 
       // Step 7: Transition to connected. Reset GoingAway flags — the previous
       // close cycle (if any) is complete and we're up against a fresh backend.
-      connectionStore.serverGoingAway = false
-      connectionStore.goingAwayReason = null
-      connectionStore.status = 'connected'
-      connectionStore.reconnectAttempt = 0
+      connectionStore.setState({
+        serverGoingAway: false,
+        goingAwayReason: null,
+        status: 'connected',
+        reconnectAttempt: 0,
+      })
     } catch {
       // Ignore abort errors — destroy() was called intentionally
       if (signal.aborted) return
@@ -324,9 +328,9 @@ export class ConnectionManager {
    * next successful connect.
    */
   private transitionToUnauthenticated(reason: AuthReason): void {
-    runStore.clear()
-    paletteStore.close()
-    connectionStore.enterUnauthenticated(reason)
+    runStore.getState().clear()
+    paletteStore.getState().close()
+    connectionStore.getState().enterUnauthenticated(reason)
   }
 
   /** Returns the 401 reason if /v1/state is currently rejecting us, else null (covers non-401 responses and network failures alike — both fall back to normal backoff). */
@@ -384,18 +388,20 @@ export class ConnectionManager {
     // budget, subsequent manual reconnects are no longer the planned-redeploy
     // window, and the indicator should fall back to the generic
     // "Reconnecting..." framing instead of "Server restarting".
-    if (connectionStore.reconnectAttempt >= MAX_RECONNECT_ATTEMPTS) {
-      connectionStore.serverGoingAway = false
-      connectionStore.goingAwayReason = null
-      connectionStore.status = 'disconnected'
+    const { reconnectAttempt } = connectionStore.getState()
+    if (reconnectAttempt >= MAX_RECONNECT_ATTEMPTS) {
+      connectionStore.setState({
+        serverGoingAway: false,
+        goingAwayReason: null,
+        status: 'disconnected',
+      })
       return
     }
 
-    connectionStore.status = 'reconnecting'
+    connectionStore.setState({ status: 'reconnecting', reconnectAttempt: reconnectAttempt + 1 })
 
     // Exponential backoff: 1s, 2s, 4s, 8s, ..., capped at 30s
-    const delay = Math.min(1000 * 2 ** connectionStore.reconnectAttempt, 30_000)
-    connectionStore.reconnectAttempt++
+    const delay = Math.min(1000 * 2 ** reconnectAttempt, 30_000)
 
     this.reconnectTimer = setTimeout(() => {
       this.connect().catch(() => {})
@@ -413,13 +419,12 @@ export class ConnectionManager {
       clearTimeout(this.reconnectTimer)
       this.reconnectTimer = null
     }
-    connectionStore.reconnectAttempt = 0
+    connectionStore.setState({ reconnectAttempt: 0 })
     // A manual reconnect is a fresh user-driven attempt. Clear any stale
     // GoingAway flag so the indicator tooltip uses the generic
     // "Reconnecting..." framing rather than the planned-redeploy "Server
     // restarting" wording that lingered from the prior cycle.
-    connectionStore.serverGoingAway = false
-    connectionStore.goingAwayReason = null
+    connectionStore.setState({ serverGoingAway: false, goingAwayReason: null })
     // Detach onFlush + cancel any pending burst BEFORE closing the WS. We null
     // ws.onclose to skip handleDisconnect (which is on a different path), so
     // without this any RAF batch queued by the prior connection could still
@@ -456,7 +461,7 @@ export class ConnectionManager {
       this.ws.close()
       this.ws = null
     }
-    connectionStore.status = 'disconnected'
+    connectionStore.setState({ status: 'disconnected' })
     this.connected = false
   }
 }

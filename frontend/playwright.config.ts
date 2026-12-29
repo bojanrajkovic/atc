@@ -7,9 +7,9 @@ import { defineConfig } from '@playwright/test'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-// Vite + svelte's served sourcemaps reduce every entry's `sources` field to a
-// basename (`CommandPalette.svelte`) instead of the full src/-relative path
-// (`src/lib/components/CommandPalette.svelte`). @bgotink/playwright-coverage
+// Vite's served sourcemaps reduce every entry's `sources` field to a
+// basename (`CommandPalette.tsx`) instead of the full src/-relative path
+// (`src/components/CommandPalette.tsx`). @bgotink/playwright-coverage
 // then emits lcov SF: lines using that basename, which doesn't match Vitest's
 // SF: lines and breaks Codecov's server-side merge.
 //
@@ -28,9 +28,7 @@ const SOURCE_BY_BASENAME = (() => {
       } else if (
         // First match wins; basenames are expected unique. Duplicates would
         // indicate a naming collision worth fixing at the source.
-        (entry.name.endsWith('.svelte') ||
-          entry.name.endsWith('.svelte.ts') ||
-          entry.name.endsWith('.ts')) &&
+        /\.tsx?$/.test(entry.name) &&
         !map.has(entry.name)
       ) {
         map.set(entry.name, full)
@@ -50,7 +48,7 @@ export default defineConfig({
   // in run-detail-panel.test.ts (window.__scrollIntoViewCalled clobbered by
   // a sibling worker), so 2 is the empirically-safe ceiling. Local runs keep
   // Playwright's default (~half the cores).
-  workers: process.env.CI ? 2 : undefined,
+  ...(process.env.CI ? { workers: 2 } : {}),
   timeout: 30_000,
   expect: {
     timeout: 5_000,
@@ -76,7 +74,7 @@ export default defineConfig({
         // Excludes are matched against the basename-only relativePath that
         // sanitizePath() produces (see `node_modules/@bgotink/playwright-
         // coverage/lib/data.js`). Pattern-glob exclusions on full paths
-        // (`src/lib/components/ui/**`) don't match — basename matching is
+        // (`src/components/ui/**`) don't match — basename matching is
         // the only supported shape here. We instead let the rewritePath
         // resolution determine which files end up in the lcov: anything
         // outside `src/` doesn't resolve and ends up with an unstable SF:

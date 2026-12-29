@@ -1,15 +1,15 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { MockWebSocket, setupConnectionTestServer } from '$lib/__tests__/connection-test-helpers'
-import { ConnectionManager } from '$lib/connection'
-import { connectionStore } from '$lib/stores/connection.svelte'
-import { runStore } from '$lib/stores/runs.svelte'
+import { MockWebSocket, setupConnectionTestServer } from '@/lib/__tests__/connection-test-helpers'
+import { ConnectionManager } from '@/lib/connection'
+import { connectionStore } from '@/lib/stores/connection'
+import { runStore } from '@/lib/stores/runs'
 
 function resetVersionFields(): void {
-  connectionStore.serverVersionReference = null
-  connectionStore.serverVersionMismatch = null
-  connectionStore.serverReloadAt = null
-  connectionStore.serverGoingAway = false
-  connectionStore.goingAwayReason = null
+  connectionStore.setState({ serverVersionReference: null })
+  connectionStore.setState({ serverVersionMismatch: null })
+  connectionStore.setState({ serverReloadAt: null })
+  connectionStore.setState({ serverGoingAway: false })
+  connectionStore.setState({ goingAwayReason: null })
 }
 
 /**
@@ -41,10 +41,10 @@ describe('ConnectionManager — pre-snapshot ServerHello / GoingAway routing (is
 
   afterEach(() => {
     server.resetHandlers()
-    runStore.clear()
-    connectionStore.status = 'disconnected'
-    connectionStore.reconnectAttempt = 0
-    connectionStore.lastEventAt = null
+    runStore.getState().clear()
+    connectionStore.setState({ status: 'disconnected' })
+    connectionStore.setState({ reconnectAttempt: 0 })
+    connectionStore.setState({ lastEventAt: null })
     resetVersionFields()
     MockWebSocket.clearAll()
   })
@@ -53,7 +53,7 @@ describe('ConnectionManager — pre-snapshot ServerHello / GoingAway routing (is
     server.close()
   })
 
-  it('ServerHello received pre-snapshot sets connectionStore.serverVersionReference', async () => {
+  it('ServerHello received pre-snapshot sets connectionStore.getState().serverVersionReference', async () => {
     const manager = new ConnectionManager(baseUrl)
 
     // Start the connect cycle but DON'T await — we want to inject a frame
@@ -71,14 +71,14 @@ describe('ConnectionManager — pre-snapshot ServerHello / GoingAway routing (is
     // Let the snapshot path complete.
     await connectPromise
 
-    expect(connectionStore.serverVersionReference).toBe('v1.0.0')
-    expect(connectionStore.serverVersionMismatch).toBeNull()
-    expect(connectionStore.serverReloadAt).toBeNull()
+    expect(connectionStore.getState().serverVersionReference).toBe('v1.0.0')
+    expect(connectionStore.getState().serverVersionMismatch).toBeNull()
+    expect(connectionStore.getState().serverReloadAt).toBeNull()
 
     manager.destroy()
   })
 
-  it('GoingAway received pre-snapshot sets connectionStore.serverGoingAway', async () => {
+  it('GoingAway received pre-snapshot sets connectionStore.getState().serverGoingAway', async () => {
     const manager = new ConnectionManager(baseUrl)
     const connectPromise = manager.connect()
 
@@ -90,8 +90,8 @@ describe('ConnectionManager — pre-snapshot ServerHello / GoingAway routing (is
 
     await connectPromise
 
-    expect(connectionStore.serverGoingAway).toBe(true)
-    expect(connectionStore.goingAwayReason).toBe('server shutdown')
+    expect(connectionStore.getState().serverGoingAway).toBe(true)
+    expect(connectionStore.getState().goingAwayReason).toBe('server shutdown')
 
     manager.destroy()
   })
@@ -104,7 +104,7 @@ describe('ConnectionManager — pre-snapshot ServerHello / GoingAway routing (is
     // dashboard stale because no real event has arrived yet, only the
     // handshake ServerHello.
     const staleTimestamp = Date.now() - 90_000
-    connectionStore.lastEventAt = staleTimestamp
+    connectionStore.setState({ lastEventAt: staleTimestamp })
 
     const connectPromise = manager.connect()
     await new Promise((resolve) => setTimeout(resolve, 10))
@@ -118,7 +118,7 @@ describe('ConnectionManager — pre-snapshot ServerHello / GoingAway routing (is
     // ServerHello arrived but lastEventAt must NOT have moved forward —
     // otherwise a quiet dashboard would un-stale on every redeploy
     // reconnect, despite no actual run/config traffic.
-    expect(connectionStore.lastEventAt).toBe(staleTimestamp)
+    expect(connectionStore.getState().lastEventAt).toBe(staleTimestamp)
 
     manager.destroy()
   })
@@ -126,7 +126,7 @@ describe('ConnectionManager — pre-snapshot ServerHello / GoingAway routing (is
   it('GoingAway does NOT refresh `lastEventAt` either — it is lifecycle metadata', async () => {
     const manager = new ConnectionManager(baseUrl)
     const staleTimestamp = Date.now() - 90_000
-    connectionStore.lastEventAt = staleTimestamp
+    connectionStore.setState({ lastEventAt: staleTimestamp })
 
     const connectPromise = manager.connect()
     await new Promise((resolve) => setTimeout(resolve, 10))
@@ -139,22 +139,22 @@ describe('ConnectionManager — pre-snapshot ServerHello / GoingAway routing (is
 
     await connectPromise
 
-    expect(connectionStore.lastEventAt).toBe(staleTimestamp)
+    expect(connectionStore.getState().lastEventAt).toBe(staleTimestamp)
 
     manager.destroy()
   })
 
   it('connectionStore.serverGoingAway resets to false on the next successful connected transition', async () => {
     // Pre-set the going-away flag as if from a prior connection cycle.
-    connectionStore.serverGoingAway = true
-    connectionStore.goingAwayReason = 'server shutdown'
+    connectionStore.setState({ serverGoingAway: true })
+    connectionStore.setState({ goingAwayReason: 'server shutdown' })
 
     const manager = new ConnectionManager(baseUrl)
     await manager.connect()
 
-    expect(connectionStore.status).toBe('connected')
-    expect(connectionStore.serverGoingAway).toBe(false)
-    expect(connectionStore.goingAwayReason).toBeNull()
+    expect(connectionStore.getState().status).toBe('connected')
+    expect(connectionStore.getState().serverGoingAway).toBe(false)
+    expect(connectionStore.getState().goingAwayReason).toBeNull()
 
     manager.destroy()
   })

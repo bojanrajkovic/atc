@@ -3,7 +3,7 @@
  * caller passes a URL string (absolute or relative), and the formatter
  * returns a relative URL string (`pathname + search + hash`) that
  * `history.pushState` / `replaceState` accept directly. The relative shape is
- * the canonical form across this module so the loop guard in App.svelte can
+ * the canonical form across this module so `useRunDeepLink` can
  * compare formatter output against the current relative URL exactly; mixing
  * absolute and relative shapes silently produces duplicate history entries.
  *

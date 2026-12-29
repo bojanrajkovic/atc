@@ -5,9 +5,7 @@
  * `href` with `undefined`, which is why this needs a getter too — see the
  * call sites for the specific relative-URL resolution this protects.
  */
-export async function withLocationHrefSpy(
-  run: () => Promise<unknown> | undefined,
-): Promise<string | null> {
+export async function withLocationHrefSpy(run: () => unknown): Promise<string | null> {
   let hrefSet: string | null = null
   const originalLocation = window.location
   Object.defineProperty(window, 'location', {

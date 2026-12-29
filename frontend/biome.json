@@ -1,7 +1,10 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "linter": {
     "enabled": true,
+    "domains": {
+      "react": "recommended"
+    },
     "rules": {
       "preset": "recommended",
       "complexity": {
@@ -79,7 +82,6 @@
     "ignoreUnknown": true,
     "includes": [
       "**/*",
-      "!!**/*.svelte",
       "!!**/node_modules",
       "!!**/dist",
       "!!**/pnpm-lock.yaml",
@@ -93,7 +95,7 @@
   },
   "overrides": [
     {
-      "includes": ["**/*.test.ts", "**/test-utils/**/*.ts"],
+      "includes": ["**/*.test.{ts,tsx}", "**/test-utils/**/*.ts"],
       "linter": {
         "rules": {
           "style": {

@@ -1,0 +1,72 @@
+import { useStore } from 'zustand'
+import { useVisibleColumns } from '@/hooks/use-columns'
+import { useRovingFocus } from '@/hooks/use-roving-focus'
+import { connectionStore } from '@/lib/stores/connection'
+import { uiStore } from '@/lib/stores/ui'
+import { EmptyState } from './EmptyState'
+import { KanbanColumn } from './KanbanColumn'
+import { PoolFilterPill } from './PoolFilterPill'
+
+export function KanbanBoard() {
+  const columns = useVisibleColumns()
+  const { tabStopRunId, boardProps } = useRovingFocus(columns)
+  const filter = useStore(uiStore, (s) => s.activePoolFilter)
+  const isConnected = useStore(connectionStore, (s) => s.status === 'connected')
+  const seesNoRepos = useStore(connectionStore, (s) => s.identity?.repoCount === 0)
+
+  // With a filter on, the columns stay so the user can see and clear it.
+  if (filter === null && columns.every((runs) => runs.length === 0)) {
+    if (!isConnected) {
+      return (
+        <p className="flex h-full items-center justify-center text-sm text-muted-foreground">
+          Connecting…
+        </p>
+      )
+    }
+    if (seesNoRepos) {
+      return (
+        <EmptyState
+          title="You're signed in, but no monitored repositories are visible to you."
+          description="ATC shows a repository when it sends webhooks to ATC, has the auth app installed, and is one you can access."
+        />
+      )
+    }
+    return <EmptyState title="Watching for runs." />
+  }
+
+  const [queued, inProgress, completed] = columns
+  return (
+    <div className="flex flex-col sm:h-full">
+      {filter !== null && (
+        <div className="px-4 pt-4">
+          <PoolFilterPill filter={filter} />
+        </div>
+      )}
+      {/* On a phone the columns stack and <main> scrolls them as one. From `sm` up, each scrolls. */}
+      <div
+        data-kanban-grid
+        className="grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3"
+        {...boardProps}
+      >
+        <KanbanColumn
+          title="Queued"
+          headingId="kanban-col-queued"
+          runs={queued}
+          tabStopRunId={tabStopRunId}
+        />
+        <KanbanColumn
+          title="In progress"
+          headingId="kanban-col-in-progress"
+          runs={inProgress}
+          tabStopRunId={tabStopRunId}
+        />
+        <KanbanColumn
+          title="Completed"
+          headingId="kanban-col-completed"
+          runs={completed}
+          tabStopRunId={tabStopRunId}
+        />
+      </div>
+    </div>
+  )
+}

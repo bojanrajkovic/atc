@@ -54,7 +54,7 @@ export class MockWebSocket {
 
 import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
-import type { StateSnapshot } from '$lib/types/generated/StateSnapshot'
+import type { StateSnapshot } from '@/lib/types/generated/StateSnapshot'
 
 // Helper to serialize snapshots with BigInt → number (matching serde's i64/u64 JSON output)
 export const snapshotToJSON = (snapshot: StateSnapshot) => {

@@ -58,7 +58,9 @@ test.describe('RunCard interactivity', () => {
     const card = page.locator('.run-card').first()
     await card.locator('.run-card-activate').click()
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 })
-    const selectedRunId = await page.evaluate(() => window.__stores!.uiStore!.selectedRunId)
+    const selectedRunId = await page.evaluate(
+      () => window.__stores!.uiStore.getState().selectedRunId,
+    )
     expect(selectedRunId).not.toBeNull()
   })
 
@@ -139,7 +141,9 @@ test.describe('RunCard interactivity', () => {
     await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2)
     // Behavioral outcome: RunDetailPanel opened (dialog visible) AND selectedRunId set
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 })
-    const selectedRunId = await page.evaluate(() => window.__stores!.uiStore!.selectedRunId)
+    const selectedRunId = await page.evaluate(
+      () => window.__stores!.uiStore.getState().selectedRunId,
+    )
     expect(selectedRunId).not.toBeNull()
   })
 
@@ -205,7 +209,6 @@ test.describe('RunCard interactivity', () => {
 
     await card.locator('.run-card-activate').click()
 
-    // bits-ui 2.22 keeps the closing popover (also role=dialog) mounted during its exit animation.
     await expect(page.locator('[data-slot="sheet-content"]')).toBeVisible({ timeout: 5_000 })
     await expect(page.locator('.hover-peek-popover')).toBeHidden({ timeout: 2_000 })
   })

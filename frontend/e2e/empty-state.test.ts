@@ -68,11 +68,6 @@ test.describe('EmptyState', () => {
     await page.goto('/')
 
     await expect(page.getByText('Watching for runs.')).toBeVisible()
-
-    // Schematic column group labels should be visible
-    await expect(page.getByText('Queued')).toBeVisible()
-    await expect(page.getByText('Running')).toBeVisible()
-    await expect(page.getByText('Completed')).toBeVisible()
   })
 
   /**

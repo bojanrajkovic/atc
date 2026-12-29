@@ -5,13 +5,13 @@ import {
   MockWebSocket,
   setupConnectionTestServer,
   snapshotToJSON,
-} from '$lib/__tests__/connection-test-helpers'
-import { ConnectionManager } from '$lib/connection'
-import { eventDispatcher } from '$lib/dispatcher'
-import { connectionStore } from '$lib/stores/connection.svelte'
-import { runStore } from '$lib/stores/runs.svelte'
-import { createMockRunCommittedEvent } from '$lib/test-utils/factories'
-import type { StateSnapshot } from '$lib/types/generated/StateSnapshot'
+} from '@/lib/__tests__/connection-test-helpers'
+import { ConnectionManager } from '@/lib/connection'
+import { eventDispatcher } from '@/lib/dispatcher'
+import { connectionStore } from '@/lib/stores/connection'
+import { runStore } from '@/lib/stores/runs'
+import { createMockRunCommittedEvent } from '@/lib/test-utils/factories'
+import type { StateSnapshot } from '@/lib/types/generated/StateSnapshot'
 
 describe('ConnectionManager', () => {
   const baseUrl = 'http://localhost:3000'
@@ -34,10 +34,10 @@ describe('ConnectionManager', () => {
   afterEach(() => {
     server.resetHandlers()
     // Clear stores between tests
-    runStore.clear()
-    connectionStore.status = 'disconnected'
-    connectionStore.reconnectAttempt = 0
-    connectionStore.lastEventAt = null
+    runStore.getState().clear()
+    connectionStore.setState({ status: 'disconnected' })
+    connectionStore.setState({ reconnectAttempt: 0 })
+    connectionStore.setState({ lastEventAt: null })
     MockWebSocket.clearAll()
   })
 
@@ -90,7 +90,7 @@ describe('ConnectionManager', () => {
       eventDispatcher.flush()
 
       // Verify the run from the buffered event is in the store
-      expect(runStore.runs.has(999n)).toBe(true)
+      expect(runStore.getState().runs.has(999n)).toBe(true)
 
       manager.destroy()
     })
@@ -146,7 +146,7 @@ describe('ConnectionManager', () => {
       eventDispatcher.flush()
 
       // The stale event (seq 5 <= snapshot lastSeq 10) should NOT have been dispatched
-      expect(runStore.runs.has(888n)).toBe(false)
+      expect(runStore.getState().runs.has(888n)).toBe(false)
 
       manager.destroy()
     })
@@ -202,7 +202,7 @@ describe('ConnectionManager', () => {
       eventDispatcher.flush()
 
       // The event (seq 10 === lastSeq 10) should be DISCARDED — equality no longer replays
-      expect(runStore.runs.has(777n)).toBe(false)
+      expect(runStore.getState().runs.has(777n)).toBe(false)
 
       manager.destroy()
     })
@@ -249,7 +249,7 @@ describe('ConnectionManager', () => {
       eventDispatcher.flush()
 
       // seq=1 > lastSeq=0 → DISPATCHED (pre-increment cold-start race correctly handled)
-      expect(runStore.runs.has(42n)).toBe(true)
+      expect(runStore.getState().runs.has(42n)).toBe(true)
 
       manager.destroy()
     })
@@ -297,7 +297,7 @@ describe('ConnectionManager', () => {
       // Without the isWireFrame shim, the legacy frame would have fallen
       // into the pre-snapshot switch's default arm and the run would never
       // have landed.
-      expect(runStore.runs.has(123n)).toBe(true)
+      expect(runStore.getState().runs.has(123n)).toBe(true)
 
       manager.destroy()
     })

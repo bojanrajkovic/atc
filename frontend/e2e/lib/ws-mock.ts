@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
-import type { JobEventEnvelope } from '$lib/types/generated/JobEventEnvelope'
-import type { RunEvent } from '$lib/types/generated/RunEvent'
-// Relative path, not `$lib`: Playwright resolves relative imports but not the
-// tsconfig `$lib` alias for value imports. `factories.ts` is value-import-free
+import type { JobEventEnvelope } from '@/lib/types/generated/JobEventEnvelope'
+import type { RunEvent } from '@/lib/types/generated/RunEvent'
+// Relative path, not `@/`: Playwright resolves relative imports but not the
+// tsconfig `@/` alias for value imports. `factories.ts` is value-import-free
 // (all `import type`), so importing it by relative path is safe — see
 // frontend/CLAUDE.md "factories.ts must stay value-import-free".
 import { createMockRunEvent } from '../../src/lib/test-utils/factories'
@@ -17,10 +17,10 @@ import { createMockRunEvent } from '../../src/lib/test-utils/factories'
  *
  * - Intercept `new WebSocket('/v1/ws')` and fire `onopen` via microtask
  * - Passthrough all other URLs (including Vite HMR) to the real WebSocket
- * - State transitions use window.__stores bridge (set in main.ts) instead
+ * - State transitions use window.__stores bridge (set in main.tsx) instead
  *
  * This tests: JSON parsing with bigint reviver → store mutation →
- * Svelte reactivity → DOM rendering. The WS transport and EventDispatcher
+ * React render → DOM rendering. The WS transport and EventDispatcher
  * RAF path are NOT exercised (covered by browser-mode tests instead).
  */
 export const WS_MOCK_INIT_SCRIPT = `
@@ -157,7 +157,7 @@ export const bigintReplacer = (_key: string, value: unknown): unknown =>
   typeof value === 'bigint' ? value.toString() : value
 
 /** Inject a websocket event into the app via the EventDispatcher global bridge.
- *  Tests the JSON parsing (bigint reviver) → EventDispatcher → store mutation → Svelte reactivity → DOM pipeline.
+ *  Tests the JSON parsing (bigint reviver) → EventDispatcher → store mutation → React render → DOM pipeline.
  *  Note: Playwright's routeWebSocket.send() has a known delivery issue in this
  *  Vite dev-server environment, so we route through window.eventDispatcher instead. */
 export async function sendWS(page: Page, msg: string): Promise<void> {

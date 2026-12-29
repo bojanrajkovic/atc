@@ -1,9 +1,9 @@
 import { HttpResponse, http } from 'msw'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MockWebSocket, setupConnectionTestServer } from '$lib/__tests__/connection-test-helpers'
-import { ConnectionManager } from '$lib/connection'
-import { connectionStore } from '$lib/stores/connection.svelte'
-import { runStore } from '$lib/stores/runs.svelte'
+import { MockWebSocket, setupConnectionTestServer } from '@/lib/__tests__/connection-test-helpers'
+import { ConnectionManager } from '@/lib/connection'
+import { connectionStore } from '@/lib/stores/connection'
+import { runStore } from '@/lib/stores/runs'
 
 describe('ConnectionManager', () => {
   const baseUrl = 'http://localhost:3000'
@@ -26,10 +26,10 @@ describe('ConnectionManager', () => {
   afterEach(() => {
     server.resetHandlers()
     // Clear stores between tests
-    runStore.clear()
-    connectionStore.status = 'disconnected'
-    connectionStore.reconnectAttempt = 0
-    connectionStore.lastEventAt = null
+    runStore.getState().clear()
+    connectionStore.setState({ status: 'disconnected' })
+    connectionStore.setState({ reconnectAttempt: 0 })
+    connectionStore.setState({ lastEventAt: null })
     MockWebSocket.clearAll()
   })
 
@@ -52,8 +52,8 @@ describe('ConnectionManager', () => {
       await manager.connect()
 
       // After state fetch fails, should transition to reconnecting, not stay in connecting
-      expect(connectionStore.status).toBe('reconnecting')
-      expect(connectionStore.reconnectAttempt).toBeGreaterThan(0)
+      expect(connectionStore.getState().status).toBe('reconnecting')
+      expect(connectionStore.getState().reconnectAttempt).toBeGreaterThan(0)
 
       manager.destroy()
       vi.useRealTimers()
@@ -73,7 +73,7 @@ describe('ConnectionManager', () => {
       await manager.connect()
 
       // Status should NOT be "connecting" after fetch failure
-      expect(connectionStore.status).not.toBe('connecting')
+      expect(connectionStore.getState().status).not.toBe('connecting')
 
       manager.destroy()
       vi.useRealTimers()

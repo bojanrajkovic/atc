@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { runStore } from '$lib/stores/runs.svelte'
+import { runStore } from '@/lib/stores/runs'
 import {
   createMockJobCommittedEvent,
   createMockRunCommittedEvent,
   createMockRunEvent,
-} from '$lib/test-utils/factories'
-import type { CommittedEvent } from '$lib/types/generated/CommittedEvent'
-import type { RunEvent } from '$lib/types/generated/RunEvent'
-import type { WorkflowRun } from '$lib/types/generated/WorkflowRun'
-import { LiveRegion } from './live-region.svelte'
+} from '@/lib/test-utils/factories'
+import { applyRunEvent } from '@/lib/test-utils/store'
+import type { CommittedEvent } from '@/lib/types/generated/CommittedEvent'
+import type { RunEvent } from '@/lib/types/generated/RunEvent'
+import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
+import { LiveRegion } from './live-region'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -53,7 +54,7 @@ function makeJobCommittedEvent(runId: bigint): CommittedEvent {
 // Populate the run store with a run so formatRunTransition can look it up
 function setupRun(runId: bigint, opts: Partial<WorkflowRun> = {}): void {
   // Dispatch a Requested event to create the run in the store
-  runStore.applyRunEvent(
+  applyRunEvent(
     createMockRunEvent({
       runId,
       org: opts.org ?? 'test-org',
@@ -75,13 +76,13 @@ describe('LiveRegion', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     seqCounter = 0
-    runStore.clear()
+    runStore.getState().clear()
     liveRegion = new LiveRegion()
   })
 
   afterEach(() => {
     vi.useRealTimers()
-    runStore.clear()
+    runStore.getState().clear()
   })
 
   // ---------------------------------------------------------------------------
@@ -92,8 +93,8 @@ describe('LiveRegion', () => {
     it('counts a Requested (queued) transition as 1 announcement', () => {
       setupRun(1n)
       liveRegion.observeFlush([makeRunCommittedEvent({ runId: 1n, action: 'Requested' })])
-      expect(liveRegion.message).toContain('queued')
-      expect(liveRegion.busy).toBe(false)
+      expect(liveRegion.store.getState().message).toContain('queued')
+      expect(liveRegion.store.getState().busy).toBe(false)
     })
 
     it('counts a Completed transition as 1 announcement', () => {
@@ -101,27 +102,27 @@ describe('LiveRegion', () => {
       liveRegion.observeFlush([
         makeRunCommittedEvent({ runId: 1n, action: { Completed: { conclusion: 'Success' } } }),
       ])
-      expect(liveRegion.message).toContain('succeeded')
-      expect(liveRegion.busy).toBe(false)
+      expect(liveRegion.store.getState().message).toContain('succeeded')
+      expect(liveRegion.store.getState().busy).toBe(false)
     })
 
     it('skips InProgress events (no announcement)', () => {
       setupRun(1n)
       liveRegion.observeFlush([makeRunCommittedEvent({ runId: 1n, action: 'InProgress' })])
-      expect(liveRegion.message).toBe('')
-      expect(liveRegion.busy).toBe(false)
+      expect(liveRegion.store.getState().message).toBe('')
+      expect(liveRegion.store.getState().busy).toBe(false)
     })
 
     it('skips Job events (no announcement)', () => {
       liveRegion.observeFlush([makeJobCommittedEvent(1n)])
-      expect(liveRegion.message).toBe('')
-      expect(liveRegion.busy).toBe(false)
+      expect(liveRegion.store.getState().message).toBe('')
+      expect(liveRegion.store.getState().busy).toBe(false)
     })
 
     it('same-run Queued+Completed in one flush produces 2 per-run announcements joined by ". "', () => {
       setupRun(1n)
       // After Requested the run is in store; then Completed updates it
-      runStore.applyRunEvent(
+      applyRunEvent(
         createMockRunEvent({
           runId: 1n,
           workflowPath: null,
@@ -135,10 +136,10 @@ describe('LiveRegion', () => {
         makeRunCommittedEvent({ runId: 1n, action: { Completed: { conclusion: 'Success' } } }),
       ])
 
-      expect(liveRegion.message).toContain('queued')
-      expect(liveRegion.message).toContain('succeeded')
-      expect(liveRegion.message).toContain('. ')
-      expect(liveRegion.busy).toBe(false)
+      expect(liveRegion.store.getState().message).toContain('queued')
+      expect(liveRegion.store.getState().message).toContain('succeeded')
+      expect(liveRegion.store.getState().message).toContain('. ')
+      expect(liveRegion.store.getState().busy).toBe(false)
     })
 
     it('2 runs (Requested + Completed) in one flush below threshold → 2 per-run messages', () => {
@@ -148,8 +149,8 @@ describe('LiveRegion', () => {
         makeRunCommittedEvent({ runId: 1n, action: 'Requested' }),
         makeRunCommittedEvent({ runId: 2n, action: { Completed: { conclusion: 'Failure' } } }),
       ])
-      expect(liveRegion.message).toContain('queued')
-      expect(liveRegion.message).toContain('failed')
+      expect(liveRegion.store.getState().message).toContain('queued')
+      expect(liveRegion.store.getState().message).toContain('failed')
     })
 
     it('3 transitions in one flush stay below threshold → per-run form', () => {
@@ -161,10 +162,10 @@ describe('LiveRegion', () => {
         makeRunCommittedEvent({ runId: 2n, action: 'Requested' }),
         makeRunCommittedEvent({ runId: 3n, action: 'Requested' }),
       ])
-      expect(liveRegion.message).toContain('queued')
-      expect(liveRegion.busy).toBe(false)
+      expect(liveRegion.store.getState().message).toContain('queued')
+      expect(liveRegion.store.getState().busy).toBe(false)
       // Per-run form: no summary "N runs queued"
-      expect(liveRegion.message).not.toMatch(/\d+ runs queued/)
+      expect(liveRegion.store.getState().message).not.toMatch(/\d+ runs queued/)
     })
   })
 
@@ -184,7 +185,7 @@ describe('LiveRegion', () => {
         makeRunCommittedEvent({ runId: 3n, action: 'Requested' }),
         makeRunCommittedEvent({ runId: 4n, action: 'Requested' }),
       ])
-      expect(liveRegion.busy).toBe(true)
+      expect(liveRegion.store.getState().busy).toBe(true)
     })
 
     it('after 200ms debounce, aria-busy flips back to false and summary is set', () => {
@@ -199,12 +200,12 @@ describe('LiveRegion', () => {
         makeRunCommittedEvent({ runId: 4n, action: 'Requested' }),
       ])
 
-      expect(liveRegion.busy).toBe(true)
+      expect(liveRegion.store.getState().busy).toBe(true)
 
       vi.advanceTimersByTime(200)
 
-      expect(liveRegion.busy).toBe(false)
-      expect(liveRegion.message).toContain('4 runs queued')
+      expect(liveRegion.store.getState().busy).toBe(false)
+      expect(liveRegion.store.getState().message).toContain('4 runs queued')
     })
 
     it('subsequent flush within debounce window adds to accumulated counts', () => {
@@ -233,8 +234,8 @@ describe('LiveRegion', () => {
       vi.advanceTimersByTime(200)
 
       // Should say 6 runs queued
-      expect(liveRegion.message).toContain('6 runs queued')
-      expect(liveRegion.busy).toBe(false)
+      expect(liveRegion.store.getState().message).toContain('6 runs queued')
+      expect(liveRegion.store.getState().busy).toBe(false)
     })
 
     it('summary includes completed breakdown (succeeded/failed)', () => {
@@ -254,11 +255,11 @@ describe('LiveRegion', () => {
 
       vi.advanceTimersByTime(200)
 
-      expect(liveRegion.message).toContain('1 run queued')
-      expect(liveRegion.message).toContain('4 completed')
-      expect(liveRegion.message).toContain('succeeded')
-      expect(liveRegion.message).toContain('failed')
-      expect(liveRegion.busy).toBe(false)
+      expect(liveRegion.store.getState().message).toContain('1 run queued')
+      expect(liveRegion.store.getState().message).toContain('4 completed')
+      expect(liveRegion.store.getState().message).toContain('succeeded')
+      expect(liveRegion.store.getState().message).toContain('failed')
+      expect(liveRegion.store.getState().busy).toBe(false)
     })
 
     it('summary elides absent conclusion counts', () => {
@@ -277,9 +278,9 @@ describe('LiveRegion', () => {
       vi.advanceTimersByTime(200)
 
       // No cancellations — should not appear
-      expect(liveRegion.message).not.toContain('cancelled')
-      expect(liveRegion.message).not.toContain('failed')
-      expect(liveRegion.busy).toBe(false)
+      expect(liveRegion.store.getState().message).not.toContain('cancelled')
+      expect(liveRegion.store.getState().message).not.toContain('failed')
+      expect(liveRegion.store.getState().busy).toBe(false)
     })
 
     it('non-overlapping bursts: second burst after first closes is independent', () => {
@@ -297,8 +298,8 @@ describe('LiveRegion', () => {
       ])
       vi.advanceTimersByTime(200)
 
-      expect(liveRegion.message).toContain('4 runs queued')
-      expect(liveRegion.busy).toBe(false)
+      expect(liveRegion.store.getState().message).toContain('4 runs queued')
+      expect(liveRegion.store.getState().busy).toBe(false)
 
       // Second burst — independent counts
       setupRun(5n)
@@ -314,9 +315,9 @@ describe('LiveRegion', () => {
       ])
       vi.advanceTimersByTime(200)
 
-      expect(liveRegion.message).not.toContain('queued') // first burst counts don't carry over
-      expect(liveRegion.message).toContain('4 completed')
-      expect(liveRegion.busy).toBe(false)
+      expect(liveRegion.store.getState().message).not.toContain('queued') // first burst counts don't carry over
+      expect(liveRegion.store.getState().message).toContain('4 completed')
+      expect(liveRegion.store.getState().busy).toBe(false)
     })
   })
 
@@ -341,7 +342,7 @@ describe('LiveRegion', () => {
       liveRegion.observeFlush([badEvent, makeRunCommittedEvent({ runId: 2n, action: 'Requested' })])
 
       // The good event should still be announced
-      expect(liveRegion.message).toContain('queued')
+      expect(liveRegion.store.getState().message).toContain('queued')
       // Error was logged
       expect(consoleErrorSpy).toHaveBeenCalled()
 
@@ -375,7 +376,7 @@ describe('LiveRegion', () => {
 
   describe('aria-busy transitions', () => {
     it('starts with busy=false', () => {
-      expect(liveRegion.busy).toBe(false)
+      expect(liveRegion.store.getState().busy).toBe(false)
     })
 
     it('flips busy to true when burst opens, and back to false on debounce', () => {
@@ -391,9 +392,9 @@ describe('LiveRegion', () => {
         makeRunCommittedEvent({ runId: 4n, action: 'Requested' }),
       ])
 
-      expect(liveRegion.busy).toBe(true)
+      expect(liveRegion.store.getState().busy).toBe(true)
       vi.advanceTimersByTime(200)
-      expect(liveRegion.busy).toBe(false)
+      expect(liveRegion.store.getState().busy).toBe(false)
     })
   })
 
@@ -415,19 +416,19 @@ describe('LiveRegion', () => {
         makeRunCommittedEvent({ runId: 4n, action: 'Requested' }),
       ])
       // Burst is open; debounce has not fired yet (timers are faked)
-      expect(liveRegion.busy).toBe(true)
-      const messageBeforeCancel = liveRegion.message
+      expect(liveRegion.store.getState().busy).toBe(true)
+      const messageBeforeCancel = liveRegion.store.getState().message
 
       liveRegion.cancelBurst()
 
       // busy was dropped immediately; message untouched
-      expect(liveRegion.busy).toBe(false)
-      expect(liveRegion.message).toBe(messageBeforeCancel)
+      expect(liveRegion.store.getState().busy).toBe(false)
+      expect(liveRegion.store.getState().message).toBe(messageBeforeCancel)
 
       // Advance past the debounce window — the canceled timer must not fire
       vi.advanceTimersByTime(500)
-      expect(liveRegion.message).toBe(messageBeforeCancel)
-      expect(liveRegion.message).not.toMatch(/\d+ runs queued/)
+      expect(liveRegion.store.getState().message).toBe(messageBeforeCancel)
+      expect(liveRegion.store.getState().message).not.toMatch(/\d+ runs queued/)
     })
 
     it('after cancelBurst, a fresh burst can open normally (state fully reset)', () => {
@@ -459,17 +460,17 @@ describe('LiveRegion', () => {
       vi.advanceTimersByTime(200)
 
       // Summary reflects only the second burst (4 runs), not the canceled first
-      expect(liveRegion.message).toMatch(/^4 runs queued\.$/)
+      expect(liveRegion.store.getState().message).toMatch(/^4 runs queued\.$/)
     })
 
     it('is a no-op when no burst is active', () => {
-      expect(liveRegion.busy).toBe(false)
-      const messageBefore = liveRegion.message
+      expect(liveRegion.store.getState().busy).toBe(false)
+      const messageBefore = liveRegion.store.getState().message
 
       liveRegion.cancelBurst()
 
-      expect(liveRegion.busy).toBe(false)
-      expect(liveRegion.message).toBe(messageBefore)
+      expect(liveRegion.store.getState().busy).toBe(false)
+      expect(liveRegion.store.getState().message).toBe(messageBefore)
     })
   })
 })

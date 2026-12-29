@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MockWebSocket, setupConnectionTestServer } from '$lib/__tests__/connection-test-helpers'
-import { ConnectionManager } from '$lib/connection'
-import { connectionStore } from '$lib/stores/connection.svelte'
-import { runStore } from '$lib/stores/runs.svelte'
+import { MockWebSocket, setupConnectionTestServer } from '@/lib/__tests__/connection-test-helpers'
+import { ConnectionManager } from '@/lib/connection'
+import { connectionStore } from '@/lib/stores/connection'
+import { runStore } from '@/lib/stores/runs'
 
 describe('ConnectionManager', () => {
   const baseUrl = 'http://localhost:3000'
@@ -25,10 +25,10 @@ describe('ConnectionManager', () => {
   afterEach(() => {
     server.resetHandlers()
     // Clear stores between tests
-    runStore.clear()
-    connectionStore.status = 'disconnected'
-    connectionStore.reconnectAttempt = 0
-    connectionStore.lastEventAt = null
+    runStore.getState().clear()
+    connectionStore.setState({ status: 'disconnected' })
+    connectionStore.setState({ reconnectAttempt: 0 })
+    connectionStore.setState({ lastEventAt: null })
     MockWebSocket.clearAll()
   })
 
@@ -43,11 +43,11 @@ describe('ConnectionManager', () => {
       manager.connect()
       await new Promise((resolve) => setTimeout(resolve, 10))
 
-      expect(connectionStore.status).toBe('connected')
+      expect(connectionStore.getState().status).toBe('connected')
 
       manager.destroy()
 
-      expect(connectionStore.status).toBe('disconnected')
+      expect(connectionStore.getState().status).toBe('disconnected')
     })
 
     it('clears reconnect timer when destroy is called', async () => {
@@ -106,7 +106,7 @@ describe('ConnectionManager', () => {
       vi.advanceTimersByTime(5000)
 
       // Status should still be disconnected (not reconnecting)
-      expect(connectionStore.status).toBe('disconnected')
+      expect(connectionStore.getState().status).toBe('disconnected')
 
       vi.useRealTimers()
     })

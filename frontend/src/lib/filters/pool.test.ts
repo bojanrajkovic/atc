@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Job } from '$lib/types/generated/Job'
-import type { WorkflowRun } from '$lib/types/generated/WorkflowRun'
+import type { Job } from '@/lib/types/generated/Job'
+import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
 
 import { filterRunsByPool, jobMatchesPool, type PoolKey, parsePoolKey, poolKey } from './pool'
 
@@ -226,7 +226,7 @@ describe('pool filter', () => {
       // refuse to compile this file (the assignment is a type error).
       // If the brand is REMOVED from PoolKey (i.e., PoolKey becomes a
       // plain string alias), TypeScript will emit "Unused @ts-expect-error
-      // directive" and svelte-check / pnpm check will fail.
+      // directive" and `pnpm check` will fail.
       // Either failure mode means the brand contract is broken.
       // @ts-expect-error -- raw string is not assignable to PoolKey
       const fromRawString: PoolKey = 'linux|x86'

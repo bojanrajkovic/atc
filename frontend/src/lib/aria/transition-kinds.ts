@@ -1,5 +1,5 @@
-import type { CommittedEvent } from '$lib/types/generated/CommittedEvent'
-import type { RunConclusion } from '$lib/types/generated/RunConclusion'
+import type { CommittedEvent } from '@/lib/types/generated/CommittedEvent'
+import type { RunConclusion } from '@/lib/types/generated/RunConclusion'
 
 /**
  * A transition is the minimal classified form of a per-run announcement event.

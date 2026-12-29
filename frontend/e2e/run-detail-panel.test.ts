@@ -1,4 +1,4 @@
-import type { RunConclusion } from '$lib/types/generated/RunConclusion'
+import type { RunConclusion } from '@/lib/types/generated/RunConclusion'
 import { expect, test } from './lib/fixtures'
 import { setupMockedPage } from './lib/page-setup'
 import { makeJobCommittedEvent, makeRunEvent, sendWS } from './lib/ws-mock'
@@ -20,7 +20,7 @@ async function seedAndOpenPanel(
     }),
   )
   await page.evaluate(() => {
-    window.__stores!.uiStore!.selectedRunId = 1n
+    window.__stores!.uiStore.setState({ selectedRunId: 1n })
   })
   await page.waitForSelector('[role="dialog"]', { timeout: 5_000 })
   // makeRunEvent sets htmlUrl = `https://github.com/test-org/test-repo/actions/runs/${runId}`
@@ -61,7 +61,7 @@ test.describe('Run detail panel', () => {
 
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 3_000 })
 
-    const runIdAfter = await page.evaluate(() => window.__stores!.uiStore!.selectedRunId)
+    const runIdAfter = await page.evaluate(() => window.__stores!.uiStore.getState().selectedRunId)
     expect(runIdAfter).toBeNull()
   })
 
@@ -73,7 +73,7 @@ test.describe('Run detail panel', () => {
 
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 3_000 })
 
-    const runIdAfter = await page.evaluate(() => window.__stores!.uiStore!.selectedRunId)
+    const runIdAfter = await page.evaluate(() => window.__stores!.uiStore.getState().selectedRunId)
     expect(runIdAfter).toBeNull()
   })
 
@@ -141,7 +141,7 @@ test.describe('Run detail panel', () => {
 
     // Open the panel.
     await page.evaluate(() => {
-      window.__stores!.uiStore!.selectedRunId = 1n
+      window.__stores!.uiStore.setState({ selectedRunId: 1n })
     })
     await page.waitForSelector('[role="dialog"]', { timeout: 5_000 })
 
@@ -163,10 +163,10 @@ test.describe('Run detail panel', () => {
 
     // Trigger scroll-into-view via selectedJobId.
     await page.evaluate((id: string) => {
-      window.__stores!.uiStore!.selectedJobId = BigInt(id)
+      window.__stores!.uiStore.setState({ selectedJobId: BigInt(id) })
     }, targetJobId.toString())
 
-    // Wait for RAF + scroll to fire (the $effect schedules inside requestAnimationFrame).
+    // Give the panel time to scroll.
     await page.waitForTimeout(200)
 
     // scrollIntoView was called on the target job block.
@@ -177,7 +177,7 @@ test.describe('Run detail panel', () => {
     expect(scrollCalled).toBe(true)
 
     // selectedJobId was cleared by the onSelectedJobIdConsumed callback.
-    const jobIdAfter = await page.evaluate(() => window.__stores!.uiStore!.selectedJobId)
+    const jobIdAfter = await page.evaluate(() => window.__stores!.uiStore.getState().selectedJobId)
     expect(jobIdAfter).toBeNull()
   })
 
@@ -232,12 +232,10 @@ test.describe('Run detail panel', () => {
   ]
 
   for (const { key, action } of STATUS_KEY_FIXTURES) {
-    test(`interactivity — PanelHeader renders with data-status-key="${key}"`, async ({ page }) => {
+    test(`interactivity — the panel header shows the status "${key}"`, async ({ page }) => {
       await seedAndOpenPanel(page, action)
 
-      const header = page.locator('.panel-header')
-      await expect(header).toBeVisible()
-      await expect(header).toHaveAttribute('data-status-key', key)
+      await expect(page.locator(`.panel-header [data-status-key="${key}"]`)).toBeVisible()
     })
   }
 
@@ -293,7 +291,7 @@ test.describe('Run detail panel', () => {
 
     // Open the panel.
     await page.evaluate(() => {
-      window.__stores!.uiStore!.selectedRunId = 1n
+      window.__stores!.uiStore.setState({ selectedRunId: 1n })
     })
     await page.waitForSelector('[role="dialog"]', { timeout: 5_000 })
 
@@ -324,13 +322,13 @@ test.describe('Run detail panel', () => {
   }) => {
     // Set a run id that does not exist in the store.
     await page.evaluate(() => {
-      window.__stores!.uiStore!.selectedRunId = 99999n
+      window.__stores!.uiStore.setState({ selectedRunId: 99999n })
     })
 
-    // Wait a tick for the $effect to run.
+    // Give the app time to notice.
     await page.waitForTimeout(100)
 
-    const runIdAfter = await page.evaluate(() => window.__stores!.uiStore!.selectedRunId)
+    const runIdAfter = await page.evaluate(() => window.__stores!.uiStore.getState().selectedRunId)
     expect(runIdAfter).toBeNull()
 
     // No dialog should be open.

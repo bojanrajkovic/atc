@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { eventDispatcher } from '$lib/dispatcher'
-import { runStore } from '$lib/stores/runs.svelte'
-import { createMockJobCommittedEvent, createMockRunCommittedEvent } from '$lib/test-utils/factories'
-import type { CommittedEvent } from '$lib/types/generated/CommittedEvent'
+import { eventDispatcher } from '@/lib/dispatcher'
+import { runStore } from '@/lib/stores/runs'
+import {
+  createMockJobCommittedEvent,
+  createMockRunCommittedEvent,
+} from '@/lib/test-utils/factories'
+import type { CommittedEvent } from '@/lib/types/generated/CommittedEvent'
 
 describe('EventDispatcher', () => {
   beforeEach(() => {
     // Reset stores before each test
-    runStore.clear()
+    runStore.getState().clear()
   })
 
   describe('Basic event dispatching', () => {
@@ -18,8 +21,8 @@ describe('EventDispatcher', () => {
       eventDispatcher.flush()
 
       // Verify the run appeared in the store
-      expect(runStore.runs.has(1n)).toBe(true)
-      const run = runStore.runs.get(1n)
+      expect(runStore.getState().runs.has(1n)).toBe(true)
+      const run = runStore.getState().runs.get(1n)
       expect(run?.status).toBe('Queued')
     })
 
@@ -35,7 +38,7 @@ describe('EventDispatcher', () => {
       eventDispatcher.flush()
 
       // Verify the job appeared in the store
-      const jobs = runStore.jobsByRun.get(1n)
+      const jobs = runStore.getState().jobsByRun.get(1n)
       expect(jobs).toBeDefined()
       if (!jobs) return
       expect(jobs.length).toBe(1)
@@ -46,7 +49,7 @@ describe('EventDispatcher', () => {
 
   describe('Event batching via RAF', () => {
     it('batches multiple events dispatched rapidly into a single flush', () => {
-      const applyRunEventSpy = vi.spyOn(runStore, 'applyRunEvent')
+      const applyEventsSpy = vi.spyOn(runStore.getState(), 'applyEvents')
 
       // Dispatch 3 events rapidly without flushing between
       const event1 = createMockRunCommittedEvent(1n, { runId: 1n })
@@ -59,19 +62,18 @@ describe('EventDispatcher', () => {
 
       // Before flush, applyRunEvent should not have been called yet
       // (RAF hasn't fired in our test)
-      expect(applyRunEventSpy).not.toHaveBeenCalled()
+      expect(applyEventsSpy).not.toHaveBeenCalled()
 
       // Now flush
       eventDispatcher.flush()
 
-      // Verify all 3 events were processed
-      expect(applyRunEventSpy).toHaveBeenCalledTimes(3)
-      expect(runStore.runs.size).toBe(3)
-      expect(runStore.runs.has(1n)).toBe(true)
-      expect(runStore.runs.has(2n)).toBe(true)
-      expect(runStore.runs.has(3n)).toBe(true)
+      expect(applyEventsSpy).toHaveBeenCalledOnce()
+      expect(runStore.getState().runs.size).toBe(3)
+      expect(runStore.getState().runs.has(1n)).toBe(true)
+      expect(runStore.getState().runs.has(2n)).toBe(true)
+      expect(runStore.getState().runs.has(3n)).toBe(true)
 
-      applyRunEventSpy.mockRestore()
+      applyEventsSpy.mockRestore()
     })
   })
 
@@ -79,7 +81,7 @@ describe('EventDispatcher', () => {
     beforeEach(() => {
       // Always reset the callback so previous tests don't leak callbacks
       eventDispatcher.setOnFlush(null)
-      runStore.clear()
+      runStore.getState().clear()
     })
 
     const makeRunCommittedEvent = (id: bigint): CommittedEvent =>
@@ -178,7 +180,7 @@ describe('EventDispatcher', () => {
   describe('bufferLength getter', () => {
     beforeEach(() => {
       eventDispatcher.setOnFlush(null)
-      runStore.clear()
+      runStore.getState().clear()
     })
 
     it('returns 0 when buffer is empty', () => {
@@ -210,7 +212,7 @@ describe('EventDispatcher', () => {
 
     beforeEach(() => {
       eventDispatcher.setOnFlush(null)
-      runStore.clear()
+      runStore.getState().clear()
     })
 
     it('skips unknown event types without aborting the batch, warns once per type, and deduplicates across batches', () => {
@@ -228,8 +230,8 @@ describe('EventDispatcher', () => {
         eventDispatcher.flush()
 
         // Both valid events must have been applied
-        expect(runStore.runs.has(10n)).toBe(true)
-        expect(runStore.runs.has(12n)).toBe(true)
+        expect(runStore.getState().runs.has(10n)).toBe(true)
+        expect(runStore.getState().runs.has(12n)).toBe(true)
 
         // console.warn called exactly once, mentioning the unknown type
         expect(warnSpy).toHaveBeenCalledOnce()
@@ -260,7 +262,7 @@ describe('EventDispatcher', () => {
   describe('Outer WireFrame kind switch', () => {
     beforeEach(() => {
       eventDispatcher.setOnFlush(null)
-      runStore.clear()
+      runStore.getState().clear()
     })
 
     it('Committed frame routes to runStore via the RAF-batched path', () => {
@@ -269,7 +271,7 @@ describe('EventDispatcher', () => {
         ...createMockRunCommittedEvent(7n, { runId: 7n }),
       })
       eventDispatcher.flush()
-      expect(runStore.runs.has(7n)).toBe(true)
+      expect(runStore.getState().runs.has(7n)).toBe(true)
     })
 
     it('ConfigUpdate frame replaces runnerPoolCapacities immediately, bypassing RAF', () => {
@@ -283,14 +285,14 @@ describe('EventDispatcher', () => {
           },
         ],
       })
-      expect(runStore.runnerPoolCapacities).toHaveLength(1)
-      expect(runStore.runnerPoolCapacities[0]?.capacity).toBe(11)
+      expect(runStore.getState().runnerPoolCapacities).toHaveLength(1)
+      expect(runStore.getState().runnerPoolCapacities[0]?.capacity).toBe(11)
     })
 
-    it('ConfigReloadError frame routes to connectionStore.markConfigReloadError (no console.warn)', async () => {
-      const { connectionStore } = await import('$lib/stores/connection.svelte')
+    it('ConfigReloadError frame routes to markConfigReloadError (no console.warn)', async () => {
+      const { connectionStore } = await import('@/lib/stores/connection')
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
-      const markSpy = vi.spyOn(connectionStore, 'markConfigReloadError')
+      const markSpy = vi.spyOn(connectionStore.getState(), 'markConfigReloadError')
       try {
         eventDispatcher.dispatch({
           kind: 'ConfigReloadError',
@@ -304,27 +306,27 @@ describe('EventDispatcher', () => {
       } finally {
         markSpy.mockRestore()
         warnSpy.mockRestore()
-        connectionStore.dismissConfigReloadError()
+        connectionStore.getState().dismissConfigReloadError()
       }
     })
 
     it('ConfigUpdate arriving while the banner is visible does NOT clear configReloadError (AC6)', async () => {
-      const { connectionStore } = await import('$lib/stores/connection.svelte')
+      const { connectionStore } = await import('@/lib/stores/connection')
       try {
-        connectionStore.markConfigReloadError('x')
-        expect(connectionStore.configReloadError).toBe('x')
+        connectionStore.getState().markConfigReloadError('x')
+        expect(connectionStore.getState().configReloadError).toBe('x')
 
         eventDispatcher.dispatch({
           kind: 'ConfigUpdate',
           runnerPoolCapacities: [{ labels: ['l'], capacity: 1 }],
         })
 
-        // ConfigUpdate updates runStore.runnerPoolCapacities but must
+        // ConfigUpdate updates runStore.getState().runnerPoolCapacities but must
         // leave the banner state alone.
-        expect(connectionStore.configReloadError).toBe('x')
-        expect(runStore.runnerPoolCapacities).toHaveLength(1)
+        expect(connectionStore.getState().configReloadError).toBe('x')
+        expect(runStore.getState().runnerPoolCapacities).toHaveLength(1)
       } finally {
-        connectionStore.dismissConfigReloadError()
+        connectionStore.getState().dismissConfigReloadError()
       }
     })
   })
@@ -332,18 +334,18 @@ describe('EventDispatcher', () => {
   describe('Protocol-version handshake frames (issue #47)', () => {
     beforeEach(async () => {
       eventDispatcher.setOnFlush(null)
-      runStore.clear()
-      const { connectionStore } = await import('$lib/stores/connection.svelte')
-      connectionStore.serverVersionReference = null
-      connectionStore.serverVersionMismatch = null
-      connectionStore.serverReloadAt = null
-      connectionStore.serverGoingAway = false
-      connectionStore.goingAwayReason = null
+      runStore.getState().clear()
+      const { connectionStore } = await import('@/lib/stores/connection')
+      connectionStore.setState({ serverVersionReference: null })
+      connectionStore.setState({ serverVersionMismatch: null })
+      connectionStore.setState({ serverReloadAt: null })
+      connectionStore.setState({ serverGoingAway: false })
+      connectionStore.setState({ goingAwayReason: null })
     })
 
-    it('ServerHello frame routes to connectionStore.observeServerVersion', async () => {
-      const { connectionStore } = await import('$lib/stores/connection.svelte')
-      const observeSpy = vi.spyOn(connectionStore, 'observeServerVersion')
+    it('ServerHello frame routes to observeServerVersion', async () => {
+      const { connectionStore } = await import('@/lib/stores/connection')
+      const observeSpy = vi.spyOn(connectionStore.getState(), 'observeServerVersion')
       try {
         eventDispatcher.dispatch({
           kind: 'ServerHello',
@@ -358,19 +360,19 @@ describe('EventDispatcher', () => {
     })
 
     it('ServerHello bypasses RAF batching (applies immediately, no flush() needed)', async () => {
-      const { connectionStore } = await import('$lib/stores/connection.svelte')
+      const { connectionStore } = await import('@/lib/stores/connection')
       eventDispatcher.dispatch({
         kind: 'ServerHello',
         version: 'v1.0.0',
         // biome-ignore lint/suspicious/noExplicitAny: pre-types-regen
       } as any)
       // No flush() call — should already be applied
-      expect(connectionStore.serverVersionReference).toBe('v1.0.0')
+      expect(connectionStore.getState().serverVersionReference).toBe('v1.0.0')
     })
 
-    it('GoingAway frame routes to connectionStore.markGoingAway', async () => {
-      const { connectionStore } = await import('$lib/stores/connection.svelte')
-      const markSpy = vi.spyOn(connectionStore, 'markGoingAway')
+    it('GoingAway frame routes to markGoingAway', async () => {
+      const { connectionStore } = await import('@/lib/stores/connection')
+      const markSpy = vi.spyOn(connectionStore.getState(), 'markGoingAway')
       try {
         eventDispatcher.dispatch({
           kind: 'GoingAway',
@@ -385,14 +387,14 @@ describe('EventDispatcher', () => {
     })
 
     it('GoingAway bypasses RAF batching (applies immediately)', async () => {
-      const { connectionStore } = await import('$lib/stores/connection.svelte')
+      const { connectionStore } = await import('@/lib/stores/connection')
       eventDispatcher.dispatch({
         kind: 'GoingAway',
         reason: 'server shutdown',
         // biome-ignore lint/suspicious/noExplicitAny: pre-types-regen
       } as any)
-      expect(connectionStore.serverGoingAway).toBe(true)
-      expect(connectionStore.goingAwayReason).toBe('server shutdown')
+      expect(connectionStore.getState().serverGoingAway).toBe(true)
+      expect(connectionStore.getState().goingAwayReason).toBe('server shutdown')
     })
   })
 })

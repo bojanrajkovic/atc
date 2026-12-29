@@ -1,22 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createMockJobEventFor, createMockRunner } from '$lib/test-utils/factories'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { eventDispatcher } from '@/lib/dispatcher'
+import { runnerPools } from '@/lib/stores/runners'
+import { runStore } from '@/lib/stores/runs'
+import { createMockJobEventFor, createMockRunner } from '@/lib/test-utils/factories'
 
-describe('pool-stats derivation: dispatcher + runnerStore integration (browser mode)', () => {
-  let eventDispatcher: typeof import('$lib/dispatcher')['eventDispatcher']
-  let runnerStore: typeof import('$lib/stores/runners.svelte')['runnerStore']
-  let runStore: typeof import('$lib/stores/runs.svelte')['runStore']
-
-  beforeEach(async () => {
-    vi.resetModules()
-    const dispatcherModule = await import('$lib/dispatcher')
-    const runnerModule = await import('$lib/stores/runners.svelte')
-    const runModule = await import('$lib/stores/runs.svelte')
-    eventDispatcher = dispatcherModule.eventDispatcher
-    runnerStore = runnerModule.runnerStore
-    runStore = runModule.runStore
-
+describe('runner pools from dispatched events', () => {
+  beforeEach(() => {
     eventDispatcher.clear()
-    runStore.jobsByRun.clear()
+    runStore.getState().clear()
   })
 
   it('Queued job creates pool with queued=1, running=0', () => {
@@ -28,8 +19,8 @@ describe('pool-stats derivation: dispatcher + runnerStore integration (browser m
     )
     eventDispatcher.flush()
 
-    expect(runnerStore.pools).toHaveLength(1)
-    const pool = runnerStore.pools[0]!
+    expect(runnerPools(runStore.getState())).toHaveLength(1)
+    const pool = runnerPools(runStore.getState())[0]!
     expect(pool.labels).toEqual(['ubuntu-latest'])
     expect(pool.queued).toBe(1)
     expect(pool.running).toBe(0)
@@ -59,8 +50,8 @@ describe('pool-stats derivation: dispatcher + runnerStore integration (browser m
     )
     eventDispatcher.flush()
 
-    expect(runnerStore.pools).toHaveLength(1)
-    const pool = runnerStore.pools[0]!
+    expect(runnerPools(runStore.getState())).toHaveLength(1)
+    const pool = runnerPools(runStore.getState())[0]!
     expect(pool.queued).toBe(0)
     expect(pool.running).toBe(1)
     expect(pool.groupName).toBe('Default')
@@ -87,7 +78,7 @@ describe('pool-stats derivation: dispatcher + runnerStore integration (browser m
     )
     eventDispatcher.flush()
 
-    expect(runnerStore.pools).toHaveLength(0)
+    expect(runnerPools(runStore.getState())).toHaveLength(0)
   })
 
   it('Duplicate Job event dispatch produces idempotent pools (deep-equal across two dispatches)', () => {
@@ -98,14 +89,14 @@ describe('pool-stats derivation: dispatcher + runnerStore integration (browser m
 
     eventDispatcher.dispatch(event)
     eventDispatcher.flush()
-    const poolsAfterFirst = JSON.stringify(runnerStore.pools)
+    const poolsAfterFirst = JSON.stringify(runnerPools(runStore.getState()))
 
     eventDispatcher.dispatch(event)
     eventDispatcher.flush()
-    const poolsAfterSecond = JSON.stringify(runnerStore.pools)
+    const poolsAfterSecond = JSON.stringify(runnerPools(runStore.getState()))
 
     expect(poolsAfterFirst).toBe(poolsAfterSecond)
-    expect(runnerStore.pools[0]?.queued).toBe(1)
+    expect(runnerPools(runStore.getState())[0]?.queued).toBe(1)
   })
 
   it('LabelSet parity: labels ["a","a","b"] and ["a","b"] key to the same pool', () => {
@@ -125,8 +116,8 @@ describe('pool-stats derivation: dispatcher + runnerStore integration (browser m
     eventDispatcher.flush()
 
     // Both jobs should be in the same pool (dedup makes ['a','a','b'] === ['a','b'])
-    expect(runnerStore.pools).toHaveLength(1)
-    expect(runnerStore.pools[0]?.queued).toBe(2)
-    expect(runnerStore.pools[0]?.labels).toEqual(['a', 'b'])
+    expect(runnerPools(runStore.getState())).toHaveLength(1)
+    expect(runnerPools(runStore.getState())[0]?.queued).toBe(2)
+    expect(runnerPools(runStore.getState())[0]?.labels).toEqual(['a', 'b'])
   })
 })

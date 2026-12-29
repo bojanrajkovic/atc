@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createMockJobCommittedEvent, createMockRunCommittedEvent } from '$lib/test-utils/factories'
-import type { CommittedEvent } from '$lib/types/generated/CommittedEvent'
-import type { RunConclusion } from '$lib/types/generated/RunConclusion'
+import {
+  createMockJobCommittedEvent,
+  createMockRunCommittedEvent,
+} from '@/lib/test-utils/factories'
+import type { CommittedEvent } from '@/lib/types/generated/CommittedEvent'
+import type { RunConclusion } from '@/lib/types/generated/RunConclusion'
 import { classifyEvent, VERB_BY_CONCLUSION } from './transition-kinds'
 
 // ---------------------------------------------------------------------------
@@ -13,8 +16,7 @@ type Expect<T extends true> = T
 type Equal<X, Y> =
   (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2 ? true : false
 // If RunConclusion grows a new variant and VERB_BY_CONCLUSION doesn't cover it,
-// this line will cause a tsc error. Exported so svelte-check's "declared but
-// never used" rule treats it as part of the module's public surface.
+// this line will cause a tsc error. Exported so TypeScript doesn't report it as unused.
 export type _CheckExhaustive = Expect<Equal<keyof typeof VERB_BY_CONCLUSION, RunConclusion>>
 
 // ---------------------------------------------------------------------------

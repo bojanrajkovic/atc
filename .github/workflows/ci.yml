@@ -235,19 +235,11 @@ jobs:
         working-directory: frontend
         run: pnpm install --frozen-lockfile
 
-      - name: Check formatting (Biome)
+      - name: Lint and check formatting (Biome)
         working-directory: frontend
         run: pnpm exec biome check .
 
-      - name: Check formatting (Prettier — Svelte files)
-        working-directory: frontend
-        run: pnpm exec prettier --check '**/*.svelte'
-
-      - name: Lint (ESLint — Svelte files)
-        working-directory: frontend
-        run: pnpm exec eslint '**/*.svelte'
-
-      - name: Type check (svelte-check)
+      - name: Type check (tsc)
         working-directory: frontend
         run: pnpm check
 
@@ -261,12 +253,6 @@ jobs:
 
       - name: Run Vitest with coverage
         working-directory: frontend
-        # Vitest's reporters are configured at the workspace level
-        # (vitest.config.ts) — `--coverage` enables collection; the config-set
-        # `reportsDirectory: 'coverage/vitest'` and `reporter: ['json', 'lcov']`
-        # determine the output. The `--coverage.reporter=lcov` override the
-        # previous step used would suppress the json reporter we now need
-        # (raw v8 coverage available for local Monocart-style merges).
         run: pnpm exec vitest run --coverage
 
       - name: Run Playwright with coverage
@@ -283,7 +269,7 @@ jobs:
         # Two lcov files uploaded in one action call. Codecov merges them
         # server-side by `SF:` path — files exercised by both Vitest and
         # Playwright report a union of covered lines. Files exercised only
-        # by E2E (e.g., `CommandPalette.svelte`) appear at their E2E ratio
+        # by E2E (e.g., `CommandPalette.tsx`) appear at their E2E ratio
         # rather than the phantom 0% they would have shown when excluded
         # from Vitest's collection alone.
         with:

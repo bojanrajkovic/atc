@@ -1,35 +1,25 @@
-import path from 'node:path'
-
-import { svelte } from '@sveltejs/vite-plugin-svelte'
-import { svelteTesting } from '@testing-library/svelte/vite'
+import { defaultClientConditions } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { reactPlugins } from './vite.config'
 
 export default defineConfig({
-  plugins: [svelte(), svelteTesting()],
+  plugins: reactPlugins(),
   resolve: {
-    alias: {
-      $lib: path.resolve('./src/lib'),
-    },
+    tsconfigPaths: true,
+    // msw's `browser` build replaces fetch. Its Node build runs mocked requests through real HTTP
+    // parsers, whose timers break the tests that use fake timers.
+    conditions: [...defaultClientConditions],
   },
   test: {
     name: 'unit',
     environment: 'jsdom',
     pool: 'threads',
-    // Pin worker count under CI only. Vitest defaults to
-    // `os.availableParallelism() - 1`, which on the ubuntu-24.04 GitHub
-    // runner appears to resolve to 1 (cgroup-limited or similar) — the
-    // CI run was 91s wall ≈ aggregate, ie essentially serial. Force 2
-    // threads in CI; locally keep Vitest's default so 14-core machines
-    // run at full tilt.
-    minWorkers: process.env.CI ? 2 : undefined,
-    maxWorkers: process.env.CI ? 2 : undefined,
+    // Vitest picks one worker on GitHub's runners, which runs the suite serially.
+    ...(process.env.CI ? { maxWorkers: 2 } : {}),
     // msw 3 ships ESM-only; jsdom's browser export condition nulls @mswjs/interceptors/ClientRequest unless inlined.
     server: { deps: { inline: [/msw/, /@mswjs\/interceptors/] } },
-    setupFiles: ['./vitest.setup.unit.ts'],
-    include: ['src/**/*.test.ts'],
-    exclude: ['src/**/*.browser.test.ts', 'e2e/**'],
-    // Coverage config lives in vitest.config.ts at the workspace level.
-    // Per-project coverage blocks are ignored when running via the
-    // workspace's `projects:` array.
+    setupFiles: ['./vitest.setup.unit.ts', './vitest.setup.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+    exclude: ['src/**/*.browser.test.{ts,tsx}', 'e2e/**'],
   },
 })

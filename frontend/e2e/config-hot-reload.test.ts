@@ -1,6 +1,6 @@
-import type { Job } from '$lib/types/generated/Job'
-import type { StateSnapshot } from '$lib/types/generated/StateSnapshot'
-import type { WorkflowRun } from '$lib/types/generated/WorkflowRun'
+import type { Job } from '@/lib/types/generated/Job'
+import type { StateSnapshot } from '@/lib/types/generated/StateSnapshot'
+import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
 import { createMockJob, createMockRun, createMockRunner } from '../src/lib/test-utils/factories'
 import { expect, test } from './lib/fixtures'
 import { bigintReplacer, sendWS, WS_MOCK_INIT_SCRIPT } from './lib/ws-mock'
@@ -82,7 +82,7 @@ test.describe('Config hot reload', () => {
     // Send the ConfigUpdate WireFrame via the dispatcher bridge. The
     // dispatcher's outer-kind switch routes ConfigUpdate to
     // `runStore.applyConfigUpdate`, which atomically replaces the capacity
-    // slice; Svelte reactivity re-renders CapacityBar.
+    // slice; React re-renders CapacityBar.
     await sendWS(
       page,
       JSON.stringify({
@@ -120,7 +120,7 @@ test.describe('Config hot reload', () => {
     )
 
     // The ConfigReloadErrorBanner appears with the backend's reason text.
-    const banner = page.getByRole('status', { name: /config reload/i })
+    const banner = page.getByRole('status').filter({ hasText: /config reload/i })
     await expect(banner).toBeVisible()
     await expect(banner).toContainText('capacity must be >= 1')
 

@@ -1,9 +1,7 @@
 import { vi } from 'vitest'
 
-// Mock localStorage for jsdom tests.
-// jsdom's localStorage is unreliable; uiStore reads it in its constructor,
-// so the stub must be in place before any test module that imports RunCard
-// (which transitively imports uiStore) evaluates.
+// jsdom's localStorage is unreliable, and uiStore reads it when its module loads, so the stub must
+// be in place before any test module.
 const _mockLocalStorage = (() => {
   let store: Record<string, string> = {}
   return {
@@ -21,9 +19,7 @@ const _mockLocalStorage = (() => {
 })()
 vi.stubGlobal('localStorage', _mockLocalStorage)
 
-// Mock window.matchMedia for jsdom tests
-// This is needed because kanban-transitions.ts imports from svelte/motion,
-// which calls window.matchMedia at module scope
+// jsdom has no matchMedia, and RunCard calls it.
 vi.stubGlobal(
   'matchMedia',
   vi.fn().mockImplementation((query: string) => ({

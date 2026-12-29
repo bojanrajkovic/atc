@@ -15,15 +15,15 @@ import {
   MockWebSocket,
   setupConnectionTestServer,
   snapshotToJSON,
-} from '$lib/__tests__/connection-test-helpers'
-import { liveRegion } from '$lib/aria/live-region.svelte'
-import { ConnectionManager } from '$lib/connection'
-import { eventDispatcher } from '$lib/dispatcher'
-import { connectionStore } from '$lib/stores/connection.svelte'
-import { runStore } from '$lib/stores/runs.svelte'
-import { createMockRunCommittedEvent } from '$lib/test-utils/factories'
-import type { CommittedEvent } from '$lib/types/generated/CommittedEvent'
-import type { StateSnapshot } from '$lib/types/generated/StateSnapshot'
+} from '@/lib/__tests__/connection-test-helpers'
+import { liveRegion } from '@/lib/aria/live-region'
+import { ConnectionManager } from '@/lib/connection'
+import { eventDispatcher } from '@/lib/dispatcher'
+import { connectionStore } from '@/lib/stores/connection'
+import { runStore } from '@/lib/stores/runs'
+import { createMockRunCommittedEvent } from '@/lib/test-utils/factories'
+import type { CommittedEvent } from '@/lib/types/generated/CommittedEvent'
+import type { StateSnapshot } from '@/lib/types/generated/StateSnapshot'
 
 // Run events default to a Requested action (createMockRunCommittedEvent →
 // createMockRunEvent default), which triggers a live-region announcement.
@@ -71,10 +71,10 @@ describe('ARIA live-region silence during snapshot replay and buffered drain', (
 
   afterEach(() => {
     server.resetHandlers()
-    runStore.clear()
-    connectionStore.status = 'disconnected'
-    connectionStore.reconnectAttempt = 0
-    connectionStore.lastEventAt = null
+    runStore.getState().clear()
+    connectionStore.setState({ status: 'disconnected' })
+    connectionStore.setState({ reconnectAttempt: 0 })
+    connectionStore.setState({ lastEventAt: null })
     MockWebSocket.clearAll()
     vi.restoreAllMocks()
   })

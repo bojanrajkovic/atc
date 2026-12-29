@@ -1,225 +1,111 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// Mock localStorage since jsdom doesn't properly support it
-const mockLocalStorage = (() => {
-  let store: Record<string, string> = {}
+const root = document.documentElement
 
-  return {
-    getItem: (key: string) => store[key] ?? null,
-    setItem: (key: string, value: string) => {
-      store[key] = value
-    },
-    removeItem: (key: string) => {
-      delete store[key]
-    },
-    clear: () => {
-      store = {}
-    },
-  }
-})()
+/** Loads a new copy of the store, as a page load would. */
+async function loadStore() {
+  vi.resetModules()
+  return await import('./ui')
+}
 
-vi.stubGlobal('localStorage', mockLocalStorage)
+beforeEach(() => localStorage.clear())
+afterEach(() => localStorage.clear())
 
-describe('UIStore', () => {
-  // UIStore is a module-level singleton with $effect.root().
-  // We use vi.resetModules() to get a fresh singleton for each test.
-  let uiStore: typeof import('./ui.svelte')['uiStore']
+describe('appearance settings', () => {
+  it('defaults to radar, dark, and comfortable, which need no mode or density attribute', async () => {
+    const { uiStore } = await loadStore()
 
-  beforeEach(async () => {
-    // Clear localStorage before test
-    mockLocalStorage.clear()
-    // Reset all modules to get a fresh singleton
-    vi.resetModules()
-    // Dynamically import the store module to get a fresh instance
-    const module = await import('./ui.svelte')
-    uiStore = module.uiStore
+    expect(uiStore.getState()).toMatchObject({
+      theme: 'radar',
+      mode: 'dark',
+      density: 'comfortable',
+    })
+    expect(root.getAttribute('data-theme')).toBe('radar')
+    expect(root.hasAttribute('data-mode')).toBe(false)
+    expect(root.hasAttribute('data-density')).toBe(false)
   })
 
+  it('restores saved settings and applies them to <html>', async () => {
+    localStorage.setItem('atc-theme', 'violet')
+    localStorage.setItem('atc-mode', 'light')
+    localStorage.setItem('atc-density', 'compact')
+
+    const { uiStore } = await loadStore()
+
+    expect(uiStore.getState()).toMatchObject({ theme: 'violet', mode: 'light', density: 'compact' })
+    expect(root.getAttribute('data-theme')).toBe('violet')
+    expect(root.getAttribute('data-mode')).toBe('light')
+    expect(root.getAttribute('data-density')).toBe('compact')
+  })
+
+  it('saves and applies each theme change', async () => {
+    const { uiStore, THEMES } = await loadStore()
+
+    for (const theme of THEMES) {
+      uiStore.setState({ theme })
+      expect(root.getAttribute('data-theme')).toBe(theme)
+      expect(localStorage.getItem('atc-theme')).toBe(theme)
+    }
+  })
+
+  it('toggles the mode, and removes the attribute for dark', async () => {
+    const { uiStore } = await loadStore()
+
+    uiStore.getState().toggleMode()
+    expect(root.getAttribute('data-mode')).toBe('light')
+    expect(localStorage.getItem('atc-mode')).toBe('light')
+
+    uiStore.getState().toggleMode()
+    expect(root.hasAttribute('data-mode')).toBe(false)
+    expect(localStorage.getItem('atc-mode')).toBe('dark')
+  })
+
+  it('toggles the density, and removes the attribute for comfortable', async () => {
+    const { uiStore } = await loadStore()
+
+    uiStore.getState().toggleDensity()
+    expect(root.getAttribute('data-density')).toBe('compact')
+    expect(localStorage.getItem('atc-density')).toBe('compact')
+
+    uiStore.getState().toggleDensity()
+    expect(root.hasAttribute('data-density')).toBe(false)
+    expect(localStorage.getItem('atc-density')).toBe('comfortable')
+  })
+})
+
+describe('openRun', () => {
+  it('forgets the job from an earlier call', async () => {
+    const { uiStore } = await loadStore()
+
+    uiStore.getState().openRun(1n, 10n)
+    expect(uiStore.getState()).toMatchObject({ selectedRunId: 1n, selectedJobId: 10n })
+
+    uiStore.getState().openRun(2n)
+    expect(uiStore.getState()).toMatchObject({ selectedRunId: 2n, selectedJobId: null })
+  })
+})
+
+describe('startClock', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime('2026-04-17T10:00:00Z')
+  })
   afterEach(() => {
-    uiStore.destroy() // singleton now owns a setInterval; destroy it per-test
-    // to avoid real-timer leaks.
-    mockLocalStorage.clear()
+    vi.useRealTimers()
   })
 
-  describe('localStorage persistence and DOM attribute setting', () => {
-    it('should initialize with default theme (radar) and mode (dark)', () => {
-      expect(uiStore.theme).toBe('radar')
-      expect(uiStore.mode).toBe('dark')
-    })
+  it('updates nowMs once a second until stopped', async () => {
+    const { uiStore, startClock } = await loadStore()
+    const start = Date.now()
+    expect(uiStore.getState().nowMs).toBe(start)
 
-    it('should restore theme from localStorage on initialization', async () => {
-      // Set localStorage before creating the store
-      mockLocalStorage.setItem('atc-theme', 'violet')
+    const stop = startClock()
+    vi.advanceTimersByTime(3000)
+    expect(uiStore.getState().nowMs).toBe(start + 3000)
 
-      // Reset modules and reimport to test initialization
-      vi.resetModules()
-      const { uiStore: newStore } = await import('./ui.svelte')
-
-      expect(newStore.theme).toBe('violet')
-    })
-
-    it('should restore mode from localStorage on initialization', async () => {
-      // Set localStorage before creating the store
-      mockLocalStorage.setItem('atc-mode', 'light')
-
-      // Reset modules and reimport to test initialization
-      vi.resetModules()
-      const { uiStore: newStore } = await import('./ui.svelte')
-
-      expect(newStore.mode).toBe('light')
-    })
-
-    it('should restore both theme and mode from localStorage on initialization', async () => {
-      // Set both values
-      mockLocalStorage.setItem('atc-theme', 'pink')
-      mockLocalStorage.setItem('atc-mode', 'light')
-
-      // Reset modules and reimport to test initialization
-      vi.resetModules()
-      const { uiStore: newStore } = await import('./ui.svelte')
-
-      expect(newStore.theme).toBe('pink')
-      expect(newStore.mode).toBe('light')
-    })
-
-    it('should persist theme to localStorage when changed', async () => {
-      uiStore.theme = 'pink'
-      // Allow effects to fire
-      await new Promise((r) => setTimeout(r, 0))
-      expect(mockLocalStorage.getItem('atc-theme')).toBe('pink')
-    })
-
-    it('should persist mode to localStorage when changed', async () => {
-      uiStore.mode = 'light'
-      // Allow effects to fire
-      await new Promise((r) => setTimeout(r, 0))
-      expect(mockLocalStorage.getItem('atc-mode')).toBe('light')
-    })
-
-    it('should set data-theme attribute on documentElement when theme changes', async () => {
-      uiStore.theme = 'warm'
-      // Allow effects to fire
-      await new Promise((r) => setTimeout(r, 0))
-      expect(document.documentElement.getAttribute('data-theme')).toBe('warm')
-    })
-
-    it('should set data-mode="light" attribute when mode is light', async () => {
-      uiStore.mode = 'light'
-      // Allow effects to fire
-      await new Promise((r) => setTimeout(r, 0))
-      expect(document.documentElement.getAttribute('data-mode')).toBe('light')
-    })
-
-    it('should remove data-mode attribute when mode is dark', async () => {
-      // First set to light
-      uiStore.mode = 'light'
-      // Allow effects to fire
-      await new Promise((r) => setTimeout(r, 0))
-      expect(document.documentElement.getAttribute('data-mode')).toBe('light')
-
-      // Then change to dark
-      uiStore.mode = 'dark'
-      // Allow effects to fire
-      await new Promise((r) => setTimeout(r, 0))
-      expect(document.documentElement.getAttribute('data-mode')).toBeNull()
-    })
-
-    it('should initialize with no data-mode attribute (dark is default)', async () => {
-      // Reset modules to get fresh initialization
-      vi.resetModules()
-      const { uiStore: newStore } = await import('./ui.svelte')
-
-      // Dark mode is default, so no data-mode attribute should be set
-      expect(newStore.mode).toBe('dark')
-      expect(document.documentElement.getAttribute('data-mode')).toBeNull()
-    })
-
-    it('should update DOM attributes when persisted values are restored', async () => {
-      mockLocalStorage.setItem('atc-theme', 'radar')
-      mockLocalStorage.setItem('atc-mode', 'light')
-
-      vi.resetModules()
-      await import('./ui.svelte')
-
-      expect(document.documentElement.getAttribute('data-theme')).toBe('radar')
-      expect(document.documentElement.getAttribute('data-mode')).toBe('light')
-    })
-
-    it('should handle multiple consecutive theme changes', async () => {
-      uiStore.theme = 'warm'
-      // Allow effects to fire
-      await new Promise((r) => setTimeout(r, 0))
-      expect(mockLocalStorage.getItem('atc-theme')).toBe('warm')
-      expect(document.documentElement.getAttribute('data-theme')).toBe('warm')
-
-      uiStore.theme = 'violet'
-      // Allow effects to fire
-      await new Promise((r) => setTimeout(r, 0))
-      expect(mockLocalStorage.getItem('atc-theme')).toBe('violet')
-      expect(document.documentElement.getAttribute('data-theme')).toBe('violet')
-
-      uiStore.theme = 'pink'
-      // Allow effects to fire
-      await new Promise((r) => setTimeout(r, 0))
-      expect(mockLocalStorage.getItem('atc-theme')).toBe('pink')
-      expect(document.documentElement.getAttribute('data-theme')).toBe('pink')
-    })
-
-    it('should handle toggling between light and dark mode', async () => {
-      expect(uiStore.mode).toBe('dark')
-      expect(document.documentElement.getAttribute('data-mode')).toBeNull()
-
-      uiStore.mode = 'light'
-      // Allow effects to fire
-      await new Promise((r) => setTimeout(r, 0))
-      expect(document.documentElement.getAttribute('data-mode')).toBe('light')
-      expect(mockLocalStorage.getItem('atc-mode')).toBe('light')
-
-      uiStore.mode = 'dark'
-      // Allow effects to fire
-      await new Promise((r) => setTimeout(r, 0))
-      expect(document.documentElement.getAttribute('data-mode')).toBeNull()
-      expect(mockLocalStorage.getItem('atc-mode')).toBe('dark')
-    })
-
-    it('should not affect density field', () => {
-      expect(uiStore.density).toBe('comfortable')
-
-      uiStore.theme = 'warm'
-      uiStore.mode = 'light'
-
-      expect(uiStore.density).toBe('comfortable')
-    })
-
-    it('should sync density to DOM and localStorage', async () => {
-      expect(uiStore.density).toBe('comfortable')
-      expect(document.documentElement.getAttribute('data-density')).toBeNull()
-
-      uiStore.density = 'compact'
-      await new Promise((r) => setTimeout(r, 0))
-      expect(document.documentElement.getAttribute('data-density')).toBe('compact')
-      expect(mockLocalStorage.getItem('atc-density')).toBe('compact')
-
-      uiStore.density = 'comfortable'
-      await new Promise((r) => setTimeout(r, 0))
-      expect(document.documentElement.getAttribute('data-density')).toBeNull()
-      expect(mockLocalStorage.getItem('atc-density')).toBe('comfortable')
-    })
-
-    it('should restore density from localStorage', async () => {
-      mockLocalStorage.setItem('atc-density', 'compact')
-      vi.resetModules()
-      const module = await import('$lib/stores/ui.svelte')
-      expect(module.uiStore.density).toBe('compact')
-    })
-
-    it('should not affect selectedRunId field', () => {
-      expect(uiStore.selectedRunId).toBeNull()
-
-      uiStore.theme = 'warm'
-      uiStore.selectedRunId = 42n
-
-      expect(uiStore.selectedRunId).toBe(42n)
-    })
+    stop()
+    vi.advanceTimersByTime(3000)
+    expect(uiStore.getState().nowMs).toBe(start + 3000)
+    expect(vi.getTimerCount()).toBe(0)
   })
 })

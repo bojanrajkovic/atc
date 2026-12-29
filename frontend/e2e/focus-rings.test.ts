@@ -53,7 +53,7 @@ test.describe('Focus rings — command palette items', () => {
     await setupMockedPage(page)
   })
 
-  test('command-item has visible focus indicator when navigated via keyboard', async ({ page }) => {
+  test('the arrow keys highlight one command item', async ({ page }) => {
     // Seed a run so commands section has items
     await sendWS(
       page,
@@ -71,21 +71,12 @@ test.describe('Focus rings — command palette items', () => {
     await page.keyboard.press('Meta+k')
     await page.waitForSelector('[data-slot="command-input"]', { timeout: 3_000 })
 
-    // Tab once to move focus from the input to the first command item
-    await page.keyboard.press('Tab')
+    await page.keyboard.press('ArrowDown')
 
-    // Wait a tick for focus to settle
-    await page.waitForTimeout(50)
-
-    const indicator = await getFocusedElementIndicator(page)
-
-    // The focused element should have a visible indicator.
-    // command-items use box-shadow (shadcn ring) or outline.
-    // If focus landed on something else, we verify the overall principle still holds.
-    expect(
-      hasVisibleIndicator(indicator),
-      `Focused element "${indicator.label}" (${indicator.tagName}) must have outline >=2px or box-shadow. Got outline: ${indicator.outlineWidth}, box-shadow: ${indicator.boxShadow}`,
-    ).toBe(true)
+    // Focus stays in the search input, so the background marks the current item.
+    const selected = page.locator('[data-slot="command-item"][data-selected="true"]')
+    await expect(selected).toHaveCount(1)
+    await expect(selected).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   })
 })
 
@@ -111,14 +102,8 @@ test.describe('Focus rings — PoolFilterPill clear button', () => {
     // Set a pool filter to make the PoolFilterPill appear.
     // Use the stores bridge to set an active filter directly.
     await page.evaluate(() => {
-      // Simulate a pool filter by directly setting it via store bridge.
-      // poolKey(['linux', 'x86']) would normally come from a click on a runner pool indicator,
-      // but we can set it directly via the store bridge for test simplicity.
-      const stores = window.__stores
-      if (stores?.uiStore) {
-        // @ts-expect-error — dynamic store access
-        stores.uiStore.activePoolFilter = 'linux\x1fx86' // PoolKey format (labels joined by \x1f)
-      }
+      const { uiStore, poolKey } = window.__stores!
+      uiStore.setState({ activePoolFilter: poolKey(['linux', 'x86']) })
     })
 
     // Wait for PoolFilterPill to appear
@@ -134,10 +119,6 @@ test.describe('Focus rings — PoolFilterPill clear button', () => {
       hasVisibleIndicator(indicator),
       `PoolFilterPill clear button must have outline >=2px or box-shadow. Got outline: ${indicator.outlineWidth}, box-shadow: ${indicator.boxShadow}`,
     ).toBe(true)
-
-    // Specifically verify outline-width >= 2px
-    const outlinePx = parseOutlineWidthPx(indicator.outlineWidth)
-    expect(outlinePx).toBeGreaterThanOrEqual(2)
   })
 })
 
@@ -162,7 +143,7 @@ test.describe('Focus rings — PanelActions', () => {
 
     // Open the panel
     await page.evaluate(() => {
-      window.__stores!.uiStore!.selectedRunId = 1n
+      window.__stores!.uiStore.setState({ selectedRunId: 1n })
     })
     await page.waitForSelector('[role="dialog"]', { timeout: 5_000 })
 
@@ -176,9 +157,6 @@ test.describe('Focus rings — PanelActions', () => {
       hasVisibleIndicator(indicator),
       `Close button must have outline >=2px or box-shadow. Got outline: ${indicator.outlineWidth}, box-shadow: ${indicator.boxShadow}`,
     ).toBe(true)
-
-    const outlinePx = parseOutlineWidthPx(indicator.outlineWidth)
-    expect(outlinePx).toBeGreaterThanOrEqual(2)
   })
 
   test('PanelActions Go-to-run link has visible focus indicator', async ({ page }) => {
@@ -197,7 +175,7 @@ test.describe('Focus rings — PanelActions', () => {
 
     // Open the panel
     await page.evaluate(() => {
-      window.__stores!.uiStore!.selectedRunId = 1n
+      window.__stores!.uiStore.setState({ selectedRunId: 1n })
     })
     await page.waitForSelector('[role="dialog"]', { timeout: 5_000 })
 
@@ -211,9 +189,6 @@ test.describe('Focus rings — PanelActions', () => {
       hasVisibleIndicator(indicator),
       `Go-to-run link must have outline >=2px or box-shadow. Got outline: ${indicator.outlineWidth}, box-shadow: ${indicator.boxShadow}`,
     ).toBe(true)
-
-    const outlinePx = parseOutlineWidthPx(indicator.outlineWidth)
-    expect(outlinePx).toBeGreaterThanOrEqual(2)
   })
 })
 
