@@ -9,10 +9,9 @@
 //! `GitHubClient` makes real socket connections, so the mock has to be a
 //! real server, not an in-process `Service`).
 //!
-//! Split by concern into submodules — see `docs/implementation-guidance.md`
-//! rule 7 (files past ~500 lines / two concerns get split). Shared mock
-//! server, fixture builders, and request helpers live here; each submodule
-//! pulls them in via `use super::*;`.
+//! Split by concern into submodules. Shared mock server, fixture builders,
+//! and request helpers live here; each submodule pulls them in via
+//! `use super::*;`.
 
 mod auth_context;
 mod login_callback;
