@@ -1,27 +1,36 @@
 packages: []
 catalog:
+  '@base-ui/react': 1.10.0
   '@bgotink/playwright-coverage': 0.3.2
   '@biomejs/biome': 2.6.12
   '@internationalized/date': 3.12.4
+  '@lucide/svelte': 1.96.0
   '@playwright/test': 1.66.1
   '@sveltejs/vite-plugin-svelte': 7.4.0
   '@tailwindcss/vite': 4.3.5
   '@testing-library/svelte': 5.4.2
   '@types/node': 26.6.12
+  '@types/react': 19.3.4
+  '@types/react-dom': 19.3.0
   '@typescript-eslint/parser': 8.77.0
   '@vitest/browser': 5.1.2
   '@vitest/browser-playwright': 5.1.2
   '@vitest/coverage-v8': 5.1.2
-  '@lucide/svelte': 1.96.0
   'bits-ui': 2.24.3
+  'class-variance-authority': 0.7.1
   clsx: 2.1.1
+  'cmdk': 1.1.1
+  'cn': 0.5.2
   'command-score': 0.1.2
   eslint: 10.17.0
   eslint-plugin-svelte: 3.24.1
   jsdom: 31.3.0
+  'lucide-react': 1.96.0
   msw: 3.0.13
   prettier: 3.10.3
   prettier-plugin-svelte: 4.2.0
+  'react': 19.3.1
+  'react-dom': 19.3.1
   'shadcn-svelte': 1.8.2
   svelte: 5.63.0
   svelte-check: 4.8.2
