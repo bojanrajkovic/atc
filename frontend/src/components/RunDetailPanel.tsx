@@ -10,6 +10,7 @@ import { summarizeRunners } from '@/lib/format/runners'
 import { resolveStatusKey, statusKeyToHumanLabel, statusStyle } from '@/lib/format/status-key'
 import { formatTimestamp } from '@/lib/format/timestamp'
 import { findCardButton } from '@/lib/roving/find-card'
+import { connectionStore } from '@/lib/stores/connection'
 import { currentJobs, runStore } from '@/lib/stores/runs'
 import { uiStore } from '@/lib/stores/ui'
 import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
@@ -90,8 +91,9 @@ export function RunDetailPanel() {
   const [shownRun, setShownRun] = useState(run)
   if (run !== undefined && run !== shownRun) setShownRun(run)
 
-  // The run can disappear while its panel is open.
-  const isMissing = selectedRunId !== null && run === undefined
+  // The run can disappear while its panel is open. Before the snapshot loads, every run looks missing.
+  const isConnected = useStore(connectionStore, (s) => s.status === 'connected')
+  const isMissing = isConnected && selectedRunId !== null && run === undefined
   useEffect(() => {
     if (isMissing) uiStore.setState({ selectedRunId: null })
   }, [isMissing])

@@ -49,8 +49,8 @@ export const RunCard = memo(function RunCard({ run, isTabStop }: RunCardProps) {
     if (!isPeeking) return
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target instanceof Element ? event.target : null
-      if (event.key !== 'Enter') return
-      if (target?.matches('input, textarea, [contenteditable="true"]')) return
+      // Enter belongs to the control with a visible focus ring, if there is one.
+      if (event.key !== 'Enter' || target?.matches(':focus-visible')) return
       event.preventDefault()
       setIsPeeking(false)
       uiStore.getState().openRun(run.id)
@@ -67,7 +67,9 @@ export const RunCard = memo(function RunCard({ run, isTabStop }: RunCardProps) {
         const isHover =
           reason !== 'trigger-focus' &&
           window.matchMedia('(hover: hover) and (pointer: fine)').matches
-        setIsPeeking(next && isHover)
+        // A click just before the delay ends opens the panel, which the peek must not cover.
+        const isPanelOpen = uiStore.getState().selectedRunId !== null
+        setIsPeeking(next && isHover && !isPanelOpen)
       }}
     >
       <HoverCardTrigger

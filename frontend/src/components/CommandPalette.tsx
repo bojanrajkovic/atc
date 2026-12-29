@@ -54,7 +54,7 @@ function RunItem({ run, section }: { run: WorkflowRun; section: 'recent' | 'runs
     >
       <StatusIcon value={statusKey} />
       <span className="truncate">{run.displayTitle}</span>
-      <CommandShortcut className="shrink-0 tracking-normal">
+      <CommandShortcut className="max-w-1/2 shrink-0 truncate tracking-normal">
         {run.repo}
         {run.branch && ` · ${run.branch}`}
       </CommandShortcut>
@@ -189,8 +189,8 @@ function Results({ query }: { query: string }) {
             style={statusStyle(resolveJobStatusKey(job))}
           >
             <StatusIcon value={resolveJobStatusKey(job)} />
-            <span className="shrink-0">{job.name}</span>
-            <CommandShortcut className="truncate tracking-normal">
+            <span className="truncate">{job.name}</span>
+            <CommandShortcut className="max-w-1/2 shrink-0 truncate tracking-normal">
               in {run.displayTitle}
             </CommandShortcut>
           </CommandItem>

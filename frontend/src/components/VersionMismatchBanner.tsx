@@ -47,7 +47,8 @@ export function VersionMismatchBanner() {
       <Alert role="status" className="animate-in overflow-hidden fade-in-0 slide-in-from-top-2">
         <RefreshCwIcon />
         <AlertTitle>A new build is available</AlertTitle>
-        {/* Hidden from screen readers, which would otherwise announce every second. */}
+        {/* Screen readers would announce every second of the countdown, so they get this instead. */}
+        <span className="sr-only">The page will refresh shortly.</span>
         <div aria-hidden="true">
           {/* The key restarts the countdown when another version arrives. */}
           <Countdown key={reloadAt} reloadAt={reloadAt} />

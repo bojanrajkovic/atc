@@ -15,7 +15,7 @@ export interface ConnectionState {
   readonly status: ConnectionStatus
   readonly lastEventAt: number | null
   readonly reconnectAttempt: number
-  /** Raised by `requestReconnect`. The ConnectionManager component reconnects when it changes. */
+  /** Raised by `requestReconnect`. `useConnection` reconnects when it changes. */
   readonly reconnectRequested: number
   /** Why the server rejected this session. The login screen reads it. */
   readonly authReason: AuthReason | null

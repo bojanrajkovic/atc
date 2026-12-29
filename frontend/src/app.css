@@ -162,6 +162,14 @@ body:has([data-slot="sheet-overlay"]) [data-slot="dialog-overlay"] {
   backdrop-filter: none;
 }
 
+/*
+ * The hover card on a run covers part of the next column. It ignores the pointer, so it closes when
+ * the pointer leaves the card, and clicks reach the cards under it.
+ */
+:has(> .hover-peek-popover) {
+  pointer-events: none;
+}
+
 @utility thin-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;

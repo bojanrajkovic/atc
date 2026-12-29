@@ -94,6 +94,37 @@ describe('peek', () => {
     expect(uiStore.getState().selectedRunId).toBe(run.id)
   })
 
+  it('closes when the pointer moves onto it', async () => {
+    const { card } = renderCard()
+    card.style.width = '120px'
+    await userEvent.hover(card)
+    await vi.waitFor(() => expect(peek()).not.toBeNull())
+    const { x, y, width, height } = (peek() as HTMLElement).getBoundingClientRect()
+
+    const position = { x: x + width / 2, y: y + height / 2 }
+    expect(card.contains(document.elementFromPoint(position.x, position.y))).toBe(false)
+    await userEvent.hover(document.documentElement, { position })
+    await vi.waitFor(() => expect(peek()).toBeNull())
+  })
+
+  it('leaves Enter to a control with keyboard focus', async () => {
+    const onClick = vi.fn()
+    render(
+      <button type="button" onClick={onClick}>
+        Other
+      </button>,
+    )
+    const { card } = renderCard()
+    await userEvent.hover(card)
+    await vi.waitFor(() => expect(peek()).not.toBeNull())
+    await userEvent.tab()
+    expect(document.activeElement?.textContent).toBe('Other')
+
+    await userEvent.keyboard('{Enter}')
+    expect(onClick).toHaveBeenCalledOnce()
+    expect(uiStore.getState().selectedRunId).toBeNull()
+  })
+
   it('stays closed when the card gets keyboard focus', async () => {
     const { query } = renderCard()
     await userEvent.tab()

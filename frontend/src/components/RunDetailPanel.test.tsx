@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { connectionStore } from '@/lib/stores/connection'
 import { runStore } from '@/lib/stores/runs'
 import { uiStore } from '@/lib/stores/ui'
 import {
@@ -13,7 +14,10 @@ import type { Job } from '@/lib/types/generated/Job'
 import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
 import { RunDetailPanel } from './RunDetailPanel'
 
-beforeEach(resetStores)
+beforeEach(() => {
+  resetStores()
+  connectionStore.setState({ status: 'connected' })
+})
 
 function openPanel(overrides: Partial<WorkflowRun> = {}, jobs: Job[] = []) {
   runStore.getState().loadSnapshot([createMockRun({ id: 1n, ...overrides })], jobs)
@@ -49,6 +53,21 @@ describe('opening and closing', () => {
     act(() => runStore.getState().clear())
     expect(uiStore.getState().selectedRunId).toBeNull()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('comes back after signing in again', async () => {
+    openPanel()
+    act(() => {
+      connectionStore.setState({ status: 'unauthenticated' })
+      runStore.getState().clear()
+    })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    act(() => {
+      runStore.getState().loadSnapshot([createMockRun({ id: 1n })], [])
+      connectionStore.setState({ status: 'connected' })
+    })
+    expect(screen.getByRole('dialog')).toBeDefined()
   })
 
   it('clears a selection that never matched a run', () => {

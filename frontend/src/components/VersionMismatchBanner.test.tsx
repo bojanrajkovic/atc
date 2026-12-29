@@ -61,4 +61,5 @@ it('keeps the countdown from screen readers, which would announce every second',
   observe('v1', 'v2')
   render(<VersionMismatchBanner />)
   expect(screen.getByText(/Refreshing in/).closest('[aria-hidden="true"]')).not.toBeNull()
+  expect(screen.getByText('The page will refresh shortly.')).toBeDefined()
 })

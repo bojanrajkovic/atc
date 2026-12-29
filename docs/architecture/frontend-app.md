@@ -124,6 +124,6 @@ A test checks every status color against its background, in each theme and mode.
 
 - Build test data with the factories in `src/lib/test-utils/factories.ts`. When a type gains a field, only the factory needs to change.
 - Import `app.css` in a browser test that checks computed styles.
-- Call `resetStores` from `src/lib/test-utils/store.ts` in `beforeEach`. Tests in the same file share the stores.
+- Call `resetStores` from `src/lib/test-utils/store.ts` between tests. Tests in the same file share the stores.
 - In Playwright specs, import by relative path, because `@/` doesn't resolve there. Start with `setupMockedPage`, and serialize snapshots with `bigintReplacer`.
 - One browser test counts renders during a burst of events and can fail the build. The Playwright performance trace is for information only.

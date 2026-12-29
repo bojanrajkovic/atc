@@ -18,5 +18,5 @@ React 19, Zustand, shadcn on Base UI, Vite, and Tailwind v4. `docs/architecture/
 ## Tests
 
 - Name a test `*.browser.test.tsx` if it needs real animation, computed styles, or `requestAnimationFrame`. Everything else runs in jsdom.
-- Call `resetStores` in `beforeEach` in every test that changes a store. Tests that check styles must also import `app.css`.
+- Call `resetStores` between tests that change a store. Tests that check styles must also import `app.css`.
 - Test behavior. Don't write tests that search source files for text.

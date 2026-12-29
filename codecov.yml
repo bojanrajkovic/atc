@@ -24,7 +24,7 @@ flag_management:
 # so a hard-to-cover crate (e.g. atc-server's wiring/glue) doesn't visually
 # drown well-covered pure-logic crates like atc-core in the Codecov UI.
 # Frontend has no equivalent imbalance to surface here — the one path that
-# would create it (vendored shadcn-svelte primitives) is already excluded
+# would create it (copied shadcn components) is already excluded
 # from vitest's coverage instrumentation, not just hidden in the report.
 component_management:
   individual_components:

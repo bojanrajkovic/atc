@@ -36,7 +36,8 @@ export function useRunDeepLink(): void {
         uiStore.getState().openRun(runId)
         return
       }
-      if (runId !== null) removeRunFromUrl()
+      if (connectionStore.getState().status !== 'connected') linkApplied = false
+      else if (runId !== null) removeRunFromUrl()
       uiStore.setState({ selectedRunId: null })
     }
 

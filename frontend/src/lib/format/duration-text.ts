@@ -3,7 +3,7 @@ import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
 import { formatDuration, parseIso } from './duration'
 
 /**
- * Compute the duration text shown in a RunCard's JobHeader.
+ * Compute the duration text for a run.
  *
  * The text for a completed run doesn't depend on `nowMs`, unless the run needs
  * approval. A component that selects this text from the store therefore doesn't

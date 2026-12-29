@@ -349,6 +349,28 @@ test.describe('URL deep link', () => {
     await expect(page.locator('article[data-run-id="1"] .run-card-activate')).toBeFocused()
   })
 
+  test('deep link — Back to a run link while signed out keeps the link and opens it after sign-in', async ({
+    page,
+  }) => {
+    await preparePage(page, snapshotWith([makeWorkflowRun(1)]))
+    await page.goto('/?run=1')
+    await waitForConnected(page)
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => window.location.search === '')
+
+    // A 401 clears the runs.
+    await page.evaluate(() => {
+      window.__stores!.connectionStore.setState({ status: 'unauthenticated' })
+      window.__stores!.runStore.getState().clear()
+    })
+    await page.goBack()
+    expect(await getRelativeUrl(page)).toBe('/?run=1')
+
+    await page.evaluate(() => window.__stores!.connectionStore.getState().requestReconnect())
+    await expect(page.getByRole('dialog')).toBeVisible()
+    expect(await getRelativeUrl(page)).toBe('/?run=1')
+  })
+
   test('deep link — stale popstate strips ?run= and closes the panel, keeping URL and UI in sync', async ({
     page,
   }) => {
