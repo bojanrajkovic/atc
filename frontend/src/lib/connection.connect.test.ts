@@ -4,11 +4,11 @@ import {
   MockWebSocket,
   setupConnectionTestServer,
   snapshotToJSON,
-} from '$lib/__tests__/connection-test-helpers'
-import { ConnectionManager } from '$lib/connection'
-import { connectionStore } from '$lib/stores/connection.svelte'
-import { runStore } from '$lib/stores/runs.svelte'
-import type { StateSnapshot } from '$lib/types/generated/StateSnapshot'
+} from '@/lib/__tests__/connection-test-helpers'
+import { ConnectionManager } from '@/lib/connection'
+import { connectionStore } from '@/lib/stores/connection'
+import { runStore } from '@/lib/stores/runs'
+import type { StateSnapshot } from '@/lib/types/generated/StateSnapshot'
 
 describe('ConnectionManager', () => {
   const baseUrl = 'http://localhost:3000'
@@ -31,10 +31,10 @@ describe('ConnectionManager', () => {
   afterEach(() => {
     server.resetHandlers()
     // Clear stores between tests
-    runStore.clear()
-    connectionStore.status = 'disconnected'
-    connectionStore.reconnectAttempt = 0
-    connectionStore.lastEventAt = null
+    runStore.getState().clear()
+    connectionStore.setState({ status: 'disconnected' })
+    connectionStore.setState({ reconnectAttempt: 0 })
+    connectionStore.setState({ lastEventAt: null })
     MockWebSocket.clearAll()
   })
 
@@ -50,10 +50,10 @@ describe('ConnectionManager', () => {
       await manager.connect()
 
       // Verify status transitioned to connected
-      expect(connectionStore.status).toBe('connected')
+      expect(connectionStore.getState().status).toBe('connected')
 
       // Verify reconnectAttempt was reset to 0
-      expect(connectionStore.reconnectAttempt).toBe(0)
+      expect(connectionStore.getState().reconnectAttempt).toBe(0)
 
       manager.destroy()
     })
@@ -98,7 +98,7 @@ describe('ConnectionManager', () => {
       await manager.connect()
 
       // Verify snapshot was loaded into stores
-      expect(runStore.runs.has(1n)).toBe(true)
+      expect(runStore.getState().runs.has(1n)).toBe(true)
 
       manager.destroy()
     })

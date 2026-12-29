@@ -5,7 +5,7 @@ test.describe('App shell', () => {
     await page.goto('/')
 
     // Logo visible
-    await expect(page.getByText('ATC')).toBeVisible()
+    await expect(page.getByText('ATC', { exact: true })).toBeVisible()
 
     // Settings button visible
     await expect(page.getByRole('button', { name: /settings/i })).toBeVisible()

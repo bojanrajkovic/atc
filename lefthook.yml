@@ -15,17 +15,9 @@ pre-commit:
       root: "backend/"
       run: mise exec -- cargo fmt --check
     biome:
-      glob: "*.{ts,js,css}"
+      glob: "*.{ts,tsx,js,css}"
       root: "frontend/"
       run: mise exec -- pnpm exec biome check .
-    eslint-svelte:
-      glob: "*.svelte"
-      root: "frontend/"
-      run: mise exec -- pnpm exec eslint '**/*.svelte'
-    prettier-svelte:
-      glob: "*.svelte"
-      root: "frontend/"
-      run: mise exec -- pnpm exec prettier --check '**/*.svelte'
 
 commit-msg:
   commands:
@@ -39,7 +31,7 @@ pre-push:
       root: "backend/"
       run: mise exec -- cargo nextest run --workspace
     vitest:
-      glob: "*.{ts,svelte}"
+      glob: "*.{ts,tsx}"
       root: "frontend/"
       run: mise exec -- pnpm exec vitest run
     agents-symlinks:

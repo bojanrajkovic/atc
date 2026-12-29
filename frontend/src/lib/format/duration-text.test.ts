@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createMockJob, createMockRun } from '$lib/test-utils/factories'
+import { createMockJob, createMockRun } from '@/lib/test-utils/factories'
 import { computeDurationText, computeJobDurationText } from './duration-text'
 
 const T0 = new Date('2026-04-17T10:00:00Z').getTime()

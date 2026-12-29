@@ -1,16 +1,12 @@
-import type { Job } from '$lib/types/generated/Job'
-import type { WorkflowRun } from '$lib/types/generated/WorkflowRun'
+import type { Job } from '@/lib/types/generated/Job'
+import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
 import { formatDuration, parseIso } from './duration'
 
 /**
- * Compute the duration text shown in a RunCard's JobHeader.
+ * Compute the duration text for a run.
  *
- * Pure function — no store reads, no side effects. Accepts `nowMs` as an
- * explicit parameter so callers (RunCard's $derived, tests) control it.
- *
- * The 'static' branch (Completed without ActionRequired) is independent of
- * nowMs; RunCard's $derived wraps this function so that static runs do not
- * subscribe to the wall-clock tick.
+ * For a completed run, the text doesn't depend on `nowMs` unless the run needs approval, so a
+ * component that selects this text doesn't re-render every second.
  */
 export function computeDurationText(
   run: Pick<WorkflowRun, 'status' | 'conclusion' | 'runStartedAt' | 'createdAt' | 'updatedAt'>,

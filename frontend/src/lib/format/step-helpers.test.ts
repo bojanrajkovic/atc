@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createMockStep } from '$lib/test-utils/factories'
-import type { JobConclusion } from '$lib/types/generated/JobConclusion'
+import { createMockStep } from '@/lib/test-utils/factories'
+import type { JobConclusion } from '@/lib/types/generated/JobConclusion'
 import { computeStepDurationText, computeStepStatusKey } from './step-helpers'
 
 // ---------------------------------------------------------------------------

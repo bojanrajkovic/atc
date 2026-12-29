@@ -24,7 +24,7 @@ flag_management:
 # so a hard-to-cover crate (e.g. atc-server's wiring/glue) doesn't visually
 # drown well-covered pure-logic crates like atc-core in the Codecov UI.
 # Frontend has no equivalent imbalance to surface here — the one path that
-# would create it (vendored shadcn-svelte primitives) is already excluded
+# would create it (copied shadcn components) is already excluded
 # from vitest's coverage instrumentation, not just hidden in the report.
 component_management:
   individual_components:
@@ -66,10 +66,9 @@ coverage:
         threshold: 1%
     patch:
       default:
-        # Patch coverage is a softer gate — vendored shadcn-svelte primitives
-        # (`frontend/src/lib/components/ui/**`) and test-only modules are
-        # excluded from vitest's coverage instrumentation, but the lcov path
-        # mapping is approximate from Codecov's side, so allow some slack.
+        # Allow a larger drop in patch coverage, because Codecov maps lcov paths only approximately.
+        # Vitest doesn't instrument the copied shadcn components (`frontend/src/components/ui/**`)
+        # or test-only modules.
         threshold: 5%
 
 # Files excluded from coverage analysis.

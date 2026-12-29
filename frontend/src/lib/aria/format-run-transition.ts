@@ -1,4 +1,4 @@
-import type { WorkflowRun } from '$lib/types/generated/WorkflowRun'
+import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
 import { type TransitionKind, VERB_BY_CONCLUSION } from './transition-kinds'
 
 /**

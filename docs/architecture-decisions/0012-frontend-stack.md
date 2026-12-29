@@ -1,6 +1,6 @@
 # 0012: Svelte 5, Vite, Tailwind v4, and OKLCH
 
-**Status:** Accepted (2026-05-23)
+**Status:** Accepted (2026-05-23). [ADR-0015](0015-react-frontend.md) replaces Svelte and shadcn-svelte. The choices of Vite, Tailwind, and OKLCH still apply.
 
 ## Context
 

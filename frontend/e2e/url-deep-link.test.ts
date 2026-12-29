@@ -3,6 +3,7 @@ import { createMockRun } from '../src/lib/test-utils/factories'
 import type { StateSnapshot } from '../src/lib/types/generated/StateSnapshot'
 import type { WorkflowRun } from '../src/lib/types/generated/WorkflowRun'
 import { expect, test } from './lib/fixtures'
+import { pressEscape } from './lib/page-setup'
 import { bigintReplacer, WS_MOCK_INIT_SCRIPT } from './lib/ws-mock'
 
 function makeWorkflowRun(id: number): WorkflowRun {
@@ -40,9 +41,12 @@ async function preparePage(page: Page, snapshot: StateSnapshot): Promise<void> {
 
 /** Wait for connectionStore.status === 'connected' (hydration moment). */
 async function waitForConnected(page: Page): Promise<void> {
-  await page.waitForFunction(() => window.__stores?.connectionStore?.status === 'connected', {
-    timeout: 15_000,
-  })
+  await page.waitForFunction(
+    () => window.__stores?.connectionStore.getState().status === 'connected',
+    {
+      timeout: 15_000,
+    },
+  )
 }
 
 function getHistoryLength(page: Page): Promise<number> {
@@ -66,7 +70,7 @@ test.describe('URL deep link', () => {
     await expect(page.getByRole('dialog')).toBeVisible()
 
     const selectedRunId = await page.evaluate(
-      () => window.__stores!.uiStore!.selectedRunId?.toString() ?? null,
+      () => window.__stores!.uiStore.getState().selectedRunId?.toString() ?? null,
     )
     expect(selectedRunId).toBe('1')
 
@@ -88,9 +92,12 @@ test.describe('URL deep link', () => {
     const fresh = await page.context().newPage()
     await preparePage(fresh, snapshotWith([makeWorkflowRun(1)]))
     await fresh.goto('/?run=99999')
-    await fresh.waitForFunction(() => window.__stores?.connectionStore?.status === 'connected', {
-      timeout: 15_000,
-    })
+    await fresh.waitForFunction(
+      () => window.__stores?.connectionStore.getState().status === 'connected',
+      {
+        timeout: 15_000,
+      },
+    )
     await fresh.waitForFunction(() => !window.location.search.includes('run='), {
       timeout: 5_000,
     })
@@ -103,7 +110,7 @@ test.describe('URL deep link', () => {
     ).toBe('/')
 
     const selectedRunId = await fresh.evaluate(
-      () => window.__stores!.uiStore!.selectedRunId?.toString() ?? null,
+      () => window.__stores!.uiStore.getState().selectedRunId?.toString() ?? null,
     )
     expect(selectedRunId).toBeNull()
 
@@ -149,7 +156,7 @@ test.describe('URL deep link', () => {
 
     const lengthBeforeClose = await getHistoryLength(page)
 
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 3_000 })
 
     expect(await getRelativeUrl(page)).toBe('/')
@@ -170,7 +177,7 @@ test.describe('URL deep link', () => {
     expect(await getRelativeUrl(page)).toBe('/?run=1')
 
     // Close via Esc.
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 3_000 })
     expect(await getRelativeUrl(page)).toBe('/')
 
@@ -252,9 +259,12 @@ test.describe('URL deep link', () => {
     const fresh = await page.context().newPage()
     await preparePage(fresh, snapshotWith([makeWorkflowRun(1)]))
     await fresh.goto('/?q=my%20term')
-    await fresh.waitForFunction(() => window.__stores?.connectionStore?.status === 'connected', {
-      timeout: 15_000,
-    })
+    await fresh.waitForFunction(
+      () => window.__stores?.connectionStore.getState().status === 'connected',
+      {
+        timeout: 15_000,
+      },
+    )
 
     // URL preserved verbatim (no canonicalization pass).
     expect(
@@ -271,15 +281,12 @@ test.describe('URL deep link', () => {
   test('deep link — Esc-closing a deep-linked panel restores focus to the URL run card', async ({
     page,
   }) => {
-    // Deep-linked panel never had a card click, so without seeding
-    // lastTriggerRunId during hydration the close handler exits early and
-    // focus falls to `<body>`. Hydration must mirror a card click and
-    // populate the trigger.
+    // The URL opened this panel, so closing it must focus the card of the run that it shows.
     await preparePage(page, snapshotWith([makeWorkflowRun(1), makeWorkflowRun(2)]))
     await page.goto('/?run=1')
     await page.waitForSelector('[role="dialog"]', { timeout: 5_000 })
 
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 3_000 })
 
     // Focus lands on card 1 (the URL's run), not card 2 (initial-focus) or body.
@@ -291,9 +298,6 @@ test.describe('URL deep link', () => {
   })
 
   test('deep link — back-button close restores focus to the originating card', async ({ page }) => {
-    // Closing via popstate-to-/ must restore focus to the card the user
-    // originally clicked. The handler must preserve lastTriggerRunId so
-    // RunDetailPanel.onCloseAutoFocus can find the trigger.
     await preparePage(page, snapshotWith([makeWorkflowRun(1), makeWorkflowRun(2)]))
     await page.goto('/')
     await waitForConnected(page)
@@ -315,13 +319,9 @@ test.describe('URL deep link', () => {
     expect(focusedRunId).toBe('1')
   })
 
-  test('deep link — popstate updates lastTriggerRunId to match the displayed run (focus-restoration sync)', async ({
+  test('deep link — after Back, closing the panel focuses the card of the run that it showed', async ({
     page,
   }) => {
-    // RunDetailPanel.onCloseAutoFocus reads lastTriggerRunId to restore focus
-    // to a specific card when the panel closes. If popstate moves the panel
-    // from run B to run A but lastTriggerRunId still points at B, closing
-    // the panel jumps focus to card B — an accessibility regression.
     await preparePage(page, snapshotWith([makeWorkflowRun(1), makeWorkflowRun(2)]))
     await page.goto('/')
     await waitForConnected(page)
@@ -329,26 +329,47 @@ test.describe('URL deep link', () => {
     // Open run 1 then run 2 via direct store writes (clicking a second card
     // while the sheet is open would close it via interactOutsideBehavior).
     await page.evaluate(() => {
-      window.__stores!.uiStore!.lastTriggerRunId = 1n
-      window.__stores!.uiStore!.selectedRunId = 1n
+      window.__stores!.uiStore.setState({ selectedRunId: 1n })
     })
     await page.waitForFunction(() => window.location.search === '?run=1', { timeout: 3_000 })
     await page.evaluate(() => {
-      window.__stores!.uiStore!.lastTriggerRunId = 2n
-      window.__stores!.uiStore!.selectedRunId = 2n
+      window.__stores!.uiStore.setState({ selectedRunId: 2n })
     })
     await page.waitForFunction(() => window.location.search === '?run=2', { timeout: 3_000 })
 
-    // Back → /?run=1; selectedRunId AND lastTriggerRunId must both update.
     await page.goBack()
     await page.waitForFunction(() => window.location.search === '?run=1', { timeout: 3_000 })
 
     expect(
-      await page.evaluate(() => window.__stores!.uiStore!.selectedRunId?.toString() ?? null),
+      await page.evaluate(
+        () => window.__stores!.uiStore.getState().selectedRunId?.toString() ?? null,
+      ),
     ).toBe('1')
-    expect(
-      await page.evaluate(() => window.__stores!.uiStore!.lastTriggerRunId?.toString() ?? null),
-    ).toBe('1')
+
+    await pressEscape(page)
+    await expect(page.locator('article[data-run-id="1"] .run-card-activate')).toBeFocused()
+  })
+
+  test('deep link — going back to a run link while signed out keeps the link, and signing in opens the run', async ({
+    page,
+  }) => {
+    await preparePage(page, snapshotWith([makeWorkflowRun(1)]))
+    await page.goto('/?run=1')
+    await waitForConnected(page)
+    await pressEscape(page)
+    await page.waitForFunction(() => window.location.search === '')
+
+    // A 401 clears the runs.
+    await page.evaluate(() => {
+      window.__stores!.connectionStore.setState({ status: 'unauthenticated' })
+      window.__stores!.runStore.getState().clear()
+    })
+    await page.goBack()
+    expect(await getRelativeUrl(page)).toBe('/?run=1')
+
+    await page.evaluate(() => window.__stores!.connectionStore.getState().requestReconnect())
+    await expect(page.getByRole('dialog')).toBeVisible()
+    expect(await getRelativeUrl(page)).toBe('/?run=1')
   })
 
   test('deep link — stale popstate strips ?run= and closes the panel, keeping URL and UI in sync', async ({
@@ -364,12 +385,12 @@ test.describe('URL deep link', () => {
     await waitForConnected(page)
 
     await page.evaluate(() => {
-      window.__stores!.uiStore!.selectedRunId = 1n
+      window.__stores!.uiStore.setState({ selectedRunId: 1n })
     })
     await page.waitForFunction(() => window.location.search === '?run=1', { timeout: 3_000 })
 
     await page.evaluate(() => {
-      window.__stores!.uiStore!.selectedRunId = 2n
+      window.__stores!.uiStore.setState({ selectedRunId: 2n })
     })
     await page.waitForFunction(() => window.location.search === '?run=2', { timeout: 3_000 })
 
@@ -377,7 +398,9 @@ test.describe('URL deep link', () => {
 
     // Evict run 1 from the store (simulate retention sweep). Run 2 stays.
     await page.evaluate(() => {
-      window.__stores!.runStore!.runs.delete(1n)
+      window.__stores!.runStore.setState(({ runs }) => ({
+        runs: new Map([...runs].filter(([id]) => id !== 1n)),
+      }))
     })
 
     // Back: browser navigates to /?run=1; popstate fires; stale path.
@@ -387,7 +410,9 @@ test.describe('URL deep link', () => {
     expect(await getRelativeUrl(page)).toBe('/')
     // Panel closes — selectedRunId is cleared so URL and UI stay in sync.
     expect(
-      await page.evaluate(() => window.__stores!.uiStore!.selectedRunId?.toString() ?? null),
+      await page.evaluate(
+        () => window.__stores!.uiStore.getState().selectedRunId?.toString() ?? null,
+      ),
     ).toBeNull()
     // replaceState path — no extra history entry.
     expect(await getHistoryLength(page)).toBe(lengthBeforeBack)

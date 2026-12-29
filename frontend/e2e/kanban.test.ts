@@ -52,9 +52,9 @@ test.describe('Kanban board', () => {
     )
 
     // Column headers appear
-    await expect(page.getByRole('heading', { name: 'QUEUED' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'IN PROGRESS' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'COMPLETED' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Queued' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'In progress' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Completed' })).toBeVisible()
 
     // Card appears in QUEUED column
     const queuedSection = page

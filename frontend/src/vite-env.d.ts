@@ -1,19 +1,17 @@
-/// <reference types="svelte" />
 /// <reference types="vite/client" />
 
 declare global {
   interface Window {
     __stores?: {
-      runStore?: typeof import('$lib/stores/runs.svelte')['runStore']
-      connectionStore?: typeof import('$lib/stores/connection.svelte')['connectionStore']
-      runnerStore?: typeof import('$lib/stores/runners.svelte')['runnerStore']
-      uiStore?: typeof import('$lib/stores/ui.svelte')['uiStore']
-      paletteStore?: typeof import('$lib/stores/palette.svelte')['paletteStore']
-      poolKey?: typeof import('$lib/filters/pool')['poolKey']
+      runStore: typeof import('@/lib/stores/runs')['runStore']
+      connectionStore: typeof import('@/lib/stores/connection')['connectionStore']
+      uiStore: typeof import('@/lib/stores/ui')['uiStore']
+      paletteStore: typeof import('@/lib/stores/palette')['paletteStore']
+      poolKey: typeof import('@/lib/filters/pool')['poolKey']
     }
-    /** EventDispatcher singleton exposed for E2E harness (DEV only). */
-    eventDispatcher?: typeof import('$lib/dispatcher')['eventDispatcher']
-    /** Spy accumulator: element IDs passed to scrollIntoView, populated by e2e test harness. */
+    /** Set in development builds only, like `__stores`. */
+    eventDispatcher?: typeof import('@/lib/dispatcher')['eventDispatcher']
+    /** The IDs of the elements that the page scrolled into view. An e2e test sets this. */
     __scrolledIds?: string[]
   }
 }

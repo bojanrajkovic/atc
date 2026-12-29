@@ -1,12 +1,12 @@
-import type { CommittedEvent } from '$lib/types/generated/CommittedEvent'
-import type { Job } from '$lib/types/generated/Job'
-import type { JobEventEnvelope } from '$lib/types/generated/JobEventEnvelope'
-import type { JobStatus } from '$lib/types/generated/JobStatus'
-import type { RunEventEnvelope } from '$lib/types/generated/RunEventEnvelope'
-import type { RunnerInfo } from '$lib/types/generated/RunnerInfo'
-import type { RunStatus } from '$lib/types/generated/RunStatus'
-import type { Step } from '$lib/types/generated/Step'
-import type { WorkflowRun } from '$lib/types/generated/WorkflowRun'
+import type { CommittedEvent } from '@/lib/types/generated/CommittedEvent'
+import type { Job } from '@/lib/types/generated/Job'
+import type { JobEventEnvelope } from '@/lib/types/generated/JobEventEnvelope'
+import type { JobStatus } from '@/lib/types/generated/JobStatus'
+import type { RunEventEnvelope } from '@/lib/types/generated/RunEventEnvelope'
+import type { RunnerInfo } from '@/lib/types/generated/RunnerInfo'
+import type { RunStatus } from '@/lib/types/generated/RunStatus'
+import type { Step } from '@/lib/types/generated/Step'
+import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
 
 /**
  * Create a mock WorkflowRun with sensible defaults for testing.

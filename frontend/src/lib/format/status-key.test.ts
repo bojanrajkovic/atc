@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { JobConclusion } from '$lib/types/generated/JobConclusion'
-import type { RunConclusion } from '$lib/types/generated/RunConclusion'
-import type { WorkflowRun } from '$lib/types/generated/WorkflowRun'
+import type { JobConclusion } from '@/lib/types/generated/JobConclusion'
+import type { RunConclusion } from '@/lib/types/generated/RunConclusion'
+import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
 import {
   resolveJobStatusKey,
   resolveStatusKey,

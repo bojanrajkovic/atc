@@ -1,7 +1,8 @@
-import type { Job } from '$lib/types/generated/Job'
-import type { JobConclusion } from '$lib/types/generated/JobConclusion'
-import type { RunConclusion } from '$lib/types/generated/RunConclusion'
-import type { WorkflowRun } from '$lib/types/generated/WorkflowRun'
+import type { CSSProperties } from 'react'
+import type { Job } from '@/lib/types/generated/Job'
+import type { JobConclusion } from '@/lib/types/generated/JobConclusion'
+import type { RunConclusion } from '@/lib/types/generated/RunConclusion'
+import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
 
 /** Every value of StatusKey, in the canonical order used by Status Symbols. */
 export const STATUS_KEYS = [
@@ -48,10 +49,12 @@ export function statusKeyToHumanLabel(key: StatusKey): string {
   }
 }
 
-/**
- * Returns the CSS custom property token name (without `var(--…)` wrapper) for the given StatusKey.
- * Use as: style="--status-color: var(--{statusKeyToVar(key)});"
- */
+/** Sets `--status-color`, which an element and its children use as `text-(--status-color)`. */
+export function statusStyle(key: StatusKey): CSSProperties {
+  return { '--status-color': `var(--${statusKeyToVar(key)})` } as CSSProperties
+}
+
+/** Returns the name of the CSS variable, without `--`, that holds the status's color. */
 export function statusKeyToVar(key: StatusKey): string {
   switch (key) {
     case 'Queued':

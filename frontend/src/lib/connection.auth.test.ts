@@ -4,12 +4,12 @@ import {
   MockWebSocket,
   setupConnectionTestServer,
   snapshotToJSON,
-} from '$lib/__tests__/connection-test-helpers'
-import { ConnectionManager } from '$lib/connection'
-import { connectionStore } from '$lib/stores/connection.svelte'
-import { paletteStore } from '$lib/stores/palette.svelte'
-import { runStore } from '$lib/stores/runs.svelte'
-import { createMockRun } from '$lib/test-utils/factories'
+} from '@/lib/__tests__/connection-test-helpers'
+import { ConnectionManager } from '@/lib/connection'
+import { connectionStore } from '@/lib/stores/connection'
+import { paletteStore } from '@/lib/stores/palette'
+import { runStore } from '@/lib/stores/runs'
+import { createMockRun } from '@/lib/test-utils/factories'
 
 describe('ConnectionManager — 401-aware connection states', () => {
   const baseUrl = 'http://localhost:3000'
@@ -30,12 +30,12 @@ describe('ConnectionManager — 401-aware connection states', () => {
 
   afterEach(() => {
     server.resetHandlers()
-    runStore.clear()
-    connectionStore.status = 'disconnected'
-    connectionStore.reconnectAttempt = 0
-    connectionStore.lastEventAt = null
-    connectionStore.authReason = null
-    paletteStore.close()
+    runStore.getState().clear()
+    connectionStore.setState({ status: 'disconnected' })
+    connectionStore.setState({ reconnectAttempt: 0 })
+    connectionStore.setState({ lastEventAt: null })
+    connectionStore.setState({ authReason: null })
+    paletteStore.getState().close()
     MockWebSocket.clearAll()
   })
 
@@ -56,8 +56,8 @@ describe('ConnectionManager — 401-aware connection states', () => {
 
       await manager.connect()
 
-      expect(connectionStore.status).toBe('unauthenticated')
-      expect(connectionStore.authReason).toBe('auth_required')
+      expect(connectionStore.getState().status).toBe('unauthenticated')
+      expect(connectionStore.getState().authReason).toBe('auth_required')
       // No backoff scheduled — a pending reconnect timer would still be
       // sitting behind fake timers.
       expect(vi.getTimerCount()).toBe(0)
@@ -78,14 +78,14 @@ describe('ConnectionManager — 401-aware connection states', () => {
 
       await manager.connect()
 
-      expect(connectionStore.status).toBe('unauthenticated')
-      expect(connectionStore.authReason).toBe(expectedReason)
+      expect(connectionStore.getState().status).toBe('unauthenticated')
+      expect(connectionStore.getState().authReason).toBe(expectedReason)
 
       manager.destroy()
     })
 
     it('closes the command palette — it unmounts with the dashboard but paletteOpen is a module singleton that would otherwise survive the round-trip', async () => {
-      paletteStore.open()
+      paletteStore.getState().open()
       const manager = new ConnectionManager(baseUrl)
 
       server.use(
@@ -96,8 +96,8 @@ describe('ConnectionManager — 401-aware connection states', () => {
 
       await manager.connect()
 
-      expect(connectionStore.status).toBe('unauthenticated')
-      expect(paletteStore.paletteOpen).toBe(false)
+      expect(connectionStore.getState().status).toBe('unauthenticated')
+      expect(paletteStore.getState().paletteOpen).toBe(false)
 
       manager.destroy()
     })
@@ -120,9 +120,9 @@ describe('ConnectionManager — 401-aware connection states', () => {
       const ws = MockWebSocket.getLastInstance()
       ws?.close()
       await connectPromise
-      await vi.waitFor(() => expect(connectionStore.status).toBe('unauthenticated'))
+      await vi.waitFor(() => expect(connectionStore.getState().status).toBe('unauthenticated'))
 
-      expect(connectionStore.authReason).toBe('auth_required')
+      expect(connectionStore.getState().authReason).toBe('auth_required')
       expect(stateRequestCount).toBe(1)
 
       manager.destroy()
@@ -136,9 +136,9 @@ describe('ConnectionManager — 401-aware connection states', () => {
       const ws = MockWebSocket.getLastInstance()
       ws?.close()
       await connectPromise
-      await vi.waitFor(() => expect(connectionStore.status).toBe('reconnecting'))
+      await vi.waitFor(() => expect(connectionStore.getState().status).toBe('reconnecting'))
 
-      expect(connectionStore.authReason).toBe(null)
+      expect(connectionStore.getState().authReason).toBe(null)
 
       manager.destroy()
       vi.useRealTimers()
@@ -160,8 +160,10 @@ describe('ConnectionManager — 401-aware connection states', () => {
       ws?.close()
       await connectPromise
 
-      await vi.waitFor(() => expect(connectionStore.status).toBe('reconnecting'), { timeout: 8000 })
-      expect(connectionStore.authReason).toBe(null)
+      await vi.waitFor(() => expect(connectionStore.getState().status).toBe('reconnecting'), {
+        timeout: 8000,
+      })
+      expect(connectionStore.getState().authReason).toBe(null)
 
       manager.destroy()
     }, 15_000)
@@ -180,8 +182,8 @@ describe('ConnectionManager — 401-aware connection states', () => {
 
       await manager.connect()
 
-      expect(connectionStore.status).toBe('reconnecting')
-      expect(connectionStore.authReason).toBe(null)
+      expect(connectionStore.getState().status).toBe('reconnecting')
+      expect(connectionStore.getState().authReason).toBe(null)
 
       manager.destroy()
       vi.useRealTimers()
@@ -210,15 +212,14 @@ describe('ConnectionManager — 401-aware connection states', () => {
       )
 
       await manager.connect()
-      expect(connectionStore.status).toBe('unauthenticated')
+      expect(connectionStore.getState().status).toBe('unauthenticated')
 
-      // connectionStore.retry() clears the reason and bumps
-      // reconnectRequested; ConnectionManager.svelte's effect (browser-mode
-      // tested separately) is what turns that counter into this call.
-      connectionStore.retry()
-      expect(connectionStore.authReason).toBe(null)
+      // retry() clears the reason and requests a reconnect. In the app, useConnection then calls
+      // reconnect().
+      connectionStore.getState().retry()
+      expect(connectionStore.getState().authReason).toBe(null)
       manager.reconnect()
-      await vi.waitFor(() => expect(connectionStore.status).toBe('connected'))
+      await vi.waitFor(() => expect(connectionStore.getState().status).toBe('connected'))
 
       expect(stateRequestCount).toBe(2)
 
@@ -271,13 +272,15 @@ describe('ConnectionManager — 401-aware connection states', () => {
       await new Promise((resolve) => setTimeout(resolve, 10))
       manager.reconnect() // cycle B: aborts cycle A's signal, opens a fresh WS
 
-      await vi.waitFor(() => expect(connectionStore.status).toBe('connected'), { timeout: 1000 })
+      await vi.waitFor(() => expect(connectionStore.getState().status).toBe('connected'), {
+        timeout: 1000,
+      })
       await cycleA // let cycle A's delayed 401 continuation finish running
 
       // Cycle A's aborted continuation must not have overwritten cycle B's
       // successful connect, nor closed cycle B's WebSocket out from under it.
-      expect(connectionStore.status).toBe('connected')
-      expect(connectionStore.authReason).toBe(null)
+      expect(connectionStore.getState().status).toBe('connected')
+      expect(connectionStore.getState().authReason).toBe(null)
 
       parseAuthReasonSpy.mockRestore()
       manager.destroy()
@@ -308,12 +311,12 @@ describe('ConnectionManager — 401-aware connection states', () => {
       )
 
       await manager.connect()
-      expect(runStore.runs.size).toBe(1)
+      expect(runStore.getState().runs.size).toBe(1)
 
       manager.reconnect()
-      await vi.waitFor(() => expect(connectionStore.status).toBe('unauthenticated'))
+      await vi.waitFor(() => expect(connectionStore.getState().status).toBe('unauthenticated'))
 
-      expect(runStore.runs.size).toBe(0)
+      expect(runStore.getState().runs.size).toBe(0)
 
       manager.destroy()
     })

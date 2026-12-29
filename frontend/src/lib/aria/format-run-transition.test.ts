@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createMockRun } from '$lib/test-utils/factories'
+import { createMockRun } from '@/lib/test-utils/factories'
 import { formatRunTransition } from './format-run-transition'
 import type { TransitionKind } from './transition-kinds'
 

@@ -1,13 +1,37 @@
-import { connectionStore } from '$lib/stores/connection.svelte'
-import { runStore } from '$lib/stores/runs.svelte'
-import type { CommittedEvent } from '$lib/types/generated/CommittedEvent'
-import type { WireFrame } from '$lib/types/generated/WireFrame'
+import { connectionStore } from '@/lib/stores/connection'
+import { runStore } from '@/lib/stores/runs'
+import type { CommittedEvent } from '@/lib/types/generated/CommittedEvent'
+import type { WebhookEvent } from '@/lib/types/generated/WebhookEvent'
+import type { WireFrame } from '@/lib/types/generated/WireFrame'
 
 /**
  * Tracks event types that have already triggered a console.warn so that a
  * long stream of the same unknown type does not spam the console.
  */
 const warnedUnknownTypes = new Set<string>()
+
+/**
+ * Returns whether this build can apply an event, and logs one warning per unknown type. A newer
+ * server can send a type that this build doesn't know, and throwing would discard the whole batch.
+ */
+function isKnownEvent(event: WebhookEvent): boolean {
+  switch (event.type) {
+    case 'Run':
+    case 'Job':
+      return true
+    default: {
+      const { type } = event as { type: string }
+      if (!warnedUnknownTypes.has(type)) {
+        warnedUnknownTypes.add(type)
+        // biome-ignore lint/suspicious/noConsole: operator-visible warning, not debugging output
+        console.warn(
+          `EventDispatcher: unknown event type "${type}" — skipping (future occurrences of this type will be silenced)`,
+        )
+      }
+      return false
+    }
+  }
+}
 
 class EventDispatcher {
   private buffer: CommittedEvent[] = []
@@ -17,10 +41,9 @@ class EventDispatcher {
   /**
    * Route an incoming wire frame.
    *
-   * Committed frames are RAF-coalesced into `buffer` so a burst of webhook
-   * events lands as a single Svelte mutation pass. ConfigUpdate /
-   * ConfigReloadError frames are out-of-band (low volume, no per-frame
-   * batching needed) — they bypass RAF and apply immediately.
+   * Committed frames go into `buffer`, which is flushed once per animation frame, so a burst of
+   * webhook events causes a single store update. ConfigUpdate / ConfigReloadError frames are
+   * out-of-band (low volume, no per-frame batching needed) — they bypass RAF and apply immediately.
    *
    * Accepts either a `WireFrame` (the production wire shape) or a bare
    * `CommittedEvent` (a legacy shorthand used by tests and by the E2E
@@ -48,21 +71,21 @@ class EventDispatcher {
         break
       }
       case 'ConfigUpdate':
-        runStore.applyConfigUpdate(frame.runnerPoolCapacities)
+        runStore.getState().applyConfigUpdate(frame.runnerPoolCapacities)
         break
       case 'ConfigReloadError':
-        connectionStore.markConfigReloadError(frame.reason)
+        connectionStore.getState().markConfigReloadError(frame.reason)
         break
       case 'ServerHello':
         // Apply immediately — version-mismatch detection is snapshot-
         // independent, and the first ServerHello must set the session
         // reference before any subsequent committed event fires.
-        connectionStore.observeServerVersion(frame.version)
+        connectionStore.getState().observeServerVersion(frame.version)
         break
       case 'GoingAway':
         // Apply immediately — the going-away flag must be visible to the
         // indicator before the WS close arrives. Informational metadata only.
-        connectionStore.markGoingAway(frame.reason)
+        connectionStore.getState().markGoingAway(frame.reason)
         break
       default: {
         // Unknown outer kind from a newer backend. Warn once per kind so a
@@ -124,42 +147,11 @@ class EventDispatcher {
     this.rafId = null
     const events = this.buffer
     this.buffer = []
-    for (const committedEvent of events) {
-      this.routeEvent(committedEvent)
-    }
+    runStore.getState().applyEvents(events.map(({ event }) => event).filter(isKnownEvent))
+
     // Invoke post-flush callback only when there were actual events to process.
     if (events.length > 0 && this.onFlushCb !== null) {
       this.onFlushCb(events)
-    }
-  }
-
-  private routeEvent(committedEvent: CommittedEvent): void {
-    const event = committedEvent.event
-    switch (event.type) {
-      case 'Run':
-        runStore.applyRunEvent(event.data)
-        break
-      case 'Job':
-        runStore.applyJobEvent(event.data)
-        break
-      default: {
-        // At a JSON wire boundary, the event.type may not match any known
-        // variant (e.g. newer backend, rolling deploy, or malformed payload).
-        // Throwing aborts the entire RAF batch and leaves the dashboard stale,
-        // which is worse than skipping. Warn once per unknown type, then skip
-        // the entire committedEvent.
-        const unknownType = (event as { type: string }).type
-        if (!warnedUnknownTypes.has(unknownType)) {
-          warnedUnknownTypes.add(unknownType)
-          // Intentional operator warning: unknown event type from a newer backend or malformed
-          // payload; deduped per type so it is not spam. biome-ignore on next line is intentional.
-          // biome-ignore lint/suspicious/noConsole: operator-visible warning, not debugging output
-          console.warn(
-            `EventDispatcher.routeEvent: unknown event type "${unknownType}" — skipping (future occurrences of this type will be silenced)`,
-          )
-        }
-        return
-      }
     }
   }
 }

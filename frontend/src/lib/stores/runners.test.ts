@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createMockJob, createMockRun, createMockRunner } from '$lib/test-utils/factories'
-import { computePoolStats } from './runners.svelte'
-import { runStore } from './runs.svelte'
+import { createMockJob, createMockRun, createMockRunner } from '@/lib/test-utils/factories'
+import type { Job } from '@/lib/types/generated/Job'
+import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
+import { computePoolStats, runnerPools } from './runners'
+import { runStore } from './runs'
 
 describe('computePoolStats (pure function)', () => {
   it('returns empty array for no jobs', () => {
@@ -136,82 +138,45 @@ describe('computePoolStats (pure function)', () => {
   })
 })
 
-describe('runnerStore.pools (derived)', () => {
-  beforeEach(() => {
-    runStore.jobsByRun.clear()
-    runStore.runs.clear()
+describe('runnerPools', () => {
+  beforeEach(() => runStore.getState().clear())
+  afterEach(() => runStore.getState().clear())
+
+  function poolsFor(job: Job, run?: WorkflowRun) {
+    runStore.getState().loadSnapshot(run === undefined ? [] : [run], [job])
+    return runnerPools(runStore.getState())
+  }
+
+  it('is empty without jobs', () => {
+    expect(runnerPools(runStore.getState())).toEqual([])
   })
 
-  afterEach(() => {
-    runStore.jobsByRun.clear()
-    runStore.runs.clear()
-  })
-
-  it('starts empty', () => {
-    expect(runStore.jobs).toHaveLength(0)
-  })
-
-  it('reflects pools after adding jobs to runStore', async () => {
-    const { runnerStore } = await import('./runners.svelte')
+  it('counts a queued job whose run has not arrived', () => {
     const job = createMockJob({ id: 1n, runId: 10n, status: 'Queued', labels: ['ubuntu-latest'] })
-    runStore.jobsByRun.set(10n, [job])
-
-    expect(runnerStore.pools).toHaveLength(1)
-    expect(runnerStore.pools[0]?.queued).toBe(1)
+    expect(poolsFor(job)).toMatchObject([{ labels: ['ubuntu-latest'], queued: 1 }])
   })
 
-  it('runnerStore.pools has no loadPools method (compile-time check: only verify the store shape)', async () => {
-    const { runnerStore } = await import('./runners.svelte')
-    // Type-level check: loadPools should not exist on the store
-    expect('loadPools' in runnerStore).toBe(false)
-    expect('clear' in runnerStore).toBe(false)
+  it('counts a queued job in a running run', () => {
+    const job = createMockJob({ id: 1n, runId: 10n, status: 'Queued', labels: ['ubuntu-latest'] })
+    const run = createMockRun({ id: 10n, status: 'InProgress' })
+    expect(poolsFor(job, run)).toMatchObject([{ queued: 1 }])
   })
 
-  it('excludes Queued jobs whose parent run is Completed (orphan from cancelled run)', async () => {
-    // GitHub does not emit workflow_job terminal events when a run is cancelled
-    // before the job starts. These jobs stay Queued but their run is Completed.
-    const { runnerStore } = await import('./runners.svelte')
+  it('ignores a queued job whose run completed', () => {
     const job = createMockJob({ id: 1n, runId: 10n, status: 'Queued', labels: ['ubuntu-latest'] })
     const run = createMockRun({ id: 10n, status: 'Completed', conclusion: 'Cancelled' })
-    runStore.jobsByRun.set(10n, [job])
-    runStore.runs.set(10n, run)
-
-    expect(runnerStore.pools).toHaveLength(0)
+    expect(poolsFor(job, run)).toEqual([])
   })
 
-  it('counts a higher-attempt Queued job even when the parent run is still the old Completed attempt', async () => {
-    // Re-run: workflow_job.queued (attempt 2) arrives before the run event, so
-    // the parent row is still the old Completed attempt-1 run. The fresh queued
-    // demand must still count toward runner pools (not treated as an orphan).
-    const { runnerStore } = await import('./runners.svelte')
+  it("counts a re-run's queued job that arrives before the run reopens", () => {
     const job = createMockJob({
       id: 1n,
-      runId: 30n,
+      runId: 10n,
       status: 'Queued',
       labels: ['ubuntu-latest'],
       runAttempt: 2,
     })
-    const run = createMockRun({
-      id: 30n,
-      status: 'Completed',
-      conclusion: 'Success',
-      runAttempt: 1,
-    })
-    runStore.jobsByRun.set(30n, [job])
-    runStore.runs.set(30n, run)
-
-    expect(runnerStore.pools).toHaveLength(1)
-    expect(runnerStore.pools[0]?.queued).toBe(1)
-  })
-
-  it('includes Queued jobs whose parent run is not Completed', async () => {
-    const { runnerStore } = await import('./runners.svelte')
-    const job = createMockJob({ id: 1n, runId: 20n, status: 'Queued', labels: ['ubuntu-latest'] })
-    const run = createMockRun({ id: 20n, status: 'InProgress' })
-    runStore.jobsByRun.set(20n, [job])
-    runStore.runs.set(20n, run)
-
-    expect(runnerStore.pools).toHaveLength(1)
-    expect(runnerStore.pools[0]?.queued).toBe(1)
+    const run = createMockRun({ id: 10n, status: 'Completed', runAttempt: 1 })
+    expect(poolsFor(job, run)).toMatchObject([{ queued: 1 }])
   })
 })

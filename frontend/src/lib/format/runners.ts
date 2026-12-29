@@ -1,4 +1,4 @@
-import type { Job } from '$lib/types/generated/Job'
+import type { Job } from '@/lib/types/generated/Job'
 
 export function summarizeRunners(jobs: readonly Job[]): string | null {
   const names = new Set<string>()

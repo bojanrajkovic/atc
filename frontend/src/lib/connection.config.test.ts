@@ -5,11 +5,11 @@ import {
   MockWebSocket,
   setupConnectionTestServer,
   snapshotToJSON,
-} from '$lib/__tests__/connection-test-helpers'
-import { ConnectionManager } from '$lib/connection'
-import { connectionStore } from '$lib/stores/connection.svelte'
-import { runStore } from '$lib/stores/runs.svelte'
-import type { StateSnapshot } from '$lib/types/generated/StateSnapshot'
+} from '@/lib/__tests__/connection-test-helpers'
+import { ConnectionManager } from '@/lib/connection'
+import { connectionStore } from '@/lib/stores/connection'
+import { runStore } from '@/lib/stores/runs'
+import type { StateSnapshot } from '@/lib/types/generated/StateSnapshot'
 
 const PRE_SNAPSHOT_CAPS = [{ labels: ['hot-reload', 'pre-snapshot'], capacity: 11 }]
 const SNAPSHOT_CAPS = [{ labels: ['from-snapshot'], capacity: 5 }]
@@ -34,10 +34,10 @@ describe('ConnectionManager — ConfigUpdate / ConfigReloadError', () => {
 
   afterEach(() => {
     server.resetHandlers()
-    runStore.clear()
-    connectionStore.status = 'disconnected'
-    connectionStore.reconnectAttempt = 0
-    connectionStore.lastEventAt = null
+    runStore.getState().clear()
+    connectionStore.setState({ status: 'disconnected' })
+    connectionStore.setState({ reconnectAttempt: 0 })
+    connectionStore.setState({ lastEventAt: null })
     MockWebSocket.clearAll()
   })
 
@@ -84,7 +84,7 @@ describe('ConnectionManager — ConfigUpdate / ConfigReloadError', () => {
 
     // pendingConfigUpdate must have been applied after loadSnapshot — it's
     // the latest known capacities, not the snapshot's.
-    expect(runStore.runnerPoolCapacities).toEqual(PRE_SNAPSHOT_CAPS)
+    expect(runStore.getState().runnerPoolCapacities).toEqual(PRE_SNAPSHOT_CAPS)
 
     manager.destroy()
   })
@@ -131,9 +131,9 @@ describe('ConnectionManager — ConfigUpdate / ConfigReloadError', () => {
       // when an operator can't act on the error anyway (issue #203 AC7).
       // console.warn must also remain unfired (no console-side path for
       // ConfigReloadError after the banner replaced it).
-      expect(connectionStore.configReloadError).toBeNull()
+      expect(connectionStore.getState().configReloadError).toBeNull()
       expect(warnSpy).not.toHaveBeenCalled()
-      expect(runStore.runnerPoolCapacities).toEqual(SNAPSHOT_CAPS)
+      expect(runStore.getState().runnerPoolCapacities).toEqual(SNAPSHOT_CAPS)
 
       manager.destroy()
     } finally {
@@ -156,7 +156,7 @@ describe('ConnectionManager — ConfigUpdate / ConfigReloadError', () => {
     )
 
     await manager.connect()
-    expect(runStore.runnerPoolCapacities).toEqual(SNAPSHOT_CAPS)
+    expect(runStore.getState().runnerPoolCapacities).toEqual(SNAPSHOT_CAPS)
 
     // Send a live ConfigUpdate after the connection is established.
     const ws = MockWebSocket.getLastInstance()!
@@ -172,7 +172,7 @@ describe('ConnectionManager — ConfigUpdate / ConfigReloadError', () => {
     await Promise.resolve()
     await Promise.resolve()
 
-    expect(runStore.runnerPoolCapacities).toEqual(POST_SNAPSHOT_CAPS)
+    expect(runStore.getState().runnerPoolCapacities).toEqual(POST_SNAPSHOT_CAPS)
 
     manager.destroy()
   })

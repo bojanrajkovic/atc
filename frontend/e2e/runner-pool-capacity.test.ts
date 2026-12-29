@@ -1,6 +1,6 @@
-import type { Job } from '$lib/types/generated/Job'
-import type { StateSnapshot } from '$lib/types/generated/StateSnapshot'
-import type { WorkflowRun } from '$lib/types/generated/WorkflowRun'
+import type { Job } from '@/lib/types/generated/Job'
+import type { StateSnapshot } from '@/lib/types/generated/StateSnapshot'
+import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
 import { createMockJob, createMockRun, createMockRunner } from '../src/lib/test-utils/factories'
 import { expect, test } from './lib/fixtures'
 import { bigintReplacer, WS_MOCK_INIT_SCRIPT } from './lib/ws-mock'
@@ -11,7 +11,7 @@ import { bigintReplacer, WS_MOCK_INIT_SCRIPT } from './lib/ws-mock'
  * Seeds `/v1/state` with a fixed `runs` + `jobs` set plus a populated
  * `runnerPoolCapacities` block. The frontend's `computePoolStats` merge
  * produces a `RunnerPoolStats.total` of `Bounded(n)`, `Unbounded`, or
- * `Undeclared`; `CapacityBar.svelte` appears only on `Bounded`, the
+ * `Undeclared`; `CapacityBar.tsx` appears only on `Bounded`, the
  * unbounded affordance appears only on `Unbounded`, and the color band on
  * the bar reflects utilization (`--success` <70%, `--running` 70–99%,
  * `--failed` >=100%).
@@ -80,8 +80,8 @@ test.describe('Runner pool capacity', () => {
     await expect(meter).toHaveAttribute('aria-valuenow', '3')
     await expect(meter).toHaveAttribute('aria-valuemax', '10')
 
-    const fill = meter.locator('div').first()
-    await expect(fill).toHaveAttribute('style', /var\(--success\)/)
+    const fill = meter.locator('div > div')
+    await expect(fill).toHaveClass(/bg-success/)
 
     // The runner bar shows the count text
     await expect(page.getByText('3/10')).toBeVisible()
@@ -99,8 +99,8 @@ test.describe('Runner pool capacity', () => {
 
     const meter = page.getByRole('meter', { name: /pool capacity/i })
     await expect(meter).toBeVisible()
-    const fill = meter.locator('div').first()
-    await expect(fill).toHaveAttribute('style', /var\(--running\)/)
+    const fill = meter.locator('div > div')
+    await expect(fill).toHaveClass(/bg-running/)
     await expect(page.getByText('8/10')).toBeVisible()
   })
 
@@ -116,8 +116,8 @@ test.describe('Runner pool capacity', () => {
 
     const meter = page.getByRole('meter', { name: /pool capacity/i })
     await expect(meter).toBeVisible()
-    const fill = meter.locator('div').first()
-    await expect(fill).toHaveAttribute('style', /var\(--failed\)/)
+    const fill = meter.locator('div > div')
+    await expect(fill).toHaveClass(/bg-failed/)
     // Width is clamped to 100% even though running > capacity
     await expect(fill).toHaveAttribute('style', /width: 100%/)
   })

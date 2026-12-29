@@ -9,7 +9,7 @@ ARG RUST_VERSION=1.101.0
 ARG NODE_VERSION=26.15.1
 
 # ---- Stage 1: Frontend ----
-# Build Svelte SPA with Vite. Output: /app/frontend/dist/
+# Build the React app with Vite. Output: /app/frontend/dist/
 #
 # pnpm version is pinned via the "packageManager" field in frontend/package.json.
 # Corepack auto-downloads and activates that exact version on first pnpm

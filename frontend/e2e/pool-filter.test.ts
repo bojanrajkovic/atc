@@ -17,7 +17,7 @@ import { makeJobCommittedEvent, makeRunEvent, sendWS } from './lib/ws-mock'
 const LINUX_LABELS = ['linux', 'self-hosted', 'x86']
 const WINDOWS_LABELS = ['self-hosted', 'windows']
 
-/** Compute the PoolKey brand string for a label set. Mirrors `poolKey()` in `$lib/filters/pool`. */
+/** Compute the PoolKey brand string for a label set. Mirrors `poolKey()` in `@/lib/filters/pool`. */
 function brandKey(labels: readonly string[]): string {
   return [...labels].sort().join('|')
 }
@@ -106,7 +106,7 @@ test.describe('Pool filter integration', () => {
     const linuxKey = brandKey(LINUX_LABELS)
     await page.evaluate((key) => {
       // biome-ignore lint/suspicious/noExplicitAny: bypass PoolKey brand for test setter
-      window.__stores!.uiStore!.activePoolFilter = key as any
+      window.__stores!.uiStore.setState({ activePoolFilter: key as any })
     }, linuxKey)
 
     await expect(page.locator('.run-card[data-run-id="1"]')).toBeVisible()
@@ -119,7 +119,7 @@ test.describe('Pool filter integration', () => {
     const linuxKey = brandKey(LINUX_LABELS)
     await page.evaluate((key) => {
       // biome-ignore lint/suspicious/noExplicitAny: bypass PoolKey brand for test setter
-      window.__stores!.uiStore!.activePoolFilter = key as any
+      window.__stores!.uiStore.setState({ activePoolFilter: key as any })
     }, linuxKey)
 
     const matching = page.locator('[data-testid="runner-pool-linux-builders"]')
@@ -134,7 +134,7 @@ test.describe('Pool filter integration', () => {
     const linuxKey = brandKey(LINUX_LABELS)
     await page.evaluate((key) => {
       // biome-ignore lint/suspicious/noExplicitAny: bypass PoolKey brand for test setter
-      window.__stores!.uiStore!.activePoolFilter = key as any
+      window.__stores!.uiStore.setState({ activePoolFilter: key as any })
     }, linuxKey)
 
     const pill = page.locator('.pool-filter-pill')
@@ -144,7 +144,9 @@ test.describe('Pool filter integration', () => {
     await expect(pill).toContainText('linux · self-hosted · x86')
 
     await pill.getByRole('button', { name: 'Clear pool filter' }).click()
-    expect(await page.evaluate(() => window.__stores!.uiStore!.activePoolFilter)).toBeNull()
+    expect(
+      await page.evaluate(() => window.__stores!.uiStore.getState().activePoolFilter),
+    ).toBeNull()
     await expect(pill).toBeHidden()
   })
 
@@ -152,17 +154,19 @@ test.describe('Pool filter integration', () => {
     const linuxKey = brandKey(LINUX_LABELS)
     await page.evaluate((key) => {
       // biome-ignore lint/suspicious/noExplicitAny: bypass PoolKey brand for test setter
-      window.__stores!.uiStore!.activePoolFilter = key as any
+      window.__stores!.uiStore.setState({ activePoolFilter: key as any })
     }, linuxKey)
 
     await expect(page.locator('.pool-filter-pill')).toBeVisible()
 
     await page.evaluate(() => {
-      window.__stores!.paletteStore!.open()
+      window.__stores!.paletteStore.getState().open()
     })
     await page.getByText('Clear pool filter', { exact: true }).click()
 
-    expect(await page.evaluate(() => window.__stores!.uiStore!.activePoolFilter)).toBeNull()
+    expect(
+      await page.evaluate(() => window.__stores!.uiStore.getState().activePoolFilter),
+    ).toBeNull()
     await expect(page.locator('.pool-filter-pill')).toBeHidden()
   })
 
@@ -180,16 +184,13 @@ test.describe('Pool filter integration', () => {
     const noMatchKey = brandKey(['nonexistent-label'])
     await page.evaluate((key) => {
       // biome-ignore lint/suspicious/noExplicitAny: bypass PoolKey brand for test setter
-      window.__stores!.uiStore!.activePoolFilter = key as any
+      window.__stores!.uiStore.setState({ activePoolFilter: key as any })
     }, noMatchKey)
 
     await expect(page.locator('.run-card')).toHaveCount(0)
     const pill = page.locator('.pool-filter-pill')
     await expect(pill).toBeVisible()
-    // Lock the fallback rendering contract: when the filter key has no matching
-    // pool in runnerStore.pools, KanbanBoard's `activeFilterLabelText` falls
-    // back to splitting the brand on '|' and joining with ' · '. For a single
-    // label that produces just the label text itself.
+    // With no matching pool, the pill shows the labels from the filter itself.
     await expect(pill).toContainText('nonexistent-label')
   })
 })

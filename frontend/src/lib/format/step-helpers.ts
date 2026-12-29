@@ -1,5 +1,5 @@
-import type { JobConclusion } from '$lib/types/generated/JobConclusion'
-import type { Step } from '$lib/types/generated/Step'
+import type { JobConclusion } from '@/lib/types/generated/JobConclusion'
+import type { Step } from '@/lib/types/generated/Step'
 import { formatDuration, parseIso } from './duration'
 import type { StatusKey } from './status-key'
 
