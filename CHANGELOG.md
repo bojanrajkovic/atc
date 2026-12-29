@@ -1,5 +1,51 @@
 # Changelog
 
+## [0.7.0](https://github.com/bojanrajkovic/atc/compare/v0.6.1...v0.7.0) (2026-12-29)
+
+
+### Features
+
+* **frontend:** list notices behind a button in the header ([#1120](https://github.com/bojanrajkovic/atc/issues/1120)) ([428f137](https://github.com/bojanrajkovic/atc/commit/428f1373296bb214e4ab22b84f1ca6ba4e2bca0e))
+* **frontend:** rebuild the dashboard with React and shadcn ([#1116](https://github.com/bojanrajkovic/atc/issues/1116)) ([e547f19](https://github.com/bojanrajkovic/atc/commit/e547f19ebd6858ca7fa49e0ae3970b713ac3d249))
+* **frontend:** show a run's jobs on a timeline in a dialog ([#1121](https://github.com/bojanrajkovic/atc/issues/1121)) ([a0deaed](https://github.com/bojanrajkovic/atc/commit/a0deaed4c7142a3d6062aee1dbc9c8cb0c4558d1))
+* **frontend:** show a skeleton while the dashboard first loads ([#1126](https://github.com/bojanrajkovic/atc/issues/1126)) ([9d85750](https://github.com/bojanrajkovic/atc/commit/9d85750b4d3dd7e34e9732f0da7e85ac905fd3d2))
+* **frontend:** show each job's status on run cards ([#1118](https://github.com/bojanrajkovic/atc/issues/1118)) ([691e622](https://github.com/bojanrajkovic/atc/commit/691e622bdeb572cf9ca43ff62365782c21156a51))
+* **frontend:** show runner pools as cards above the board ([#1119](https://github.com/bojanrajkovic/atc/issues/1119)) ([3458034](https://github.com/bojanrajkovic/atc/commit/34580348d24ca29358845893ba976ea0ad0f2392))
+* **helm:** add dashboard panels for GitHub login and the staleness sweep ([#1110](https://github.com/bojanrajkovic/atc/issues/1110)) ([0d81e9b](https://github.com/bojanrajkovic/atc/commit/0d81e9b2a37ad018725f1ad106b2ca8d7b7a951c))
+* **menubar:** add macOS menu bar app ([#851](https://github.com/bojanrajkovic/atc/issues/851)) ([e57aa3b](https://github.com/bojanrajkovic/atc/commit/e57aa3b198ab9e51b88092040f7d838fc7ba2f71))
+* **metrics:** count late webhook events separately from write failures ([#1113](https://github.com/bojanrajkovic/atc/issues/1113)) ([6121c05](https://github.com/bojanrajkovic/atc/commit/6121c05a19f213eb8c271d0259f6e090b19561d8))
+
+
+### Bug Fixes
+
+* **core:** accept GitHub's event order for jobs that need approval ([#1112](https://github.com/bojanrajkovic/atc/issues/1112)) ([eb0b335](https://github.com/bojanrajkovic/atc/commit/eb0b33550e2b1f73b064cb6ff3b17a1527b1bf8d))
+* **deps:** update rust crate async-trait to v0.1.94 ([#1124](https://github.com/bojanrajkovic/atc/issues/1124)) ([b7657a2](https://github.com/bojanrajkovic/atc/commit/b7657a28623029801357c0204b193dce21cbd22e))
+* **deps:** update rust crate async-trait to v0.1.95 ([#1127](https://github.com/bojanrajkovic/atc/issues/1127)) ([00631db](https://github.com/bojanrajkovic/atc/commit/00631dbfa8c7654e1bf8b0a9e47ebc00f449400e))
+* **deps:** update rust crate chrono to v0.4.46 ([#1023](https://github.com/bojanrajkovic/atc/issues/1023)) ([eaae524](https://github.com/bojanrajkovic/atc/commit/eaae524efbdc3bcfadb392c90ca28b8d7c948f04))
+* **deps:** update rust crate const-hex to v1.20.0 ([#946](https://github.com/bojanrajkovic/atc/issues/946)) ([4777c79](https://github.com/bojanrajkovic/atc/commit/4777c79de14a6d71dac8594c48118bd1d6cb0abf))
+* **deps:** update rust crate getrandom to v0.4.4 ([#1006](https://github.com/bojanrajkovic/atc/issues/1006)) ([01b65dd](https://github.com/bojanrajkovic/atc/commit/01b65dd8090fa5482c186b9e37c29922478ccc92))
+* **deps:** update rust crate http to v1.6.0 ([#979](https://github.com/bojanrajkovic/atc/issues/979)) ([800e818](https://github.com/bojanrajkovic/atc/commit/800e818b74e3ed5b44ec08d3e6c24bc580b7e794))
+* **deps:** update rust crate notify-debouncer-full to v0.8.0 ([#917](https://github.com/bojanrajkovic/atc/issues/917)) ([83caa0d](https://github.com/bojanrajkovic/atc/commit/83caa0da7bbebd325205f9b14aa606273343e95c))
+* **deps:** update rust crate rust-embed to v8.14.0 ([#857](https://github.com/bojanrajkovic/atc/issues/857)) ([9efbf3f](https://github.com/bojanrajkovic/atc/commit/9efbf3f47bfe97c50fe65ca3019def2d60526f09))
+* **deps:** update rust crate serde to v1.0.230 ([#1017](https://github.com/bojanrajkovic/atc/issues/1017)) ([cb401ee](https://github.com/bojanrajkovic/atc/commit/cb401ee5d5282aa823510d23f3d8552448341fe6))
+* **deps:** update rust crate serde_json to v1.0.157 [security] ([#994](https://github.com/bojanrajkovic/atc/issues/994)) ([1c3332d](https://github.com/bojanrajkovic/atc/commit/1c3332d7639f96611f09bb735dc95be577cec350))
+* **deps:** update rust crate sha2 to v0.11.2 ([#943](https://github.com/bojanrajkovic/atc/issues/943)) ([52cafa6](https://github.com/bojanrajkovic/atc/commit/52cafa65c92a7acb4d31812cf26f9ba3a2adcf54))
+* **deps:** update rust crate sha2 to v0.11.3 ([#966](https://github.com/bojanrajkovic/atc/issues/966)) ([dba58c9](https://github.com/bojanrajkovic/atc/commit/dba58c9eacfbb362d9038647d4f21e935908d9f4))
+* **deps:** update rust crate sqlx to v0.9.1 ([#897](https://github.com/bojanrajkovic/atc/issues/897)) ([3b1a301](https://github.com/bojanrajkovic/atc/commit/3b1a3010eaaad6dee24db37e41b7a60409ff9c25))
+* **deps:** update rust crate thiserror to v2.0.22 ([#1089](https://github.com/bojanrajkovic/atc/issues/1089)) ([7575b87](https://github.com/bojanrajkovic/atc/commit/7575b87579a60e3d096916910c183f8dc8112c94))
+* **deps:** update rust crate thiserror to v2.0.23 ([#1091](https://github.com/bojanrajkovic/atc/issues/1091)) ([1ecbe59](https://github.com/bojanrajkovic/atc/commit/1ecbe5902d104310d7afffa0e59f6c74f3a1f1af))
+* **deps:** update rust crate thiserror to v2.0.24 ([#1094](https://github.com/bojanrajkovic/atc/issues/1094)) ([b5caa52](https://github.com/bojanrajkovic/atc/commit/b5caa52f649e563ea940c45481d456514911dca3))
+* **deps:** update rust crate tokio to v1.54.2 ([#1031](https://github.com/bojanrajkovic/atc/issues/1031)) ([d7e6cee](https://github.com/bojanrajkovic/atc/commit/d7e6ceee81c439e81aa8300e1e6940b34ba9e59e))
+* **deps:** update rust crate tokio to v1.55.0 ([#1079](https://github.com/bojanrajkovic/atc/issues/1079)) ([91be891](https://github.com/bojanrajkovic/atc/commit/91be891d5d8182bf618b0ab0151ce737d440cea8))
+* **deps:** update rust crate uuid to v1.29.2 ([#841](https://github.com/bojanrajkovic/atc/issues/841)) ([71dddf4](https://github.com/bojanrajkovic/atc/commit/71dddf4f15bde4d643a7b89add09b55d96963b21))
+* **deps:** update rust crate uuid to v1.29.3 ([#890](https://github.com/bojanrajkovic/atc/issues/890)) ([8279380](https://github.com/bojanrajkovic/atc/commit/82793803d753d6781bb1c4637690f10fa010b5bd))
+* **deps:** update rust crate uuid to v1.30.0 ([#1090](https://github.com/bojanrajkovic/atc/issues/1090)) ([e220355](https://github.com/bojanrajkovic/atc/commit/e22035576c7a14ba6337ef454208c92bc380462c))
+* **deps:** update tokio-tracing monorepo ([#1052](https://github.com/bojanrajkovic/atc/issues/1052)) ([e3ce68f](https://github.com/bojanrajkovic/atc/commit/e3ce68fcd2bc5cb4c586211db64bdc46310342d7))
+* **frontend:** stop board columns wrapping on tablets and foldables ([#1125](https://github.com/bojanrajkovic/atc/issues/1125)) ([114d515](https://github.com/bojanrajkovic/atc/commit/114d5150326ce628d2146bb27574031a71c9b346))
+* **helm:** count the first late event in the dashboard panels ([a436567](https://github.com/bojanrajkovic/atc/commit/a436567129768e9be23bcbe456b2f0bcd54acb8d))
+* **persist:** recover when the Postgres listener connection dies silently ([#1078](https://github.com/bojanrajkovic/atc/issues/1078)) ([1f65427](https://github.com/bojanrajkovic/atc/commit/1f6542773ba1a4806343a5994f2dda508ff7f80b))
+* **store:** measure job staleness from the last accepted event ([#1111](https://github.com/bojanrajkovic/atc/issues/1111)) ([9cd6530](https://github.com/bojanrajkovic/atc/commit/9cd653041cd186a66edd42f4fc1ad098deadca65))
+
 ## [0.6.1](https://github.com/bojanrajkovic/atc/compare/v0.6.0...v0.6.1) (2026-11-10)
 
 
