@@ -73,6 +73,12 @@
       "matchDepNames": ["rust"],
       "groupName": "rust-toolchain",
       "automerge": false
+    },
+    {
+      "description": "Look up versions for the mise Rust and Node pins on Docker Hub, where Renovate also looks up the Dockerfile ARG defaults. Rust's and Node's release feeds list a new version before Docker Hub has its official image. Without this override, Renovate splits the bump into two PRs and the image build fails.",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["rust", "node"],
+      "overrideDatasource": "docker"
     }
   ]
 }
