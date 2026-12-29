@@ -38,7 +38,7 @@ function Bars({ waiting, waitedMs, running }: TimelineRow<Job>) {
       {/* A waiting job's duration text gives the wait, so this is only for started jobs. */}
       <span className="sr-only">{waited}</span>
       <span
-        className="absolute top-1/2 border-t-2 border-dashed border-queued"
+        className="absolute top-1/2 -translate-y-1/2 border-t-2 border-dashed border-queued"
         style={place(waiting)}
       />
       {running !== null && (
