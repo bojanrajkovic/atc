@@ -11,8 +11,9 @@ import {
 } from '@/components/ui/card'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { computeDurationText } from '@/lib/format/duration-text'
+import { summarizeRunners } from '@/lib/format/runners'
 import { resolveStatusKey, statusKeyToHumanLabel, statusStyle } from '@/lib/format/status-key'
-import { currentJobs, jobStats, runStore } from '@/lib/stores/runs'
+import { currentJobs, runStore } from '@/lib/stores/runs'
 import { uiStore } from '@/lib/stores/ui'
 import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
 import { ProgressBar } from './ProgressBar'
@@ -35,7 +36,7 @@ export const RunCard = memo(function RunCard({ run, isTabStop }: RunCardProps) {
   const duration = useStore(uiStore, (s) => computeDurationText(run, s.nowMs))
   const [isPeeking, setIsPeeking] = useState(false)
 
-  const { completed, total, runnerSummary } = jobStats(jobs)
+  const runnerSummary = summarizeRunners(jobs)
   const statusKey = resolveStatusKey(run)
   const source = run.branch ? `${run.repo}·${run.branch}` : run.repo
 
@@ -94,10 +95,7 @@ export const RunCard = memo(function RunCard({ run, isTabStop }: RunCardProps) {
           onClick={open}
           className="run-card-activate absolute inset-0 z-1 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-ring"
         />
-        <Card
-          size="sm"
-          className="relative gap-2 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-(--status-color) compact:[--card-spacing:--spacing(1.5)]"
-        >
+        <Card size="sm" className="gap-2 compact:[--card-spacing:--spacing(1.5)]">
           <CardHeader className="compact:gap-y-0">
             <CardTitle className="run-card-name flex min-w-0 gap-2">
               <StatusIcon value={statusKey} />
@@ -117,7 +115,7 @@ export const RunCard = memo(function RunCard({ run, isTabStop }: RunCardProps) {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-1 compact:hidden">
-            <ProgressBar completed={completed} total={total} />
+            <ProgressBar jobs={jobs} />
             {runnerSummary !== null && (
               <div className="run-card-runner truncate font-mono text-xs text-muted-foreground">
                 <span aria-hidden="true">⊞</span> {runnerSummary}
