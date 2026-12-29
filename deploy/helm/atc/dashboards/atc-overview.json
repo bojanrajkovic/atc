@@ -900,7 +900,7 @@
       "id": 11,
       "type": "timeseries",
       "title": "Error rate by route (5xx)",
-      "description": "Per-route 5xx rate. A non-zero rate on /v1/webhooks/github is the GitHub webhook ingestion path failing — see backend-server.md § webhook handler for the failure-mode triage.",
+      "description": "Per-route 5xx rate. A non-zero rate on /v1/webhooks/github is the GitHub webhook ingestion path failing — see backend-server.md § Webhook ingestion for what each status means.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1170,7 +1170,7 @@
       "id": 15,
       "type": "timeseries",
       "title": "atc_pg_write_failures_total by kind",
-      "description": "Webhook writes failing inside PgStore::apply_*_event. `kind=parity` = PG UPSERT matched 0 rows (page); `kind=transient` = sqlx error (alert on sustained rate). See metrics.md § atc_pg_write_failures_total.",
+      "description": "Webhook writes failing inside PgStore::apply_*_event. `kind=parity` = PG UPSERT matched 0 rows (page); `kind=transient` = sqlx error (alert on sustained rate). See docs/operator/metric-interpretation-guide.md.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -2937,7 +2937,7 @@
       "id": 40,
       "type": "timeseries",
       "title": "Config reload rate by result + reason",
-      "description": "atc_config_reload_total split by `result` (success/failure) and `reason` (applied/noop/read/parse/validate). A sustained `result=failure` rate means operator's most-recent YAML edit is invalid and the cluster is running on the previous good config. See metrics.md § atc_config_reload_total.",
+      "description": "atc_config_reload_total split by `result` (success/failure) and `reason` (applied/noop/read/parse/validate). A sustained `result=failure` rate means operator's most-recent YAML edit is invalid and the cluster is running on the previous good config. See docs/operator/metric-interpretation-guide.md.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -3331,7 +3331,7 @@
       "id": 61,
       "type": "timeseries",
       "title": "WebSocket connections active",
-      "description": "atc_ws_connections_active — number of in-flight WebSocket clients per pod. Cluster-wide is the sum across pods. See metrics.md § atc_ws_connections_active.",
+      "description": "atc_ws_connections_active — number of in-flight WebSocket clients per pod. Cluster-wide is the sum across pods. See docs/operator/metric-interpretation-guide.md.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -3417,7 +3417,7 @@
       "id": 62,
       "type": "timeseries",
       "title": "WebSocket lagged evictions by channel",
-      "description": "atc_ws_lagged_evictions_total{channel} rate. channel=committed → CommittedEvent fan-out overflow; channel=config → ConfigEvent reload-stream overflow. Sustained nonzero on `committed` means the broadcast buffer (capacity 256) is undersized for current traffic; on `config` is suspicious because reloads are low-volume. See metrics.md § atc_ws_lagged_evictions_total.",
+      "description": "atc_ws_lagged_evictions_total{channel} rate. channel=committed → CommittedEvent fan-out overflow; channel=config → ConfigEvent reload-stream overflow. Sustained nonzero on `committed` means the broadcast buffer (capacity 256) is undersized for current traffic; on `config` is suspicious because reloads are low-volume. See docs/operator/metric-interpretation-guide.md.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"

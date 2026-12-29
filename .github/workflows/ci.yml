@@ -73,7 +73,7 @@ jobs:
       # Haskell, Docker images) that the github-hosted ubuntu-24.04 image
       # layers on top of the ~14 GB of free disk. Without it, the
       # coverage build fails with "No space left on device" — see
-      # docs/architecture/ci-pipeline.md § Backend job target/ footprint.
+      # docs/architecture/ci-pipeline.md § Backend job.
       - uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -81,7 +81,7 @@ jobs:
           persist-credentials: false
 
       # mold linker (required to avoid SIGBUS/OOM crashes on large test
-      # binaries — see CI architecture doc § mold linker Decision).
+      # binaries — see docs/architecture/ci-pipeline.md § Backend job).
       # cmake/pkg-config/perl are needed by various sys crates
       # (aws-lc-sys et al.); already present on ubuntu-24.04 default but
       # idempotent re-install is cheap portability insurance.

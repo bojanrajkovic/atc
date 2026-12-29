@@ -372,7 +372,7 @@
         "terminationGracePeriodSeconds": {
           "type": "integer",
           "minimum": 1,
-          "description": "Pod-spec terminationGracePeriodSeconds. Should be >= preStopSleepSeconds + 13."
+          "description": "Pod-spec terminationGracePeriodSeconds. Should be >= preStopSleepSeconds + 20."
         }
       }
     },

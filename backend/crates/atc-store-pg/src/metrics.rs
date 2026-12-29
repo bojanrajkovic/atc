@@ -112,8 +112,7 @@ pub struct PgMetrics {
     pub drain_shutdown_remaining_rows: Histogram<f64>,
 
     /// `atc_pg_outbox_rows_deleted_total` — outbox rows deleted by this
-    /// replica's sweep task. Counter; no attributes. See `metrics.md`
-    /// § Outbox retention.
+    /// replica's sweep task. Counter; no attributes.
     pub outbox_rows_deleted: Counter<u64>,
 
     /// `atc_staleness_swept_total` — non-terminal rows force-completed with

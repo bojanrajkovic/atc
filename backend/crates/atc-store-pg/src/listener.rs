@@ -6,8 +6,7 @@
 //! row's payload, applies a bounded ring-buffer dedup, and broadcasts the
 //! resulting `CommittedEvent` to WS subscribers via the shared broadcast channel.
 //!
-//! See `docs/architecture/backend-server.md` for the full design and
-//! gap-healing notes.
+//! See `docs/architecture/backend-server.md` § "Outbox and drain" for the design.
 //!
 //! sqlx's `PgListener` reconnects and re-subscribes on its own when the
 //! connection returns an I/O error. When a connection dies silently, `recv()`
@@ -158,7 +157,7 @@ async fn reconnect_listener(listener_url: &str, metrics: &PgMetrics) -> PgListen
 /// `fetch_min(seq, Release)`. The Release ordering pairs with the drain's
 /// `Acquire` half of `swap(MAX, AcqRel)`, providing the synchronization that
 /// closes the concurrent-commits race (see `docs/architecture/backend-server.md`
-/// § Gap-healing backstop).
+/// § "Missed notifications").
 ///
 /// When the connection fails or stops replying, the task replaces it and wakes
 /// the drain to read the rows whose notifications were lost.
@@ -578,7 +577,7 @@ async fn drain_pass(
                 // per broadcast row. The metric over-reports by the writer's
                 // transaction duration because `inserted_at DEFAULT now()`
                 // evaluates `transaction_timestamp()` (transaction start),
-                // not commit. See `metrics.md` § Operational metrics.
+                // not commit.
                 #[allow(clippy::cast_precision_loss)]
                 let lag_seconds = (clock.now() - row.inserted_at)
                     .num_microseconds()
@@ -596,8 +595,8 @@ async fn drain_pass(
                 // `webhook.handler` trace (when the traceparent was captured
                 // at INSERT time and the SDK is enabled). Drain stays a
                 // per-tick root by design — this is a Link, not a parent
-                // relationship. See `docs/architecture/metrics.md` § "Outbox
-                // causal-trace chain".
+                // relationship. See `docs/architecture/metrics.md` §
+                // "Following an event across traces".
                 crate::traceparent::attach_link(&broadcast_span, row.traceparent.as_deref());
                 broadcast_span.in_scope(|| {
                     // BIGSERIAL is positive; u64 always fits.

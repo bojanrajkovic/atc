@@ -234,7 +234,7 @@ spec:
             # Directory mount (not `subPath`) so kubelet's ConfigMap update
             # propagation reaches the pod — `subPath` blocks the update path,
             # which would defeat the hot-reload watcher. See
-            # `docs/architecture/deployment.md` § "File-based configuration".
+            # `docs/architecture/deployment.md` § "Runner pools and hot-reload".
             - name: runner-pool-config
               mountPath: /etc/atc
               readOnly: true

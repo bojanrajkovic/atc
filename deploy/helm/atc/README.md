@@ -4,7 +4,7 @@
 
 ## Overview
 
-ATC (Actions Traffic Control) is a real-time GitHub Actions dashboard. This Helm chart packages the ATC server for deployment to any conformant Kubernetes cluster (≥1.29). It creates a single Deployment with a ClusterIP Service and ServiceAccount, with optional routing resources (Ingress, Gateway API HTTPRoute) that can be toggled independently. Observability is exported via OpenTelemetry (OTLP/HTTP) when enabled — operators run a collector that exposes whatever scrape format their backend prefers. The chart is shipped with secure-by-default Pod Security Standards (restricted) enforcement baked in.
+ATC (Actions Traffic Control) is a real-time GitHub Actions dashboard. This Helm chart packages the ATC server for deployment to any conformant Kubernetes cluster (≥1.32). It creates a single Deployment with a ClusterIP Service and ServiceAccount, with optional routing resources (Ingress, Gateway API HTTPRoute) that can be toggled independently. Observability is exported via OpenTelemetry (OTLP/HTTP) when enabled — operators run a collector that exposes whatever scrape format their backend prefers. The chart is shipped with secure-by-default Pod Security Standards (restricted) enforcement baked in.
 
 For architecture details and design decisions, see [`docs/architecture/deployment.md`](../../../docs/architecture/deployment.md).
 
@@ -88,7 +88,7 @@ helm install atc oci://ghcr.io/bojanrajkovic/charts/atc \
 
 **Sticky sessions are NOT required** and are discouraged outside specific cost-tuning scenarios. Each replica serves `/v1/state` and `/v1/ws` independently; clients reconnect-then-snapshot via `/v1/state`+`lastSeq` and resume from any replica.
 
-For the full multi-replica smoke-test runbook (`kubectl`/`curl` commands, a Node WebSocket tap at `scripts/ws-tap.js`, single-delivery and snapshot-convergence assertions, and the re-run reset procedure), see the [Multi-replica smoke test](../../../docs/architecture/deployment.md#multi-replica-smoke-test) section in `deployment.md`.
+To check that events reach every replica, run the [multi-replica smoke test](../../../docs/operator/multi-replica-smoke-test.md).
 
 ## Values Reference
 
@@ -119,7 +119,7 @@ runnerPools:
 
 `labels` is a non-empty array of unique strings (server-side canonicalized to sorted + deduplicated form). `capacity` is required on every entry: an integer ≥ 1 declares a bounded pool, `null` declares the pool unbounded. Omitting the `capacity` key is rejected at server startup — `null` is the canonical way to declare unboundedness.
 
-`values.schema.json` rejects malformed entries (empty labels, `capacity: 0`, unknown sibling keys) at `helm install` / `helm upgrade` time; the server additionally rejects duplicate canonicalized label sets across the list at startup and rejects the missing-`capacity`-key case via its custom `Deserialize` impl. Empty list (the default) renders no `ConfigMap` and no volume mount. Hot-reload is not supported — pool changes require a Pod restart in this chart version.
+`values.schema.json` rejects malformed entries (empty labels, `capacity: 0`, unknown sibling keys) at `helm install` / `helm upgrade` time; the server additionally rejects duplicate canonicalized label sets across the list at startup and rejects the missing-`capacity`-key case via its custom `Deserialize` impl. Empty list (the default) renders no `ConfigMap` and no volume mount. ATC picks up pool changes [without a restart](../../../docs/architecture/deployment.md#runner-pools-and-hot-reload).
 
 ### OpenTelemetry export
 

@@ -136,8 +136,7 @@ config:
   #   and drain task; symmetric, no leader.
   #   Use case: production, multi-replica homelab/work clusters.
   #
-  # See docs/architecture/deployment.md for the full multi-replica runbook
-  # and the storage-mode evolution history.
+  # See docs/operator/multi-replica-smoke-test.md for the multi-replica runbook.
   databaseUrl: null
   # -- Listener database connection URL (optional).
   #
@@ -333,7 +332,7 @@ gateway:
 # Optional NetworkPolicy. Defaults are intentionally permissive so the chart
 # installs cleanly into any cluster; operators are expected to harden these
 # rules in production by restricting `from`/`to` peers and ports. See
-# docs/architecture/deployment.md § NetworkPolicy.
+# docs/architecture/deployment.md § Network access.
 #
 # `policyTypes` mirrors which of `ingress` / `egress` keys are *present* under
 # `networkPolicy` (not whether the list has entries):
@@ -384,7 +383,7 @@ tests:
 
 # Horizontal pod autoscaling. When enabled, the chart renders a HorizontalPodAutoscaler
 # and omits spec.replicas from the Deployment so the HPA owns the replica count.
-# See docs/architecture/deployment.md § Autoscaling.
+# See docs/architecture/deployment.md § Autoscaling and disruption budgets.
 autoscaling:
   # -- Whether to render a HorizontalPodAutoscaler. When true, the Deployment's
   # spec.replicas field is dropped (the HPA owns the count) and replicaCount is
@@ -410,7 +409,7 @@ autoscaling:
   targetMemoryUtilizationPercentage: null
 
 # Pod lifecycle for graceful shutdown. Pairs with the in-process shutdown
-# orchestration in atc-server (~13 s aggregate budget). See
+# orchestration in atc-server (about 20 s if every step times out). See
 # docs/architecture/deployment.md § Graceful shutdown.
 shutdown:
   # -- Seconds the preStop hook sleeps before SIGTERM is delivered. Absorbs the
@@ -419,7 +418,7 @@ shutdown:
   # Implemented via the kubelet-native preStop sleep action (K8s 1.32+).
   preStopSleepSeconds: 5
 
-  # -- Pod-spec terminationGracePeriodSeconds. Must be >= preStopSleepSeconds + 13
+  # -- Pod-spec terminationGracePeriodSeconds. Must be >= preStopSleepSeconds + 20
   # (the worst-case in-process shutdown budget). Default 30 covers the default
   # 5 s preStop with comfortable headroom.
   terminationGracePeriodSeconds: 30
@@ -427,7 +426,7 @@ shutdown:
 # Optional PodDisruptionBudget for the ATC Deployment. Off by default —
 # single-replica deployments don't benefit from a PDB, and operators running
 # multi-replica should opt in explicitly. See docs/architecture/deployment.md
-# § PodDisruptionBudget for sizing guidance.
+# § Autoscaling and disruption budgets.
 podDisruptionBudget:
   # -- Whether to render a PodDisruptionBudget for the ATC Deployment.
   enabled: false
