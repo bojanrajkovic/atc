@@ -3,6 +3,7 @@ import { createMockRun } from '../src/lib/test-utils/factories'
 import type { StateSnapshot } from '../src/lib/types/generated/StateSnapshot'
 import type { WorkflowRun } from '../src/lib/types/generated/WorkflowRun'
 import { expect, test } from './lib/fixtures'
+import { pressEscape } from './lib/page-setup'
 import { bigintReplacer, WS_MOCK_INIT_SCRIPT } from './lib/ws-mock'
 
 function makeWorkflowRun(id: number): WorkflowRun {
@@ -155,7 +156,7 @@ test.describe('URL deep link', () => {
 
     const lengthBeforeClose = await getHistoryLength(page)
 
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 3_000 })
 
     expect(await getRelativeUrl(page)).toBe('/')
@@ -176,7 +177,7 @@ test.describe('URL deep link', () => {
     expect(await getRelativeUrl(page)).toBe('/?run=1')
 
     // Close via Esc.
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 3_000 })
     expect(await getRelativeUrl(page)).toBe('/')
 
@@ -285,7 +286,7 @@ test.describe('URL deep link', () => {
     await page.goto('/?run=1')
     await page.waitForSelector('[role="dialog"]', { timeout: 5_000 })
 
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 3_000 })
 
     // Focus lands on card 1 (the URL's run), not card 2 (initial-focus) or body.
@@ -345,7 +346,7 @@ test.describe('URL deep link', () => {
       ),
     ).toBe('1')
 
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
     await expect(page.locator('article[data-run-id="1"] .run-card-activate')).toBeFocused()
   })
 
@@ -355,7 +356,7 @@ test.describe('URL deep link', () => {
     await preparePage(page, snapshotWith([makeWorkflowRun(1)]))
     await page.goto('/?run=1')
     await waitForConnected(page)
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
     await page.waitForFunction(() => window.location.search === '')
 
     // A 401 clears the runs.

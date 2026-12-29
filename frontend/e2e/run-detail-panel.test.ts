@@ -1,6 +1,6 @@
 import type { RunConclusion } from '@/lib/types/generated/RunConclusion'
 import { expect, test } from './lib/fixtures'
-import { setupMockedPage } from './lib/page-setup'
+import { pressEscape, setupMockedPage } from './lib/page-setup'
 import { makeJobCommittedEvent, makeRunEvent, sendWS } from './lib/ws-mock'
 
 /** Seed run id=1 and open the detail panel. Returns the canonical htmlUrl for run 1. */
@@ -57,7 +57,7 @@ test.describe('Run detail panel', () => {
     await seedAndOpenPanel(page)
     await expect(page.getByRole('dialog')).toBeVisible()
 
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
 
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 3_000 })
 

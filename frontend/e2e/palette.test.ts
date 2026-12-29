@@ -1,4 +1,5 @@
 import { expect, test } from './lib/fixtures'
+import { pressEscape } from './lib/page-setup'
 import { makeRunEvent, sendWS, WS_MOCK_INIT_SCRIPT } from './lib/ws-mock'
 
 test.describe('Command palette', () => {
@@ -275,7 +276,7 @@ test.describe('Command palette', () => {
 
     expect(await page.evaluate(() => window.__stores!.uiStore.getState().selectedRunId)).toBe(2n)
     await expect(page.getByRole('button', { name: 'Close detail panel' })).toBeFocused()
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
     await expect(page.locator('article[data-run-id="2"] .run-card-activate')).toBeFocused()
   })
 
@@ -450,7 +451,7 @@ test.describe('Command palette', () => {
     expect(subMenu).toBe('theme')
 
     // Press Escape
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
 
     // Verify submenu cleared but palette still open
     subMenu = await page.evaluate(() => window.__stores!.paletteStore.getState().subMenu)
@@ -751,7 +752,7 @@ test.describe('Command palette', () => {
     await expect(closeDetailCommand).not.toBeVisible()
 
     // Close the palette, open the panel, and reopen the palette over it.
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
     await expect(page.getByRole('dialog')).toBeHidden()
     await page.evaluate(() => {
       window.__stores!.uiStore.setState({ selectedRunId: 1n })

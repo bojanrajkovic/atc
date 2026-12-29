@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './lib/fixtures'
-import { setupMockedPage } from './lib/page-setup'
+import { pressEscape, setupMockedPage } from './lib/page-setup'
 import { makeRunEvent, sendWS } from './lib/ws-mock'
 
 /**
@@ -644,7 +644,7 @@ test.describe('Suspension via natural focus scoping', () => {
     await page.keyboard.press('ArrowDown')
 
     // Close palette and verify kanban focus is still on queued-1
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
     await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 3_000 })
 
     // Pressing arrows in the palette didn't change the board.
@@ -751,7 +751,7 @@ test.describe('Suspension via natural focus scoping', () => {
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 })
 
     // Close the panel via Escape
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
     await page.waitForFunction(() => window.__stores!.uiStore.getState().selectedRunId === null, {
       timeout: 3_000,
     })

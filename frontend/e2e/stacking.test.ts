@@ -1,5 +1,5 @@
 import { expect, test } from './lib/fixtures'
-import { setupMockedPage } from './lib/page-setup'
+import { pressEscape, setupMockedPage } from './lib/page-setup'
 import { makeRunEvent, sendWS } from './lib/ws-mock'
 
 /**
@@ -92,7 +92,7 @@ test.describe('Sheet + Command stacking', () => {
     await expect(page.locator('[data-slot="command-input"]')).toBeVisible()
 
     // First Esc: closes palette only
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
 
     expect(await page.evaluate(() => window.__stores!.paletteStore.getState().paletteOpen)).toBe(
       false,
@@ -105,7 +105,7 @@ test.describe('Sheet + Command stacking', () => {
     await expect(page.getByRole('button', { name: 'Close detail panel' })).toBeFocused()
 
     // Second Esc: closes the panel
-    await page.keyboard.press('Escape')
+    await pressEscape(page)
 
     expect(await page.evaluate(() => window.__stores!.uiStore.getState().selectedRunId)).toBeNull()
 
