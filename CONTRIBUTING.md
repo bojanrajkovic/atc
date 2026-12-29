@@ -208,7 +208,6 @@ Validates commit messages against Conventional Commits format via commitlint.
 The strongest gate — runs before code reaches the remote:
 - Unit tests (cargo test + vitest)
 - E2E tests (playwright)
-- Documentation staleness check
 
 ## Continuous Integration
 
@@ -267,7 +266,7 @@ gh attestation verify oci://ghcr.io/bojanrajkovic/atc:latest -R bojanrajkovic/at
 
 - Create a branch from `main`
 - Make your changes with conventional commits
-- Push — pre-push hooks run tests and doc-staleness checks
+- Push — pre-push hooks run tests
 - Open a PR against `main`
 - PRs require passing CI checks
 - **Squash merges**: This repo uses squash merges. The PR description becomes the squashed commit body verbatim, so write it for someone running `git log` months later, not for a reviewer with the PR tab open.

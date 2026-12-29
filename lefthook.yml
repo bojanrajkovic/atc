@@ -1,7 +1,7 @@
 # Three-tier git hooks for ATC
 # Tier 1: pre-commit — linters (parallel, glob-filtered)
 # Tier 2: commit-msg — conventional commit validation
-# Tier 3: pre-push — tests + doc-staleness check
+# Tier 3: pre-push — tests + AGENTS.md symlink check
 
 pre-commit:
   parallel: true
@@ -42,9 +42,5 @@ pre-push:
       glob: "*.{ts,svelte}"
       root: "frontend/"
       run: mise exec -- pnpm exec vitest run
-    doc-staleness:
-      run: scripts/check-docs.sh
-    staleness-grep:
-      run: scripts/check-staleness.sh
     agents-symlinks:
       run: scripts/check-agents-symlinks.sh

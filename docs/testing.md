@@ -6,7 +6,7 @@ Test runners, conventions, environment setup, and the backend-test foot-guns tha
 
 ## Running tests
 
-`just test` runs the full suite (what CI and the pre-push hook run): Vitest unit + browser projects, cargo nextest for the backend integration suite, plus the doc-staleness gate. The pre-push hook does NOT include Playwright E2E — see § E2E coverage below.
+`just test` runs the full suite (what CI and the pre-push hook run): Vitest unit + browser projects and cargo nextest for the backend integration suite. The pre-push hook does NOT include Playwright E2E — see § E2E coverage below.
 
 ### Test runners
 
