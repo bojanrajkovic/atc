@@ -92,13 +92,13 @@ The command palette and the run dialog can be open together. They're siblings th
 
 - **Escape closes the newest one first.** Base UI handles this. In the palette's theme list, Escape goes back to the main list instead.
 - **Only the run dialog's backdrop darkens the page.** A CSS rule makes the palette's backdrop transparent. The transparent backdrop still covers the page, because clicking it closes the palette.
-- **Closing the run dialog looks up the card again to restore focus.** A card is recreated when its run changes column, so a saved element would be gone. The lookup uses the card's `data-run-id`.
+- **When the run dialog closes, it looks up the card again to restore focus.** A card is recreated when its run changes column, so a saved element would be gone. The lookup uses the card's `data-run-id`.
 
 Arrow keys move between cards in the kanban. Only one card is in the tab order at a time. Arrow-key navigation stops when a dialog opens, because focus leaves the board. If the focused card disappears, focus moves to the run's new card, or to the first card on the board when the run is gone.
 
 ## Deep links
 
-`?run=<id>` opens a run's dialog. `uiStore.selectedRunId` is the source of truth, and the URL follows it.
+`?run=<id>` opens the run dialog for that run. `uiStore.selectedRunId` is the source of truth, and the URL follows it.
 
 - The URL is read once, after the first snapshot loads. Before that, the store can't tell whether the run exists.
 - Until then, nothing writes to the URL. Otherwise the empty selection would erase the link.
@@ -107,13 +107,13 @@ Arrow keys move between cards in the kanban. Only one card is in the tab order a
 
 ## Job timeline
 
-The run dialog shows each job as a bar on one time axis. The dashed part is the wait to start, and the solid part is the time it ran. A job opens to show its steps. Failed jobs, a run's only job, and a job picked in the command palette start open.
+The run dialog shows each job as a bar on one time axis. The dashed part is the time the job waited to start, and the solid part is the time it ran. The user can open a job to see its steps. A job starts open if it failed, if it's the run's only job, or if the user picked it in the command palette.
 
-- The axis starts when the first job was created. It ends now, or when the last job ended if the run is complete.
+- The axis starts when the first job was created. For a completed run, it ends when the last job ended. Otherwise, it ends at the current time.
 - Jobs are in the order they were created, so rows don't move while the user reads them.
-- GitHub sets a start time on a job that is still waiting, so the timeline goes by the job's status.
-- GitHub reports that some skipped jobs ended before they started. Those get a mark instead of a bar.
-- GitHub sends no event for a queued job when its run is cancelled. Its bar shows it waiting until the last job ended.
+- GitHub sets a start time even on a job that's still waiting, so the timeline uses the job's status to tell whether it started.
+- GitHub reports that some skipped jobs ended before they started. The timeline shows each of those jobs as a thin mark.
+- When a run is cancelled, GitHub doesn't send an event for its queued jobs. The timeline shows each of those jobs as waiting until the run's last job ended.
 
 ## Notices
 

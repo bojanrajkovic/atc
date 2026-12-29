@@ -3,7 +3,7 @@ import { expect, test } from './lib/fixtures'
 import { pressEscape, setupMockedPage } from './lib/page-setup'
 import { makeJobCommittedEvent, makeRunEvent, sendWS } from './lib/ws-mock'
 
-/** Seed run id=1 and open the run dialog. Returns the canonical htmlUrl for run 1. */
+/** Seeds run 1, opens the run dialog, and returns the run's `htmlUrl`. */
 async function seedAndOpenDialog(
   page: import('@playwright/test').Page,
   action: Parameters<typeof makeRunEvent>[1]['action'] = { type: 'InProgress' },
@@ -243,7 +243,7 @@ test.describe('Run dialog', () => {
     })
   }
 
-  test('job timeline scrolls when content exceeds viewport', async ({ page }) => {
+  test("the job timeline scrolls when its jobs don't fit in the dialog", async ({ page }) => {
     await sendWS(
       page,
       makeRunEvent(1, {
@@ -320,7 +320,7 @@ test.describe('Run dialog', () => {
     expect(scrollTop).toBeGreaterThan(0)
   })
 
-  test('interactivity — setting selectedRunId to a non-existent id is cleared without opening the dialog', async ({
+  test('interactivity — an unknown selectedRunId is cleared without opening the dialog', async ({
     page,
   }) => {
     // Set a run id that does not exist in the store.

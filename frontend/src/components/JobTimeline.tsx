@@ -22,7 +22,7 @@ import { StatusIcon } from './StatusIcon'
 
 const elapsed = (ms: number) => formatDuration({ kind: 'static', startMs: 0, endMs: ms })
 
-/** Places a bar, and keeps a very short one visible and inside the track. */
+/** Returns a bar's CSS position. A very short bar is still 3px wide and stays inside the track. */
 const place = ({ left, width }: TimelineSpan) => ({
   left: `min(${left}%, 100% - 3px)`,
   width: `max(${width}%, 3px)`,
@@ -35,7 +35,7 @@ function Bars({ waiting, waitedMs, running }: TimelineRow<Job>) {
       title={waited}
       className="job-bars relative h-2 min-w-0 flex-1 rounded-full bg-muted/60 max-sm:order-last max-sm:basis-full"
     >
-      {/* A job that's still waiting says so in its duration. */}
+      {/* A waiting job's duration text gives the wait, so this is only for started jobs. */}
       <span className="sr-only">{waited}</span>
       <span
         className="absolute top-1/2 border-t-2 border-dashed border-queued"
@@ -88,7 +88,8 @@ interface JobRowProps {
 function JobRow({ row, isRunCompleted, isOnlyJob }: JobRowProps) {
   const { job, waitedMs } = row
   const ref = useRef<HTMLDivElement>(null)
-  // When a run is cancelled, GitHub sends no event for its queued jobs, so they never complete.
+  // When a run is cancelled, GitHub doesn't send an event for its queued jobs, so their status
+  // never changes to `Completed`.
   const isAbandoned = isRunCompleted && job.status !== 'Completed'
   const duration = useStore(uiStore, (s) =>
     isAbandoned ? `waited ${elapsed(waitedMs)}` : computeJobDurationText(job, s.nowMs),
@@ -96,7 +97,8 @@ function JobRow({ row, isRunCompleted, isOnlyJob }: JobRowProps) {
   const isSelected = useStore(uiStore, (s) => s.selectedJobId === job.id)
   const statusKey = resolveJobStatusKey(job)
 
-  // Null means open if the job failed. A run's only job stays open when a second job arrives.
+  // Null until the user opens or closes the job. Until then, only a failed job is open. A run's
+  // only job starts with `true`, so it stays open when a second job arrives.
   const [choice, setChoice] = useState<boolean | null>(isOnlyJob ? true : null)
   if (isSelected && choice !== true) setChoice(true)
   const isOpen = choice ?? (statusKey === 'Failure' || statusKey === 'TimedOut')
@@ -105,7 +107,8 @@ function JobRow({ row, isRunCompleted, isOnlyJob }: JobRowProps) {
     if (!isSelected) return
     let isCancelled = false
     async function scroll() {
-      // The steps animate open. Until they finish, the list can be too short to scroll far enough.
+      // Waits for the animation that opens the step list. Until it ends, the list can be too short
+      // to scroll to the job.
       // Base UI removes data-starting-style when the animation starts.
       do await new Promise(requestAnimationFrame)
       while (ref.current?.querySelector('[data-starting-style]'))
@@ -157,7 +160,7 @@ function JobRow({ row, isRunCompleted, isOnlyJob }: JobRowProps) {
   )
 }
 
-/** Shows a run's jobs as bars on one time axis. Each job opens to show its steps. */
+/** Shows a run's jobs as bars on one time axis. The user can open a job to see its steps. */
 export function JobTimeline({ run, jobs }: { run: WorkflowRun; jobs: readonly Job[] }) {
   // A completed run's timeline doesn't depend on the clock, so it doesn't re-render every second.
   const nowMs = useStore(uiStore, (s) => (run.status === 'Completed' ? 0 : s.nowMs))
@@ -167,7 +170,7 @@ export function JobTimeline({ run, jobs }: { run: WorkflowRun; jobs: readonly Jo
   return (
     <>
       <p className="mb-2 text-xs text-muted-foreground">
-        A dashed line is time spent waiting to start.
+        A dashed line shows how long a job waited to start.
       </p>
       <Trace className="gap-0">
         {rows.map((row) => (

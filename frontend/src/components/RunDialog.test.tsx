@@ -145,7 +145,7 @@ describe('contents', () => {
   const jobButton = (name: string) => screen.getByRole('button', { name: new RegExp(name) })
   const stepNames = () => screen.queryAllByRole('listitem').map((step) => step.textContent)
 
-  it("shows each job's status, wait, and duration, and opens to show its steps", () => {
+  it("shows each job's status, wait, and duration, and shows its steps when the user opens it", () => {
     const dialog = openDialog({}, [deploy, build])
     const rows = [...dialog.querySelectorAll<HTMLElement>('.job-row')]
     expect(rows.map((row) => row.id)).toEqual(['job-5', 'job-6'])
@@ -158,7 +158,7 @@ describe('contents', () => {
     expect(stepNames()).toEqual(['SuccessCheckout0:06', 'QueuedCompile—'])
   })
 
-  it('stops the wait of a job that never started when its run was cancelled', () => {
+  it('shows a queued job in a cancelled run as waiting until the last job ended', () => {
     uiStore.setState({ nowMs: Date.parse('2026-04-18T10:00:00Z') })
     const queued = { ...deploy, createdAt: '2026-04-17T10:00:00Z' }
     const dialog = openDialog({ status: 'Completed', conclusion: 'Cancelled' }, [build, queued])
@@ -171,7 +171,7 @@ describe('contents', () => {
     expect(jobButton('build').getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('has no button for a job without steps', () => {
+  it('shows a job without steps as plain text instead of a button', () => {
     openDialog({}, [deploy])
     expect(screen.queryByRole('button', { name: /deploy/ })).toBeNull()
   })

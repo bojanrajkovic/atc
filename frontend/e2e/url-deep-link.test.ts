@@ -149,7 +149,7 @@ test.describe('URL deep link', () => {
     await waitForConnected(page)
     await page.waitForSelector('article[data-run-id="1"]', { timeout: 5_000 })
 
-    // Open the dialog via click so the open-write enters history.
+    // Click the card to open the dialog, so that opening it adds a history entry.
     await page.locator('article[data-run-id="1"] .run-card-activate').click()
     await page.waitForSelector('[role="dialog"]', { timeout: 5_000 })
     expect(await getRelativeUrl(page)).toBe('/?run=1')
@@ -372,7 +372,7 @@ test.describe('URL deep link', () => {
     expect(await getRelativeUrl(page)).toBe('/?run=1')
   })
 
-  test('deep link — stale popstate strips ?run= and closes the dialog, keeping URL and UI in sync', async ({
+  test('deep link — going Back to a removed run strips ?run= and closes the dialog', async ({
     page,
   }) => {
     // Scenario: history contains /?run=1 (later evicted), current state is on

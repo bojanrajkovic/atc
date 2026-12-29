@@ -83,7 +83,7 @@ test.describe('Run dialog + command palette stacking', () => {
     await expect(palette.locator(overlay)).toHaveCSS('background-color', transparent)
   })
 
-  test('interactivity — Esc unwinds palette first, then the run dialog; focus restoration order', async ({
+  test('interactivity — Esc closes the palette first and then the run dialog, and focus returns to the previous element each time', async ({
     page,
   }) => {
     await page.keyboard.press(`${cmdOrCtrl}+k`)

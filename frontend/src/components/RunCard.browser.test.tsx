@@ -77,7 +77,7 @@ describe('peek', () => {
     await vi.waitFor(() => expect(peek()).toBeNull())
   })
 
-  it('opens the run dialog on Enter, although the card has no focus', async () => {
+  it("opens the run dialog on Enter even if the card isn't focused", async () => {
     const { card, run } = renderCard()
     await userEvent.hover(card)
     await vi.waitFor(() => expect(peek()).not.toBeNull())

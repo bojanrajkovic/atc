@@ -238,7 +238,7 @@ test.describe('Command palette', () => {
     expect(recentRunIds[0]).toBe(1n)
   })
 
-  test('closing the dialog focuses the card of the run that the palette opened', async ({
+  test('closing the run dialog focuses the card of the run that the palette opened', async ({
     page,
   }) => {
     await page.waitForTimeout(500)
@@ -350,7 +350,7 @@ test.describe('Command palette', () => {
     // The dialog should have opened (run 1 exists in the store).
     await expect(page.getByRole('dialog')).toBeVisible()
 
-    // The dialog scrolled to the job, so the palette passed on its ID.
+    // The run dialog scrolls to the job only if the palette passed the job's ID.
     const scrolled = await page.evaluate(() => window.__scrolledIds!)
     expect(scrolled).toContain('job-100')
   })

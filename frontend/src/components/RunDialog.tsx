@@ -97,7 +97,8 @@ export function RunDialog() {
   const [shownRun, setShownRun] = useState(run)
   if (run !== undefined && run !== shownRun) setShownRun(run)
 
-  // Closes the dialog when its run disappears. Until the snapshot loads, every run looks missing.
+  // Closes the dialog when its run disappears. The store is empty until the snapshot loads, so this
+  // waits for the `connected` status.
   const isConnected = useStore(connectionStore, (s) => s.status === 'connected')
   const isMissing = isConnected && selectedRunId !== null && run === undefined
   useEffect(() => {
@@ -113,7 +114,7 @@ export function RunDialog() {
     >
       <DialogContent
         showCloseButton={false}
-        // The top edge is fixed, so the dialog doesn't jump when a job opens and changes its height.
+        // The top edge is fixed, so the dialog grows only downward when the user opens a job.
         className="run-dialog top-4 flex max-h-[calc(100dvh-2rem)] translate-y-0 flex-col gap-0 p-0 sm:top-[8dvh] sm:max-h-[84dvh] sm:max-w-4xl"
         finalFocus={() => findCardButton(shownRun?.id ?? null)}
       >

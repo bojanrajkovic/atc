@@ -12,13 +12,13 @@ export interface UIState {
   readonly mode: Mode
   readonly density: Density
   readonly selectedRunId: bigint | null
-  /** The job the run dialog scrolls to when it opens. The dialog clears it after scrolling. */
+  /** The job that the run dialog scrolls to. The dialog sets this to null after scrolling. */
   readonly selectedJobId: bigint | null
   readonly activePoolFilter: PoolKey | null
   /** The current time, updated once a second by `startClock`, so every card shares one timer. */
   readonly nowMs: number
 
-  /** Opens the run dialog on a run, and scrolls to a job when one is given. */
+  /** Opens the run dialog for `runId`. If `jobId` is given, the dialog scrolls to that job. */
   openRun(runId: bigint, jobId?: bigint | null): void
   toggleMode(): void
   toggleDensity(): void

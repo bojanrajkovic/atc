@@ -20,9 +20,9 @@ export interface TimelineRow<T> {
 }
 
 /**
- * Lays out a run's jobs on one time axis. The axis starts when the first job was created. It ends
- * now, or for a completed run, when the last job ended. The oldest job is first, so rows don't
- * change places as jobs start and finish.
+ * Lays out a run's jobs on one time axis. The axis starts when the first job was created. For a
+ * completed run, it ends when the last job ended. Otherwise, it ends at the current time. The oldest
+ * job is first, so rows don't change places as jobs start and finish.
  */
 export function computeTimeline<T extends JobTimes>(
   run: Pick<WorkflowRun, 'status'>,
@@ -31,9 +31,8 @@ export function computeTimeline<T extends JobTimes>(
 ): TimelineRow<T>[] {
   const times = jobs.map((job) => {
     const created = parseIso(job.createdAt)
-    // GitHub sets a start time on a job that is still waiting, equal to its creation time.
+    // For a job that's still waiting, GitHub sets `startedAt` to the creation time.
     const hasStarted = job.status === 'InProgress' || job.status === 'Completed'
-    // GitHub reports that some skipped jobs ended before they started.
     const started =
       hasStarted && job.startedAt !== null ? Math.max(created, parseIso(job.startedAt)) : null
     const completed = job.completedAt === null ? null : parseIso(job.completedAt)
@@ -43,10 +42,11 @@ export function computeTimeline<T extends JobTimes>(
   const latest = Math.max(
     ...times.map(({ created, started, completed }) => Math.max(completed ?? 0, started ?? created)),
   )
-  // The browser's clock can be behind GitHub's.
+  // The browser's clock can be behind GitHub's, so the axis always reaches the latest job time.
   const endMs = run.status === 'Completed' ? latest : Math.max(latest, nowMs)
   const durationMs = endMs - startMs
 
+  // GitHub reports that some skipped jobs ended before they started, so `to` can be before `from`.
   const span = (from: number, to: number): TimelineSpan => ({
     left: durationMs === 0 ? 0 : ((from - startMs) / durationMs) * 100,
     width: durationMs === 0 ? 0 : (Math.max(0, to - from) / durationMs) * 100,
