@@ -9,18 +9,17 @@ Download `ATCMenubar-<version>-macos-arm64.zip` from the [latest release](https:
 ## Build and run
 
 ```bash
-cd menubar
-make run       # debug build, then launch
-make test      # unit tests
-make install   # release build into /Applications
-make dist TEAM_ID=XXXXXXXXXX   # signed, notarized zip in dist/
+just menubar run       # debug build, then launch
+just menubar test      # unit tests
+just menubar install   # release build into /Applications
+TEAM_ID=XXXXXXXXXX just menubar dist 1.2.3   # zip of the signed, notarized app in menubar/dist/
 ```
 
 The app asks for the server's URL on first launch. The gear button changes it later.
 
 A copy in `/Applications` adds itself to the login items the first time it runs. It does this only once, so if you remove it from the login items, it stays removed.
 
-`make dist` needs a Developer ID Application certificate for `TEAM_ID` and notary credentials in the keychain profile named by `NOTARY_PROFILE`. The release workflow sets `NOTARY_AUTH` to use an App Store Connect API key instead of a keychain profile.
+`just menubar dist` needs a Developer ID Application certificate for `TEAM_ID` and notary credentials in the keychain profile named by `NOTARY_PROFILE`. The release workflow uses an App Store Connect API key instead of a keychain profile, and sets `NOTARY_KEY` to the path of the key file.
 
 ## Staying up to date
 
