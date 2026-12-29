@@ -1,9 +1,12 @@
 # ATC — Actions Traffic Control
 # Unified task runner. Run `just` to see available recipes.
 
+# Build, test, and package the macOS menu bar app
+mod menubar
+
 # List available recipes
 default:
-	@just --list
+	@just --list --list-submodules
 
 # Bootstrap the development environment
 setup:
@@ -93,9 +96,12 @@ check:
 	wait $pid5 || fail=1
 	exit $fail
 
-# Run all tests (parallel). Requires Docker or OrbStack — backend uses testcontainers for ephemeral PostgreSQL.
+# `just test` needs Docker or OrbStack, because the backend tests start PostgreSQL in a container.
 # macOS/OrbStack: export DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock
 # Backend uses cargo-nextest (per backend/.config/nextest.toml) for cross-binary parallelism.
+# On macOS, `just test` also runs the menu bar app's tests, so it needs Xcode.
+
+# Run all tests (parallel)
 test:
 	#!/usr/bin/env bash
 	set -euo pipefail
@@ -103,9 +109,12 @@ test:
 	pid1=$!
 	(cd frontend && pnpm exec vitest run) &
 	pid2=$!
+	if [ "{{ os() }}" = macos ]; then just menubar::test; fi &
+	pid3=$!
 	fail=0
 	wait $pid1 || fail=1
 	wait $pid2 || fail=1
+	wait $pid3 || fail=1
 	exit $fail
 
 # Run Playwright E2E tests against the frontend dev server.

@@ -13,12 +13,12 @@ mise exec -- just setup                      # installs packages and git hooks
 just dev                        # backend and frontend dev servers
 ```
 
-`mise` installs every other tool from `.mise.toml`. Run `just --list` to see all commands. Git worktrees need their own `just setup` and frontend build.
+`mise` installs every other tool from `.mise.toml`. Run `just` to see all commands. On a Mac, `just test` also needs macOS 26 and Xcode 26, because it tests the menu bar app. Git worktrees need their own `just setup` and frontend build.
 
 ## Test
 
 ```bash
-just test       # backend and frontend tests; needs Docker
+just test       # backend and frontend tests, plus the menu bar app's tests on a Mac; needs Docker
 just test-e2e   # Playwright tests
 ```
 
