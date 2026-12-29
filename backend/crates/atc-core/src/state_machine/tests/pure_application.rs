@@ -398,17 +398,21 @@ fn not_stale_completed_job() {
     );
 }
 
-/// A `Waiting` job is never stale, however old: `JobStatus::transition_to`
-/// has no `Waiting -> Completed` arm, so it can never be force-completed.
+/// A `Waiting` job is stale after 35 days, whatever the threshold is.
 #[test]
-fn not_stale_waiting_job_regardless_of_age() {
+fn waiting_job_is_stale_only_after_35_days() {
     let now = fixed_test_timestamp();
-    let last_activity = now - chrono::Duration::hours(100);
     let threshold = Duration::from_hours(48);
+    let limit = chrono::Duration::days(35);
+    let second = chrono::Duration::seconds(1);
 
     assert!(
-        !is_stale_job(JobStatus::Waiting, last_activity, now, threshold),
-        "a Waiting job can never transition to Completed and must never be a sweep candidate"
+        !is_stale_job(JobStatus::Waiting, now - limit + second, now, threshold),
+        "the job can still be waiting for approval on GitHub"
+    );
+    assert!(
+        is_stale_job(JobStatus::Waiting, now - limit - second, now, threshold),
+        "GitHub has cancelled the run by now"
     );
 }
 

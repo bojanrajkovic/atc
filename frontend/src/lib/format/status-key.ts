@@ -126,8 +126,8 @@ function conclusionToKey(conclusion: RunConclusion): StatusKey {
  * Accepts Pick<Job, 'status' | 'conclusion'> to allow lightweight test inputs.
  */
 export function resolveJobStatusKey(job: Pick<Job, 'status' | 'conclusion'>): StatusKey {
-  if (job.status === 'Queued') return 'Queued'
-  if (job.status === 'Waiting') return 'InProgress'
+  // A job waiting for approval hasn't started, so the dashboard shows it as queued.
+  if (job.status === 'Queued' || job.status === 'Waiting') return 'Queued'
   if (job.status === 'InProgress') return 'InProgress'
   // job.status === 'Completed' — must be exhaustive on JobConclusion.
   if (job.conclusion === null) return 'Cancelled' // bare-Completed fallback

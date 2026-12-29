@@ -176,8 +176,8 @@ describe('format/status-key', () => {
       expect(resolveJobStatusKey({ status: 'Queued', conclusion: null })).toBe('Queued')
     })
 
-    it('returns InProgress when status is Waiting', () => {
-      expect(resolveJobStatusKey({ status: 'Waiting', conclusion: null })).toBe('InProgress')
+    it('returns Queued when status is Waiting', () => {
+      expect(resolveJobStatusKey({ status: 'Waiting', conclusion: null })).toBe('Queued')
     })
 
     it('returns InProgress when status is InProgress', () => {

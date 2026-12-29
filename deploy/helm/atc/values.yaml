@@ -187,8 +187,9 @@ config:
   #
   # After this long with no observed webhook activity, a non-terminal run
   # or job is force-completed with conclusion "Stale" through the normal
-  # outbox/NOTIFY write path. Restart-only, same reload posture as
-  # outboxRetention/displayTtl above.
+  # outbox/NOTIFY write path. A job waiting for approval is completed after a
+  # fixed 35 days instead, because GitHub cancels every run after 35 days.
+  # Restart-only, same reload posture as outboxRetention/displayTtl above.
   #
   # Set to `null` to disable the sweep entirely. Since ATC_STALENESS_THRESHOLD
   # (an env var) always overrides the config file, a plain string here can

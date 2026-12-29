@@ -14,7 +14,7 @@ use std::time::Duration;
 use atc_core::{
     Clock, JobConclusion, JobId, PersistError, RepoId, RunConclusion, RunId, RunnerInfo, Step,
     event::{JobEvent, JobEventEnvelope, RunEvent, RunEventEnvelope},
-    state_machine::is_stale_job,
+    state_machine::{WAITING_JOB_STALE_AFTER, is_stale_job},
 };
 
 use crate::TracedPool;
@@ -77,19 +77,17 @@ async fn sweep_stale_jobs(
 ) -> Result<u64, PersistError> {
     let cutoff = now - chrono_threshold(threshold);
 
-    // Excludes `Waiting`: mirrors `is_stale_job` (atc-core) — `Waiting ->
-    // Completed` is not a valid FSM transition, so a `Waiting` job can never
-    // be force-completed; selecting one here would only waste a row lock on
-    // a predicated UPSERT that's guaranteed to reject.
+    // This condition must match `is_stale_job` (atc-core).
     let candidate_ids: Vec<i64> = sqlx::query_scalar!(
         r#"
         SELECT id FROM jobs
-         WHERE status = ANY(ARRAY['Queued', 'InProgress'])
-           AND updated_at < $1
+         WHERE (status = ANY(ARRAY['Queued', 'InProgress']) AND updated_at < $1)
+            OR (status = 'Waiting' AND updated_at < $2)
          ORDER BY id
-         LIMIT $2
+         LIMIT $3
         "#,
         cutoff,
+        now - WAITING_JOB_STALE_AFTER,
         STALENESS_SWEEP_BATCH_CAP,
     )
     .fetch_all(pool)
@@ -250,10 +248,8 @@ async fn sweep_stale_runs(
     // `jobs.run_attempt >= runs.run_attempt` mirrors `read_all_jobs`'s filter
     // (reads.rs): a re-run's superseded lower-attempt jobs stay in the table
     // forever and must not count as "live" for the CURRENT attempt. Without
-    // this, a zombie `Waiting` job left over from attempt 1 (jobs sweep never
-    // completes `Waiting` — see `sweep_stale_jobs`) would permanently shield
-    // attempt 2's run row from ever being swept, even once attempt 2 itself
-    // goes stale.
+    // this, a `Waiting` job left over from attempt 1 could delay the sweep of
+    // attempt 2's run by up to 35 days.
     let candidate_ids: Vec<i64> = sqlx::query_scalar!(
         r#"
         SELECT id FROM runs
