@@ -24,7 +24,7 @@ ATC consumes the same webhook stream GitHub already sends to your repositories, 
 
 **Per-step visibility** — click a run to open the slide-over detail panel: job blocks with full step timelines, runner assignment, and duration. The panel scrolls to the selected job so deep-link semantics work across reconnects.
 
-**Runner pool saturation** — a row of cards above the board groups jobs by runner label set. It shows how many jobs are waiting for a runner, the longest wait, and how busy each pool is. Operator declares the pool ceiling in Helm values (`runnerPools[].capacity`); bounded pools render a saturation bar (color-coded against threshold), pools declared `capacity: null` say that they have no limit, observed-but-undeclared pools show only a count.
+**Runner pool saturation** — a row of cards above the board groups jobs by runner label set. The cards show how many jobs are waiting for a runner, how long the oldest one has waited, and how busy each pool is. The operator sets each pool's limit in Helm values (`runnerPools[].capacity`). A pool with a limit has a saturation bar, colored by how full the pool is. A pool with `capacity: null` is labeled "no limit", and an undeclared pool shows only its count.
 
 **Hot-reload pool config** — edits to the `runnerPools` ConfigMap propagate live (no pod roll) within ~90 seconds end-to-end. The frontend swaps the capacity bars on the next WS frame.
 

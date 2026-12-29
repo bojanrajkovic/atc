@@ -122,9 +122,7 @@ test.describe('Runner pool capacity', () => {
     await expect(fill).toHaveAttribute('style', /width: 100%/)
   })
 
-  test('pools without a declaration render no CapacityBar and no "no limit" text', async ({
-    page,
-  }) => {
+  test('an undeclared pool shows only its count', async ({ page }) => {
     await page.route('**/v1/state', (route) => {
       route.fulfill({
         contentType: 'application/json',
@@ -151,7 +149,7 @@ test.describe('Runner pool capacity', () => {
     await expect(page.getByText(/no limit/)).toHaveCount(0)
   })
 
-  test('pools declared with capacity null render no CapacityBar and say there is no limit', async ({
+  test('a pool declared with capacity null shows "no limit" instead of a CapacityBar', async ({
     page,
   }) => {
     await page.route('**/v1/state', (route) => {

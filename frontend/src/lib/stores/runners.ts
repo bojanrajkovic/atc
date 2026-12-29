@@ -73,7 +73,7 @@ export function computePoolStats(
   })
 }
 
-/** Returns the jobs that use a runner or can still get one. */
+/** Returns the jobs that are using a runner or waiting for one. */
 function liveJobs(state: Pick<RunState, 'runs' | 'jobsByRun'>): Job[] {
   // When a run is cancelled, GitHub doesn't send an event for its queued jobs, so a completed run
   // can still have jobs with the status `Queued`. Skip those jobs. Keep a job whose attempt is
@@ -92,7 +92,7 @@ export function runnerPools(
   return computePoolStats(liveJobs(state), state.runnerPoolCapacities)
 }
 
-/** Returns when the job that has waited longest for a runner was created, or null if none waits. */
+/** Returns the creation time of the queued job that has waited longest, or null if none is queued. */
 export function oldestQueuedAt(state: Pick<RunState, 'runs' | 'jobsByRun'>): string | null {
   const queuedAt = liveJobs(state)
     .filter((job) => job.status === 'Queued')

@@ -80,11 +80,11 @@ The palette store is separate from the UI store because its query changes on eve
 
 ## Layout
 
-A row of number cards sits above the board: the jobs waiting for a runner, then one card per pool. The cards wrap on a wide screen, so every pool stays visible.
+The board has a row of cards above it. The first card shows how many jobs are waiting for a runner, and each of the others shows one pool. On a wide screen, the cards wrap. They take at most about a third of the window's height, and scroll if they don't fit.
 
-On a phone, the cards scroll sideways in one row, and the user swipes between the board's columns. Each column is slightly narrower than the screen, so the edge of the next one shows. The snapping is plain CSS.
+On a phone, the cards scroll sideways in one row, and the user swipes between the board's columns. Each column is slightly narrower than the screen, so the edge of the next one shows. When a swipe ends, CSS scroll snapping aligns the board to a column.
 
-"Longest wait" counts from the job's `createdAt`. GitHub sends the `queued` event when a job is ready for a runner, not while it waits for the jobs it depends on, so the time isn't inflated by those jobs.
+The first card also shows the longest wait, measured from the job's `createdAt`. GitHub sends a job's `queued` event only after the jobs that it depends on finish, so the wait doesn't include the time those jobs took.
 
 ## Dialogs and focus
 

@@ -34,7 +34,7 @@ describe('RunnerBar', () => {
     expect(pool().getByText('+1 queued')).toBeTruthy()
   })
 
-  it('says that a pool declared without a limit has none', () => {
+  it('shows "no limit" for a pool declared without a limit', () => {
     loadLinuxPool([{ labels: ['linux'], capacity: null }])
     render(<RunnerBar />)
     expect(pool().queryByRole('meter')).toBeNull()

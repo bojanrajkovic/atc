@@ -14,7 +14,6 @@ export function useRunnerPools(): readonly RunnerPoolStats[] {
   return runnerPools(useStore(runStore, useShallow(selectJobState)))
 }
 
-/** Returns when the job that has waited longest for a runner was created, or null if none waits. */
 export function useOldestQueuedAt(): string | null {
   return oldestQueuedAt(useStore(runStore, useShallow(selectJobState)))
 }

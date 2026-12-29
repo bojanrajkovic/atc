@@ -93,7 +93,7 @@ test.describe('Responsive layout', () => {
     expect(await left('In progress')).toBeGreaterThan(300)
     expect(await left('In progress')).toBeLessThan(390)
 
-    // Too short a swipe to reach the next column without snapping.
+    // This swipe is too short to reach the next column unless the board snaps to it.
     await page.locator('[data-kanban-grid]').evaluate((grid) => grid.scrollBy(250, 0))
     await expect.poll(() => left('In progress')).toBeCloseTo(16, 0)
   })
