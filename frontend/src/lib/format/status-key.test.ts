@@ -85,7 +85,6 @@ describe('format/status-key', () => {
   describe('Bare-Completed fallback returns Cancelled', () => {
     it('returns Cancelled when status is Completed and conclusion is null', () => {
       const result = resolveStatusKey({ status: 'Completed', conclusion: null })
-      // Bare-Completed fallback (see docs/design-plans/2026-04-17-run-cards.md, "StatusKey normalization at the boundary")
       expect(result).toBe('Cancelled')
     })
   })

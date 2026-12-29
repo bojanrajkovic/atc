@@ -63,8 +63,6 @@ just build    # Production build
 - `.release-please-manifest.json` — Version tracker for release-please
 - `docs/architecture/` — Architecture docs (created as features ship)
 - `docs/architecture-decisions/` — ADRs
-- `docs/design-plans/` — Feature design plans
-- `docs/ideation/` — Pre-code design artifacts, research, and prototype
 
 ## Documentation Map
 
@@ -76,10 +74,7 @@ just build    # Production build
 | Menubar app (macOS) | `docs/architecture/menubar-app.md` |
 | Observability (metrics + spans + OTel pipeline) | `docs/architecture/metrics.md` |
 | Architecture decisions (ADRs) | `docs/architecture-decisions/` |
-| Design plans | `docs/design-plans/` |
-| Pre-code design & research | `docs/ideation/` (architecture research, UI design, prototype, competitive analysis) |
 | Design system config | `.impeccable.md` |
-| Planning & design workflow | `docs/planning-workflow.md` |
 | Implementation guidance | `docs/implementation-guidance.md` |
 | Human workflows & conventions | `CONTRIBUTING.md` |
 
@@ -98,7 +93,6 @@ This project uses a six-layer documentation model with a strict non-duplication 
 - **Non-duplication rule:** Don't put content into CLAUDE.md that lives in another canonical doc — point and link instead. Full rule + the six-layer model in [`docs/documentation-system.md`](docs/documentation-system.md).
 - **Slim directory-level CLAUDE.md (two-tier):** Every domain subdirectory gets a CLAUDE.md with a Tier 1 skeleton (Purpose + pointer to canonical doc); Tier 2 Sharp edges accrete reactively from observed agent failures, not pre-authored. Template, exemplars, and full rule in [`docs/documentation-system.md`](docs/documentation-system.md) § "Directory-Level CLAUDE.md Files".
 - **AGENTS.md symlinks:** Every CLAUDE.md gets a sibling `AGENTS.md` symlink (`ln -s CLAUDE.md AGENTS.md`). The `scripts/check-agents-symlinks.sh` pre-push gate enforces this; create both files together when standing up a new domain dir.
-- **Implementation reads the plan:** When starting implementation from a design plan in `docs/design-plans/`, read `docs/implementation-guidance.md` before writing any code.
 - **Cargo and workspace-rooted tools need absolute paths:** `cargo`, `cargo nextest`, `git grep`, `rg` invocations from the implementing agent must be prefixed with `cd /Users/brajkovic/Projects/atc/backend && ...` (cargo) or `cd /Users/brajkovic/Projects/atc && ...` (workspace-rooted greps). The Bash tool resets cwd between calls — relative `cd backend &&` is bug-prone because the prior cwd may have moved.
 
 ## Commit Format

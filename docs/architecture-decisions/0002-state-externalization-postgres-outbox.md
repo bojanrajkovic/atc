@@ -24,8 +24,7 @@ This works for `replicaCount = 1`. It does not work for `replicaCount > 1`:
 
 This ADR makes the storage-architecture decisions that unblock multi-replica.
 Issue [#7](https://github.com/bojanrajkovic/atc/issues/7) is the umbrella
-work item. Design research is in
-[`docs/architecture/state-externalization-research/`](../architecture/state-externalization-research/README.md).
+work item.
 
 This ADR is paired with [ADR 0003](./0003-state-cursor-contract-and-operator-policy.md),
 which covers the wire-contract changes (cursor semantics, ordering relaxation,
@@ -265,9 +264,5 @@ catch-up runs through the snapshot path, not through the live WS forwarder.
 - ADR 0003 — [`last_seq` cursor and multi-replica operator policy](./0003-state-cursor-contract-and-operator-policy.md)
 - ADR 0004 — [Frontend-derived pool stats](./0004-frontend-derived-pool-stats.md) (supersedes original Decision 4)
 - Issue: [#7 — design: externalize live state to support multi-replica deployments](https://github.com/bojanrajkovic/atc/issues/7)
-- Research: [`docs/architecture/state-externalization-research/`](../architecture/state-externalization-research/README.md)
-  - [`backend-architecture.md`](../architecture/state-externalization-research/backend-architecture.md) — alternative comparison and recommended ADR positions
-  - [`overlap-and-forwarding.md`](../architecture/state-externalization-research/overlap-and-forwarding.md) — wake-up coalescing, leader-election analysis
-  - [`rollout-and-implementation.md`](../architecture/state-externalization-research/rollout-and-implementation.md) — phased rollout plan
 - Current architecture: [`docs/architecture/backend-server.md`](../architecture/backend-server.md)
   (§ AppState, § SeqEvent Sidecar Contract, § Webhook Ingestion, § REST State Snapshot)

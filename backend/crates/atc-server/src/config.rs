@@ -599,13 +599,12 @@ pub fn reload_runner_pools(path: &Path) -> Result<Vec<RunnerPoolCapacity>, Reloa
 
 /// Snapshot of scalar `Config` fields captured at process startup.
 ///
-/// The hot-reload watcher restricts itself to `runner_pools` (Decision 9 in
-/// `docs/design-plans/2026-05-15-issue-172-hot-reload-runner-pools.md`).
-/// Scalar fields require per-field reload safety analysis and remain
-/// restart-only. The watcher diffs each reload's file against this snapshot
-/// and emits a `tracing::warn!` per changed scalar — diagnostic only, never
-/// applied — so operators editing a scalar know the change won't take effect
-/// until the next pod roll.
+/// The hot-reload watcher restricts itself to `runner_pools`. Scalar fields
+/// require per-field reload safety analysis and remain restart-only. The
+/// watcher diffs each reload's file against this snapshot and emits a
+/// `tracing::warn!` per changed scalar — diagnostic only, never applied — so
+/// operators editing a scalar know the change won't take effect until the next
+/// pod roll.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScalarSnapshot {
     pub http_addr: SocketAddr,

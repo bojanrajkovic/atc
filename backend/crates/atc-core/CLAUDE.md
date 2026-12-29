@@ -24,4 +24,3 @@ Invariants enforced by the pure transition functions and verified by unit + prop
 
 - Architecture: `docs/architecture/backend-server.md` § Domain model and state-machine invariants
 - ADR-0008: `docs/architecture-decisions/0008-persistence-crate-split.md`
-- Design plan: `docs/design-plans/2026-04-09-core-domain-model.md`

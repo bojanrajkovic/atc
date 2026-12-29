@@ -118,4 +118,3 @@ output tree.
 - `backend/crates/atc-server/src/assets.rs` — runtime asset handler implementation
 - `backend/crates/atc-server/Cargo.toml` — `rust-embed` dependency
 - `Dockerfile` — multi-stage build ordering (frontend → planner → deps → builder → distroless runtime)
-- `docs/ideation/architecture-research.md` — original "single binary serves everything" framing
