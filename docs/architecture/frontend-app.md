@@ -31,6 +31,8 @@ stateDiagram-v2
 
 Retries back off exponentially, and a successful connection resets the count.
 
+During the first attempt, the app shows a skeleton in place of the runner cards and the board. If that attempt fails, the board shows "Connecting…" instead, because a skeleton would suggest that the data is about to appear.
+
 Browsers don't report the HTTP status of a failed WebSocket upgrade. When one fails, the client requests `/v1/state` to find out whether it was a 401 or an outage. The request has a 5-second limit, and anything but a 401 counts as an outage.
 
 On a 401, the client clears all runs before it shows the login screen. The user may have lost access to what was on screen.

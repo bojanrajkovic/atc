@@ -14,11 +14,14 @@ test.describe('App shell', () => {
     await expect(page.getByRole('status', { name: /connecting/i })).toBeVisible()
   })
 
-  test('runner bar shows empty state without backend', async ({ page }) => {
+  test('the empty board replaces the skeleton when the first attempt fails', async ({ page }) => {
+    await page.routeWebSocket('**/v1/ws', () => {})
+    await page.route('**/v1/state', (route) => route.fulfill({ status: 503 }))
     await page.goto('/')
 
-    // RunnerBar shows the empty-state copy when no runners have reported.
     await expect(page.getByText('No active runners')).toBeVisible()
+    await expect(page.getByText('Connecting…')).toBeVisible()
+    await expect(page.getByTestId('dashboard-skeleton')).toHaveCount(0)
   })
 
   test('runner bar renders pool indicators with mock data', async ({ page }) => {

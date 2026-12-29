@@ -4,6 +4,7 @@ import { useVisibleColumns } from '@/hooks/use-columns'
 import { useRovingFocus } from '@/hooks/use-roving-focus'
 import { connectionStore } from '@/lib/stores/connection'
 import { uiStore } from '@/lib/stores/ui'
+import { BOARD_CLASS } from './dashboard-layout'
 import { EmptyState } from './EmptyState'
 import { KanbanColumn } from './KanbanColumn'
 import { PoolFilterPill } from './PoolFilterPill'
@@ -45,12 +46,7 @@ export function KanbanBoard() {
       )}
       {/* On a phone or small tablet, the board scrolls sideways between columns, so Motion needs
           layoutScroll to add the scroll offset when it measures cards. */}
-      <motion.div
-        layoutScroll
-        data-kanban-grid
-        className="thin-scrollbar grid min-h-0 min-w-0 flex-1 gap-4 p-4 max-lg:snap-x max-lg:snap-mandatory max-lg:scroll-px-4 max-lg:auto-cols-[86%] max-lg:grid-flow-col max-lg:grid-rows-1 max-lg:overflow-x-auto sm:max-lg:auto-cols-[46%] lg:grid-cols-3"
-        {...boardProps}
-      >
+      <motion.div layoutScroll data-kanban-grid className={BOARD_CLASS} {...boardProps}>
         <KanbanColumn
           title="Queued"
           headingId="kanban-col-queued"
