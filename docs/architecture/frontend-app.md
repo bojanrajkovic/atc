@@ -88,22 +88,31 @@ The first card also shows the longest wait, measured from the job's `createdAt`.
 
 ## Dialogs and focus
 
-The command palette and the run detail panel can be open together. They're siblings that both render into `<body>`, which matters in three ways:
+The command palette and the run dialog can be open together. They're siblings that both render into `<body>`, which matters in three ways:
 
 - **Escape closes the newest one first.** Base UI handles this. In the palette's theme list, Escape goes back to the main list instead.
-- **Only the panel's backdrop darkens the page.** A CSS rule makes the palette's backdrop transparent. The transparent backdrop still covers the page, because clicking it closes the palette.
-- **Closing the panel looks up the card again to restore focus.** A card is recreated when its run changes column, so a saved element would be gone. The lookup uses the card's `data-run-id`.
+- **Only the run dialog's backdrop darkens the page.** A CSS rule makes the palette's backdrop transparent. The transparent backdrop still covers the page, because clicking it closes the palette.
+- **Closing the run dialog looks up the card again to restore focus.** A card is recreated when its run changes column, so a saved element would be gone. The lookup uses the card's `data-run-id`.
 
 Arrow keys move between cards in the kanban. Only one card is in the tab order at a time. Arrow-key navigation stops when a dialog opens, because focus leaves the board. If the focused card disappears, focus moves to the run's new card, or to the first card on the board when the run is gone.
 
 ## Deep links
 
-`?run=<id>` opens a run's detail panel. `uiStore.selectedRunId` is the source of truth, and the URL follows it.
+`?run=<id>` opens a run's dialog. `uiStore.selectedRunId` is the source of truth, and the URL follows it.
 
 - The URL is read once, after the first snapshot loads. Before that, the store can't tell whether the run exists.
 - Until then, nothing writes to the URL. Otherwise the empty selection would erase the link.
 - A link to an unknown run is removed with `replaceState`. `pushState` would trap the back button.
 - Run IDs are compared as `bigint`. They can be too large for a JavaScript number, and comparing URL strings would add false history entries.
+
+## Job timeline
+
+The run dialog shows each job as a bar on one time axis. The dashed part is the wait for a runner, and the solid part is the time it ran. A job opens to show its steps. Failed jobs, a run's only job, and a job picked in the command palette start open.
+
+- The axis starts when the first job was created. It ends now, or when the last job ended if the run is complete.
+- Jobs are in the order they were created, so rows don't move while the user reads them.
+- GitHub reports that some skipped jobs ended before they started. Those get a mark instead of a bar.
+- GitHub sends no event for a queued job when its run is cancelled. Its bar shows it waiting until the last job ended.
 
 ## Notices
 

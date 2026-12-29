@@ -154,11 +154,13 @@
 }
 
 /*
- * The command palette can open over the detail panel, and two backdrops would darken the page
- * twice. This rule makes the palette's backdrop transparent. The backdrop still covers the page,
+ * The command palette can open over the run dialog, and two backdrops would darken the page twice.
+ * This rule makes the palette's backdrop transparent. The backdrop still covers the page,
  * because clicking it closes the palette.
  */
-body:has([data-slot="sheet-overlay"]) [data-slot="dialog-overlay"] {
+body:has(.run-dialog)
+  [data-slot="dialog-portal"]:not(:has(.run-dialog))
+  [data-slot="dialog-overlay"] {
   background: none;
   backdrop-filter: none;
 }

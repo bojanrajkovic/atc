@@ -4,7 +4,13 @@ import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { computeDurationText } from '@/lib/format/duration-text'
 import { summarizeRunners } from '@/lib/format/runners'
 import { resolveStatusKey, statusKeyToHumanLabel, statusStyle } from '@/lib/format/status-key'
@@ -14,7 +20,7 @@ import { connectionStore } from '@/lib/stores/connection'
 import { currentJobs, runStore } from '@/lib/stores/runs'
 import { uiStore } from '@/lib/stores/ui'
 import type { WorkflowRun } from '@/lib/types/generated/WorkflowRun'
-import { JobBlock } from './JobBlock'
+import { JobTimeline } from './JobTimeline'
 import { StatusIcon } from './StatusIcon'
 
 function RunDetails({ run }: { run: WorkflowRun }) {
@@ -36,7 +42,7 @@ function RunDetails({ run }: { run: WorkflowRun }) {
 
   return (
     <>
-      <SheetHeader className="panel-header flex-row items-start gap-4">
+      <DialogHeader className="run-header flex-row items-start gap-4 p-4">
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
           <Badge
             variant="outline"
@@ -47,7 +53,9 @@ function RunDetails({ run }: { run: WorkflowRun }) {
             <StatusIcon value={statusKey} />
             <span aria-hidden="true">{statusKeyToHumanLabel(statusKey)}</span>
           </Badge>
-          <SheetTitle className="text-lg leading-snug wrap-anywhere">{run.displayTitle}</SheetTitle>
+          <DialogTitle className="text-lg leading-snug wrap-anywhere">
+            {run.displayTitle}
+          </DialogTitle>
         </div>
         <a
           href={run.htmlUrl}
@@ -58,13 +66,13 @@ function RunDetails({ run }: { run: WorkflowRun }) {
           Go to run
           <ArrowUpRightIcon data-icon="inline-end" />
         </a>
-        <SheetClose
-          render={<Button variant="ghost" size="icon-sm" aria-label="Close detail panel" />}
+        <DialogClose
+          render={<Button variant="ghost" size="icon-sm" aria-label="Close run details" />}
         >
           <XIcon />
-        </SheetClose>
-      </SheetHeader>
-      <dl className="meta-grid grid grid-cols-2 gap-4 border-t p-4">
+        </DialogClose>
+      </DialogHeader>
+      <dl className="meta-grid grid grid-cols-2 gap-4 border-t p-4 sm:grid-cols-3">
         {fields.map(([label, value]) => (
           <div key={label} className="flex min-w-0 flex-col gap-0.5">
             <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -72,26 +80,24 @@ function RunDetails({ run }: { run: WorkflowRun }) {
           </div>
         ))}
       </dl>
-      <div className="job-blocks thin-scrollbar min-h-0 flex-1 overflow-y-auto">
-        {jobs.map((job) => (
-          <JobBlock key={job.id} job={job} />
-        ))}
+      <div className="job-timeline thin-scrollbar min-h-0 flex-1 overflow-y-auto border-t p-4">
+        <JobTimeline run={run} jobs={jobs} />
       </div>
     </>
   )
 }
 
-export function RunDetailPanel() {
+export function RunDialog() {
   const selectedRunId = useStore(uiStore, (s) => s.selectedRunId)
   const run = useStore(runStore, (s) =>
     selectedRunId === null ? undefined : s.runs.get(selectedRunId),
   )
 
-  // Keeps the last run on screen while the panel slides out.
+  // Keeps the last run on screen while the dialog fades out.
   const [shownRun, setShownRun] = useState(run)
   if (run !== undefined && run !== shownRun) setShownRun(run)
 
-  // Closes the panel when its run disappears. Until the snapshot loads, every run looks missing.
+  // Closes the dialog when its run disappears. Until the snapshot loads, every run looks missing.
   const isConnected = useStore(connectionStore, (s) => s.status === 'connected')
   const isMissing = isConnected && selectedRunId !== null && run === undefined
   useEffect(() => {
@@ -99,19 +105,20 @@ export function RunDetailPanel() {
   }, [isMissing])
 
   return (
-    <Sheet
+    <Dialog
       open={run !== undefined}
       onOpenChange={(open) => {
         if (!open) uiStore.setState({ selectedRunId: null })
       }}
     >
-      <SheetContent
+      <DialogContent
         showCloseButton={false}
-        className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
+        // The top edge is fixed, so the dialog doesn't jump when a job opens and changes its height.
+        className="run-dialog top-4 flex max-h-[calc(100dvh-2rem)] translate-y-0 flex-col gap-0 p-0 sm:top-[8dvh] sm:max-h-[84dvh] sm:max-w-4xl"
         finalFocus={() => findCardButton(shownRun?.id ?? null)}
       >
         {shownRun !== undefined && <RunDetails run={shownRun} />}
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   )
 }

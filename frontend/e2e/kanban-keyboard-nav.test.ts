@@ -663,25 +663,25 @@ test.describe('Suspension via natural focus scoping', () => {
     expect(await focusedRunId(page)).toBe('1')
   })
 
-  test('kanban-keyboard-nav — panel open: ArrowDown does not move kanban focus', async ({
+  test('kanban-keyboard-nav — run dialog open: ArrowDown does not move kanban focus', async ({
     page,
   }) => {
     await seedQueued(page, 3)
     await focusFirstCard(page)
     expect(await focusedRunId(page)).toBe('1')
 
-    // Open panel by clicking the card's activator button
+    // Open the run dialog by clicking the card's activator button
     await page.locator('article.run-card[data-run-id="1"]').locator('.run-card-activate').click()
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 })
 
-    // Panel is open — focus is trapped inside the Sheet dialog.
+    // The run dialog is open, so focus is trapped inside it.
     // Press ArrowDown: focus is NOT inside the kanban grid, so roving action does not fire.
     await page.keyboard.press('ArrowDown')
     await page.waitForTimeout(50)
 
     // Verify via store state: the roving context's focusedRunId should still be 1
     // (or null, having fallen back to initialFocusRunId=1). The behavioral check is that
-    // the panel is still open (focus not leaked back into kanban).
+    // the dialog is still open (focus not leaked back into kanban).
     const panelStillOpen = await page.evaluate(
       () => window.__stores!.uiStore.getState().selectedRunId !== null,
     )
@@ -710,18 +710,18 @@ test.describe('Suspension via natural focus scoping', () => {
     expect(tabindex0RunId).toBe('1')
   })
 
-  test('kanban-keyboard-nav — both palette and panel stacked: ArrowDown affects neither', async ({
+  test('kanban-keyboard-nav — both palette and run dialog stacked: ArrowDown affects neither', async ({
     page,
   }) => {
     await seedQueued(page, 3)
     await focusFirstCard(page)
     expect(await focusedRunId(page)).toBe('1')
 
-    // Open the panel
+    // Open the dialog
     await page.locator('article.run-card[data-run-id="1"]').locator('.run-card-activate').click()
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 })
 
-    // Open palette on top of panel
+    // Open the palette on top of the run dialog
     await page.keyboard.press(`${cmdOrCtrl}+k`)
     await expect(page.locator('input[role="combobox"]')).toBeFocused({ timeout: 3_000 })
 
@@ -739,18 +739,18 @@ test.describe('Suspension via natural focus scoping', () => {
     ).not.toBeNull()
   })
 
-  test('kanban-keyboard-nav — after panel closes, ArrowDown resumes kanban navigation', async ({
+  test('kanban-keyboard-nav — after the run dialog closes, ArrowDown resumes kanban navigation', async ({
     page,
   }) => {
     await seedQueued(page, 2)
     await focusFirstCard(page)
     expect(await focusedRunId(page)).toBe('1')
 
-    // Open the panel from the first card
+    // Open the dialog from the first card
     await page.locator('article.run-card[data-run-id="1"]').locator('.run-card-activate').click()
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 })
 
-    // Close the panel via Escape
+    // Close the dialog via Escape
     await pressEscape(page)
     await page.waitForFunction(() => window.__stores!.uiStore.getState().selectedRunId === null, {
       timeout: 3_000,
@@ -856,7 +856,7 @@ test.describe('Card-stable transitions and lost-trigger restoration', () => {
     expect(await focusedRunId(page)).toBe('1')
   })
 
-  test('kanban-keyboard-nav — panel close with evicted trigger card: focus lands on initial card, not body', async ({
+  test('kanban-keyboard-nav — run dialog close with evicted trigger card: focus lands on initial card, not body', async ({
     page,
   }) => {
     // Seed 3 queued runs. Focus queued-1.
@@ -864,12 +864,12 @@ test.describe('Card-stable transitions and lost-trigger restoration', () => {
     await focusFirstCard(page)
     expect(await focusedRunId(page)).toBe('1')
 
-    // Open panel by clicking queued-1's activator button.
+    // Open the run dialog by clicking queued-1's activator button.
     await page.locator('article.run-card[data-run-id="1"]').locator('.run-card-activate').click()
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 })
 
-    // Remove run 1, as retention does. The panel closes, and focus should move to the first card
-    // on the board because the card that opened the panel is gone.
+    // Remove run 1, as retention does. The dialog closes, and focus should move to the first card
+    // on the board because the card that opened the dialog is gone.
     await page.evaluate(() => {
       window.__stores!.runStore.setState(({ runs }) => ({
         runs: new Map([...runs].filter(([id]) => id !== 1n)),

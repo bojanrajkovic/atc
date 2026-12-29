@@ -7,11 +7,11 @@ import { connectionStore } from '@/lib/stores/connection'
 import { paletteStore } from '@/lib/stores/palette'
 import { runStore } from '@/lib/stores/runs'
 import { uiStore } from '@/lib/stores/ui'
-import { createMockJob, createMockRun } from '@/lib/test-utils/factories'
+import { createMockJob, createMockRun, createMockStep } from '@/lib/test-utils/factories'
 import { resetStores } from '@/lib/test-utils/store'
 import { CommandPalette } from './CommandPalette'
 import { KanbanBoard } from './KanbanBoard'
-import { RunDetailPanel } from './RunDetailPanel'
+import { RunDialog } from './RunDialog'
 
 const first = createMockRun({ id: 1n, displayTitle: 'First' })
 const second = createMockRun({ id: 2n, displayTitle: 'Second', status: 'InProgress' })
@@ -25,12 +25,12 @@ beforeEach(() => {
 const focusedRun = () =>
   document.activeElement?.closest<HTMLElement>('.run-card')?.dataset.runId ?? null
 
-describe('focus after the panel closes', () => {
+describe('focus after the run dialog closes', () => {
   async function openAndClose(whileOpen: () => void = () => {}) {
     render(
       <>
         <KanbanBoard />
-        <RunDetailPanel />
+        <RunDialog />
       </>,
     )
     await userEvent.click(screen.getByRole('button', { name: /^Second/ }))
@@ -62,30 +62,42 @@ describe('focus after the panel closes', () => {
   })
 })
 
-it('scrolls to the selected job once, then clears the selected job', async () => {
-  runStore.getState().loadSnapshot([first], [createMockJob({ id: 9n, runId: 1n })])
+it('opens the selected job and scrolls to it once, then clears the selected job', async () => {
+  const jobs = [8n, 9n].map((id) => createMockJob({ id, runId: 1n, steps: [createMockStep()] }))
+  runStore.getState().loadSnapshot([first], jobs)
   const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
   uiStore.getState().openRun(1n, 9n)
-  render(<RunDetailPanel />)
+  render(<RunDialog />)
 
   await waitFor(() => expect(uiStore.getState().selectedJobId).toBeNull())
   expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'start', behavior: 'smooth' })
   expect((scrollIntoView.mock.contexts[0] as Element).id).toBe('job-9')
+  const openRows = screen
+    .getAllByRole('button', { expanded: true })
+    .map((button) => button.closest('.job-row')?.id)
+  expect(openRows).toEqual(['job-9'])
 })
 
-it('darkens the page once when the palette opens over the panel', async () => {
+it('darkens the page once when the palette opens over the run dialog', async () => {
   uiStore.getState().openRun(1n)
   render(
     <>
-      <RunDetailPanel />
+      <RunDialog />
       <CommandPalette />
     </>,
   )
   act(() => paletteStore.getState().open())
 
-  const overlay = (slot: string) => document.querySelector(`[data-slot="${slot}"]`) as Element
-  await waitFor(() => expect(overlay('dialog-overlay')).not.toBeNull())
-  const background = (slot: string) => getComputedStyle(overlay(slot)).backgroundColor
-  expect(background('sheet-overlay')).not.toBe('rgba(0, 0, 0, 0)')
-  expect(background('dialog-overlay')).toBe('rgba(0, 0, 0, 0)')
+  const backgrounds = () =>
+    [...document.querySelectorAll('[data-slot="dialog-portal"]')].map((portal) => {
+      const overlay = portal.querySelector('[data-slot="dialog-overlay"]') as Element
+      const isRunDialog = portal.querySelector('.run-dialog') !== null
+      return [isRunDialog, getComputedStyle(overlay).backgroundColor !== 'rgba(0, 0, 0, 0)']
+    })
+  await waitFor(() =>
+    expect(backgrounds()).toEqual([
+      [true, true],
+      [false, false],
+    ]),
+  )
 })

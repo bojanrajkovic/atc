@@ -75,7 +75,7 @@ describe('RunCard', () => {
     expect(duration?.textContent).toBe('2:01')
   })
 
-  it('opens the detail panel on click', () => {
+  it('opens the run dialog on click', () => {
     renderCard({ id: 42n })
     fireEvent.click(screen.getByRole('button'))
     expect(uiStore.getState().selectedRunId).toBe(42n)

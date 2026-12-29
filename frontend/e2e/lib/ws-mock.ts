@@ -114,7 +114,7 @@ export function makeRunEvent(
   const data = createMockRunEvent({
     runId: BigInt(fields.runId),
     // Keep the runId-parametrized URL the inline literal used to emit — some
-    // specs (run-detail-panel) assert the external link href against it.
+    // specs (run-dialog) assert the external link href against it.
     htmlUrl: `https://github.com/test-org/test-repo/actions/runs/${fields.runId}`,
     displayTitle: fields.displayTitle,
     createdAt: fields.createdAt,

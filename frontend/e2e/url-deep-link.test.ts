@@ -60,7 +60,7 @@ function getRelativeUrl(page: Page): Promise<string> {
 }
 
 test.describe('URL deep link', () => {
-  test('deep link — visiting /?run=<known-id> opens the panel and leaves the URL unchanged', async ({
+  test('deep link — visiting /?run=<known-id> opens the dialog and leaves the URL unchanged', async ({
     page,
   }) => {
     await preparePage(page, snapshotWith([makeWorkflowRun(1)]))
@@ -77,7 +77,7 @@ test.describe('URL deep link', () => {
     expect(await getRelativeUrl(page)).toBe('/?run=1')
   })
 
-  test('deep link — visiting /?run=<unknown-id> never opens the panel and strips run via replaceState', async ({
+  test('deep link — visiting /?run=<unknown-id> never opens the dialog and strips run via replaceState', async ({
     page,
   }) => {
     // Baseline: a normal goto('/') hydrates with no replaceState, so its
@@ -141,7 +141,7 @@ test.describe('URL deep link', () => {
     expect(await getHistoryLength(page)).toBe(lengthBefore + 1)
   })
 
-  test('deep link — closing the panel via Esc strips ?run= via pushState (history.length +1)', async ({
+  test('deep link — closing the dialog via Esc strips ?run= via pushState (history.length +1)', async ({
     page,
   }) => {
     await preparePage(page, snapshotWith([makeWorkflowRun(1)]))
@@ -149,7 +149,7 @@ test.describe('URL deep link', () => {
     await waitForConnected(page)
     await page.waitForSelector('article[data-run-id="1"]', { timeout: 5_000 })
 
-    // Open the panel via click so the open-write enters history.
+    // Open the dialog via click so the open-write enters history.
     await page.locator('article[data-run-id="1"] .run-card-activate').click()
     await page.waitForSelector('[role="dialog"]', { timeout: 5_000 })
     expect(await getRelativeUrl(page)).toBe('/?run=1')
@@ -163,7 +163,7 @@ test.describe('URL deep link', () => {
     expect(await getHistoryLength(page)).toBe(lengthBeforeClose + 1)
   })
 
-  test('deep link — open → close → back reopens the panel; forward closes it again', async ({
+  test('deep link — open → close → back reopens the dialog; forward closes it again', async ({
     page,
   }) => {
     await preparePage(page, snapshotWith([makeWorkflowRun(1)]))
@@ -278,10 +278,10 @@ test.describe('URL deep link', () => {
     await fresh.close()
   })
 
-  test('deep link — Esc-closing a deep-linked panel restores focus to the URL run card', async ({
+  test('deep link — Esc-closing a deep-linked run dialog restores focus to the URL run card', async ({
     page,
   }) => {
-    // The URL opened this panel, so closing it must focus the card of the run that it shows.
+    // The URL opened this dialog, so closing it must focus the card of the run that it shows.
     await preparePage(page, snapshotWith([makeWorkflowRun(1), makeWorkflowRun(2)]))
     await page.goto('/?run=1')
     await page.waitForSelector('[role="dialog"]', { timeout: 5_000 })
@@ -319,7 +319,7 @@ test.describe('URL deep link', () => {
     expect(focusedRunId).toBe('1')
   })
 
-  test('deep link — after Back, closing the panel focuses the card of the run that it showed', async ({
+  test('deep link — after Back, closing the dialog focuses the card of the run that it showed', async ({
     page,
   }) => {
     await preparePage(page, snapshotWith([makeWorkflowRun(1), makeWorkflowRun(2)]))
@@ -327,7 +327,7 @@ test.describe('URL deep link', () => {
     await waitForConnected(page)
 
     // Open run 1 then run 2 via direct store writes (clicking a second card
-    // while the sheet is open would close it via interactOutsideBehavior).
+    // while the dialog is open would close it via interactOutsideBehavior).
     await page.evaluate(() => {
       window.__stores!.uiStore.setState({ selectedRunId: 1n })
     })
@@ -372,13 +372,13 @@ test.describe('URL deep link', () => {
     expect(await getRelativeUrl(page)).toBe('/?run=1')
   })
 
-  test('deep link — stale popstate strips ?run= and closes the panel, keeping URL and UI in sync', async ({
+  test('deep link — stale popstate strips ?run= and closes the dialog, keeping URL and UI in sync', async ({
     page,
   }) => {
     // Scenario: history contains /?run=1 (later evicted), current state is on
     // /?run=2 with selectedRunId=2. Back-navigating to the stale entry must
     // strip the URL to `/` AND clear selectedRunId — otherwise URL says `/`
-    // while the panel still shows run 2, and a refresh or shared link would
+    // while the dialog still shows run 2, and a refresh or shared link would
     // silently lose the selection.
     await preparePage(page, snapshotWith([makeWorkflowRun(1), makeWorkflowRun(2)]))
     await page.goto('/')
@@ -408,7 +408,7 @@ test.describe('URL deep link', () => {
     await page.waitForFunction(() => window.location.search === '', { timeout: 3_000 })
 
     expect(await getRelativeUrl(page)).toBe('/')
-    // Panel closes — selectedRunId is cleared so URL and UI stay in sync.
+    // The dialog closes — selectedRunId is cleared so URL and UI stay in sync.
     expect(
       await page.evaluate(
         () => window.__stores!.uiStore.getState().selectedRunId?.toString() ?? null,

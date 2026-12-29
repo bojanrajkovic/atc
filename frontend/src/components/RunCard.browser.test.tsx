@@ -67,7 +67,7 @@ describe('peek', () => {
     await vi.waitFor(() => expect(peek()).toBeNull())
   })
 
-  it('closes when a click opens the detail panel', async () => {
+  it('closes when a click opens the run dialog', async () => {
     const { card, run } = renderCard()
     await userEvent.hover(card)
     await vi.waitFor(() => expect(peek()).not.toBeNull())
@@ -77,7 +77,7 @@ describe('peek', () => {
     await vi.waitFor(() => expect(peek()).toBeNull())
   })
 
-  it('opens the detail panel on Enter, although the card has no focus', async () => {
+  it('opens the run dialog on Enter, although the card has no focus', async () => {
     const { card, run } = renderCard()
     await userEvent.hover(card)
     await vi.waitFor(() => expect(peek()).not.toBeNull())

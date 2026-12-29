@@ -3,8 +3,8 @@ import { expect, test } from './lib/fixtures'
 import { pressEscape, setupMockedPage } from './lib/page-setup'
 import { makeJobCommittedEvent, makeRunEvent, sendWS } from './lib/ws-mock'
 
-/** Seed run id=1 and open the detail panel. Returns the canonical htmlUrl for run 1. */
-async function seedAndOpenPanel(
+/** Seed run id=1 and open the run dialog. Returns the canonical htmlUrl for run 1. */
+async function seedAndOpenDialog(
   page: import('@playwright/test').Page,
   action: Parameters<typeof makeRunEvent>[1]['action'] = { type: 'InProgress' },
 ): Promise<string> {
@@ -27,25 +27,25 @@ async function seedAndOpenPanel(
   return 'https://github.com/test-org/test-repo/actions/runs/1'
 }
 
-test.describe('Run detail panel', () => {
+test.describe('Run dialog', () => {
   test.beforeEach(async ({ page }) => {
     await setupMockedPage(page)
   })
 
-  test('interactivity — panel opens and renders header + meta-grid when selectedRunId is set', async ({
+  test('interactivity — dialog opens and renders header + meta-grid when selectedRunId is set', async ({
     page,
   }) => {
-    await seedAndOpenPanel(page)
+    await seedAndOpenDialog(page)
 
     await expect(page.getByRole('dialog')).toBeVisible()
-    await expect(page.locator('.panel-header')).toBeVisible()
+    await expect(page.locator('.run-header')).toBeVisible()
     await expect(page.locator('.meta-grid')).toBeVisible()
   })
 
   test('interactivity — Go-to-run link has correct href, target="_blank", rel="noopener noreferrer"', async ({
     page,
   }) => {
-    const htmlUrl = await seedAndOpenPanel(page)
+    const htmlUrl = await seedAndOpenDialog(page)
 
     const link = page.getByRole('link', { name: /go to run/i }).first()
     await expect(link).toHaveAttribute('href', htmlUrl)
@@ -53,8 +53,10 @@ test.describe('Run detail panel', () => {
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
-  test('interactivity — Esc key closes panel and sets selectedRunId to null', async ({ page }) => {
-    await seedAndOpenPanel(page)
+  test('interactivity — Esc key closes the dialog and sets selectedRunId to null', async ({
+    page,
+  }) => {
+    await seedAndOpenDialog(page)
     await expect(page.getByRole('dialog')).toBeVisible()
 
     await pressEscape(page)
@@ -65,11 +67,13 @@ test.describe('Run detail panel', () => {
     expect(runIdAfter).toBeNull()
   })
 
-  test('interactivity — clicking "Close detail panel" button closes panel', async ({ page }) => {
-    await seedAndOpenPanel(page)
+  test('interactivity — clicking "Close run details" button closes the dialog', async ({
+    page,
+  }) => {
+    await seedAndOpenDialog(page)
     await expect(page.getByRole('dialog')).toBeVisible()
 
-    await page.getByRole('button', { name: 'Close detail panel' }).click()
+    await page.getByRole('button', { name: 'Close run details' }).click()
 
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 3_000 })
 
@@ -77,18 +81,18 @@ test.describe('Run detail panel', () => {
     expect(runIdAfter).toBeNull()
   })
 
-  test('interactivity — clicking outside the sheet closes the panel', async ({ page }) => {
-    await seedAndOpenPanel(page)
+  test('interactivity — clicking outside the dialog closes it', async ({ page }) => {
+    await seedAndOpenDialog(page)
     await expect(page.getByRole('dialog')).toBeVisible()
 
-    // Click at the top-left corner of the viewport, outside the right-side sheet.
+    // Click at the top-left corner of the viewport, outside the dialog.
     await page.mouse.click(10, 10)
 
     await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 3_000 })
   })
 
-  test('interactivity — focus is trapped inside the sheet while it is open', async ({ page }) => {
-    await seedAndOpenPanel(page)
+  test('interactivity — focus is trapped inside the dialog while it is open', async ({ page }) => {
+    await seedAndOpenDialog(page)
     await expect(page.getByRole('dialog')).toBeVisible()
 
     // Tab through several focusable elements; focus must remain inside the dialog.
@@ -102,7 +106,7 @@ test.describe('Run detail panel', () => {
     expect(focusedInsideDialog).toBe(true)
   })
 
-  test('interactivity — setting selectedJobId calls scrollIntoView on the target block and clears selectedJobId', async ({
+  test('interactivity — setting selectedJobId calls scrollIntoView on the target job and clears selectedJobId', async ({
     page,
   }) => {
     // Seed run 1.
@@ -118,7 +122,7 @@ test.describe('Run detail panel', () => {
       }),
     )
 
-    // Add 3 jobs to ensure JobBlock elements exist in the DOM.
+    // Add 3 jobs to ensure job rows exist in the DOM.
     for (let i = 1; i <= 3; i++) {
       await sendWS(
         page,
@@ -139,13 +143,13 @@ test.describe('Run detail panel', () => {
       )
     }
 
-    // Open the panel.
+    // Open the dialog.
     await page.evaluate(() => {
       window.__stores!.uiStore.setState({ selectedRunId: 1n })
     })
     await page.waitForSelector('[role="dialog"]', { timeout: 5_000 })
 
-    // Verify the target job block is present in the DOM.
+    // Verify the target job row is present in the DOM.
     const targetJobId = 3n
     await expect(page.locator(`#job-${targetJobId}`)).toBeAttached()
 
@@ -166,10 +170,10 @@ test.describe('Run detail panel', () => {
       window.__stores!.uiStore.setState({ selectedJobId: BigInt(id) })
     }, targetJobId.toString())
 
-    // Give the panel time to scroll.
+    // Give the dialog time to scroll.
     await page.waitForTimeout(200)
 
-    // scrollIntoView was called on the target job block.
+    // scrollIntoView was called on the target job row.
     const scrollCalled = await page.evaluate(() => {
       // biome-ignore lint/suspicious/noExplicitAny: test spy on DOM prototype
       return (window as any).__scrollIntoViewCalled
@@ -232,14 +236,14 @@ test.describe('Run detail panel', () => {
   ]
 
   for (const { key, action } of STATUS_KEY_FIXTURES) {
-    test(`interactivity — the panel header shows the status "${key}"`, async ({ page }) => {
-      await seedAndOpenPanel(page, action)
+    test(`interactivity — the dialog header shows the status "${key}"`, async ({ page }) => {
+      await seedAndOpenDialog(page, action)
 
-      await expect(page.locator(`.panel-header [data-status-key="${key}"]`)).toBeVisible()
+      await expect(page.locator(`.run-header [data-status-key="${key}"]`)).toBeVisible()
     })
   }
 
-  test('panel job list scrolls when content exceeds viewport', async ({ page }) => {
+  test('job timeline scrolls when content exceeds viewport', async ({ page }) => {
     await sendWS(
       page,
       makeRunEvent(1, {
@@ -252,10 +256,9 @@ test.describe('Run detail panel', () => {
       }),
     )
 
-    // Seed enough jobs+steps so the panel body overflows ~600px viewport space.
-    // Each JobBlock with 8 steps takes ~250px; 6 such blocks ~ 1500px content.
+    // Seed enough jobs+steps so the timeline overflows the dialog.
     const stepNames = Array.from({ length: 8 }, (_, i) => `step-${i + 1}`)
-    for (let i = 1; i <= 6; i++) {
+    for (let i = 1; i <= 30; i++) {
       await sendWS(
         page,
         makeJobCommittedEvent(i + 1, {
@@ -289,15 +292,15 @@ test.describe('Run detail panel', () => {
       )
     }
 
-    // Open the panel.
+    // Open the dialog.
     await page.evaluate(() => {
       window.__stores!.uiStore.setState({ selectedRunId: 1n })
     })
     await page.waitForSelector('[role="dialog"]', { timeout: 5_000 })
 
-    // The .job-blocks container should overflow and be scrollable.
-    const jobBlocks = page.locator('.job-blocks')
-    const geometry = await jobBlocks.evaluate((el) => ({
+    // The .job-timeline container should overflow and be scrollable.
+    const timeline = page.locator('.job-timeline')
+    const geometry = await timeline.evaluate((el) => ({
       scrollH: el.scrollHeight,
       clientH: el.clientHeight,
       overflowY: getComputedStyle(el).overflowY,
@@ -311,13 +314,13 @@ test.describe('Run detail panel', () => {
     expect(geometry.scrollH).toBeGreaterThan(geometry.clientH)
 
     // Programmatic scroll must move scrollTop (proves the container is the
-    // scroll region, not the surrounding Sheet.Content).
-    await jobBlocks.evaluate((el) => el.scrollTo({ top: 200, behavior: 'instant' }))
-    const scrollTop = await jobBlocks.evaluate((el) => el.scrollTop)
+    // scroll region, not the surrounding dialog).
+    await timeline.evaluate((el) => el.scrollTo({ top: 200, behavior: 'instant' }))
+    const scrollTop = await timeline.evaluate((el) => el.scrollTop)
     expect(scrollTop).toBeGreaterThan(0)
   })
 
-  test('interactivity — setting selectedRunId to a non-existent id is cleared without opening panel', async ({
+  test('interactivity — setting selectedRunId to a non-existent id is cleared without opening the dialog', async ({
     page,
   }) => {
     // Set a run id that does not exist in the store.

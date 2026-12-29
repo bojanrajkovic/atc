@@ -70,10 +70,10 @@ export const RunCard = memo(function RunCard({ run, isTabStop }: RunCardProps) {
         const isHover =
           reason !== 'trigger-focus' &&
           window.matchMedia('(hover: hover) and (pointer: fine)').matches
-        // If the user clicks just before the delay ends, the panel is already open, and the hover
+        // If the user clicks just before the delay ends, the run dialog is already open, and the hover
         // card would cover it.
-        const isPanelOpen = uiStore.getState().selectedRunId !== null
-        setIsPeeking(next && isHover && !isPanelOpen)
+        const isRunOpen = uiStore.getState().selectedRunId !== null
+        setIsPeeking(next && isHover && !isRunOpen)
       }}
     >
       <HoverCardTrigger

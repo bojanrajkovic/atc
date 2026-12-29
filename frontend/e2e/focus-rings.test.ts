@@ -128,12 +128,12 @@ test.describe('Focus rings — PanelActions', () => {
   })
 
   test('PanelActions close button has visible focus indicator', async ({ page }) => {
-    // Seed a run and open the panel
+    // Seed a run and open the dialog
     await sendWS(
       page,
       makeRunEvent(1, {
         runId: 1,
-        displayTitle: 'Panel Focus Test',
+        displayTitle: 'Dialog Focus Test',
         createdAt: new Date().toISOString(),
         runStartedAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -141,14 +141,14 @@ test.describe('Focus rings — PanelActions', () => {
       }),
     )
 
-    // Open the panel
+    // Open the dialog
     await page.evaluate(() => {
       window.__stores!.uiStore.setState({ selectedRunId: 1n })
     })
     await page.waitForSelector('[role="dialog"]', { timeout: 5_000 })
 
     // Focus the close button
-    const closeButton = page.getByRole('button', { name: 'Close detail panel' })
+    const closeButton = page.getByRole('button', { name: 'Close run details' })
     await closeButton.focus()
 
     const indicator = await getFocusedElementIndicator(page)
@@ -160,7 +160,7 @@ test.describe('Focus rings — PanelActions', () => {
   })
 
   test('PanelActions Go-to-run link has visible focus indicator', async ({ page }) => {
-    // Seed a run and open the panel
+    // Seed a run and open the dialog
     await sendWS(
       page,
       makeRunEvent(1, {
@@ -173,7 +173,7 @@ test.describe('Focus rings — PanelActions', () => {
       }),
     )
 
-    // Open the panel
+    // Open the dialog
     await page.evaluate(() => {
       window.__stores!.uiStore.setState({ selectedRunId: 1n })
     })

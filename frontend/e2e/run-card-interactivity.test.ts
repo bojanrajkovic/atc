@@ -54,7 +54,7 @@ test.describe('RunCard interactivity', () => {
     await seedThreeRuns(page)
   })
 
-  test('interactivity — click on activator button opens RunDetailPanel', async ({ page }) => {
+  test('interactivity — click on activator button opens the run dialog', async ({ page }) => {
     const card = page.locator('.run-card').first()
     await card.locator('.run-card-activate').click()
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 })
@@ -64,7 +64,7 @@ test.describe('RunCard interactivity', () => {
     expect(selectedRunId).not.toBeNull()
   })
 
-  test('interactivity — Enter on focused activator button opens RunDetailPanel', async ({
+  test('interactivity — Enter on focused activator button opens the run dialog', async ({
     page,
   }) => {
     const card = page.locator('.run-card').first()
@@ -73,7 +73,7 @@ test.describe('RunCard interactivity', () => {
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 })
   })
 
-  test('interactivity — Space on focused activator button opens RunDetailPanel', async ({
+  test('interactivity — Space on focused activator button opens the run dialog', async ({
     page,
   }) => {
     const card = page.locator('.run-card').first()
@@ -139,7 +139,7 @@ test.describe('RunCard interactivity', () => {
     const box = await titleEl.boundingBox()
     expect(box).not.toBeNull()
     await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2)
-    // Behavioral outcome: RunDetailPanel opened (dialog visible) AND selectedRunId set
+    // Behavioral outcome: the run dialog opened (dialog visible) AND selectedRunId set
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 })
     const selectedRunId = await page.evaluate(
       () => window.__stores!.uiStore.getState().selectedRunId,
@@ -198,7 +198,7 @@ test.describe('RunCard interactivity', () => {
     await expect(page.locator('.hover-peek-popover')).toBeHidden({ timeout: 2_000 })
   })
 
-  test('interactivity — click on hovered card opens panel and dismisses popover', async ({
+  test('interactivity — click on hovered card opens the run dialog and dismisses popover', async ({
     page,
   }) => {
     const card = page.locator('.run-card').first()
@@ -209,7 +209,7 @@ test.describe('RunCard interactivity', () => {
 
     await card.locator('.run-card-activate').click()
 
-    await expect(page.locator('[data-slot="sheet-content"]')).toBeVisible({ timeout: 5_000 })
+    await expect(page.locator('.run-dialog')).toBeVisible({ timeout: 5_000 })
     await expect(page.locator('.hover-peek-popover')).toBeHidden({ timeout: 2_000 })
   })
 })
