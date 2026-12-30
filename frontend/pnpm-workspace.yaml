@@ -4,7 +4,7 @@ catalog:
   '@base-ui/react': 1.10.0
   '@bgotink/playwright-coverage': 0.3.2
   '@biomejs/biome': 2.6.12
-  '@fontsource-variable/geist': 6.0.0
+  '@fontsource-variable/geist': 6.0.1
   '@fontsource-variable/geist-mono': 6.0.1
   '@playwright/test': 1.66.1
   '@rolldown/plugin-babel': 0.3.2
