@@ -17,7 +17,7 @@ axum = { version = "=0.8.9", features = ["ws"] }
 axum-otel-metrics = { path = "../../vendor/axum-otel-metrics" }
 base64 = "=0.23.1"
 chrono = "=0.4.46"
-figment = { version = "=0.10.19", features = ["env", "toml", "yaml"] }
+figment = { version = "=0.11.0", features = ["env", "toml", "yaml"] }
 getrandom = "=0.4.4"
 http = "=1.6.0"
 humantime-serde = "=1.1.1"
