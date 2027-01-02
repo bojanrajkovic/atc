@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.8.0](https://github.com/bojanrajkovic/atc/compare/v0.7.0...v0.8.0) (2027-01-02)
+
+
+### Features
+
+* **menubar:** attach a signed app to each release ([#1129](https://github.com/bojanrajkovic/atc/issues/1129)) ([37c9c1f](https://github.com/bojanrajkovic/atc/commit/37c9c1f0d1faf958a9c0457f678c37e12e5cf2a5))
+
+
+### Bug Fixes
+
+* **deps:** update rust crate figment to v0.11.0 ([#1136](https://github.com/bojanrajkovic/atc/issues/1136)) ([9f35993](https://github.com/bojanrajkovic/atc/commit/9f359931824af6c50101cd7e5e0d57b51c58fd4d))
+* **deps:** update rust crate reqwest to v0.13.6 ([#1142](https://github.com/bojanrajkovic/atc/issues/1142)) ([4c54b80](https://github.com/bojanrajkovic/atc/commit/4c54b80786053e0e92d5216d3e404709f5672059))
+* **deps:** update rust crate thiserror to v2.0.25 ([#1137](https://github.com/bojanrajkovic/atc/issues/1137)) ([09f05d4](https://github.com/bojanrajkovic/atc/commit/09f05d48341b6bd60628e89cc286ffb18b138112))
+* **deps:** update rust crate thiserror to v2.0.26 ([#1138](https://github.com/bojanrajkovic/atc/issues/1138)) ([1dba64d](https://github.com/bojanrajkovic/atc/commit/1dba64d6c5fde57c5a2da2e171569db9660b8154))
+* **deps:** update rust crate thiserror to v2.0.27 ([#1139](https://github.com/bojanrajkovic/atc/issues/1139)) ([bd8fcd1](https://github.com/bojanrajkovic/atc/commit/bd8fcd11f4c93dfcf2d09924b08800353324ff2c))
+* **deps:** update rust crate tokio to v1.55.1 ([#1135](https://github.com/bojanrajkovic/atc/issues/1135)) ([72161d8](https://github.com/bojanrajkovic/atc/commit/72161d8779f7863f439135b58f59cb78d410e763))
+
 ## [0.7.0](https://github.com/bojanrajkovic/atc/compare/v0.6.1...v0.7.0) (2026-12-29)
 
 
